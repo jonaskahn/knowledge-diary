@@ -26,11 +26,13 @@ const budgets = {
   css: { raw: 80, gz: 20 },
 };
 
-const files = readdirSync(ASSETS).map((name) => ({
-  name,
-  path: join(ASSETS, name),
-  size: statSync(join(ASSETS, name)).size,
-}));
+const files = readdirSync(ASSETS)
+  .sort()
+  .map((name) => ({
+    name,
+    path: join(ASSETS, name),
+    size: statSync(join(ASSETS, name)).size,
+  }));
 
 const js = files.filter((file) => file.name.endsWith('.js'));
 const css = files.filter((file) => file.name.endsWith('.css'));

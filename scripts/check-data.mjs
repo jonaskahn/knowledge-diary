@@ -12,6 +12,7 @@ const load = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 const meta = load('src/content/meta.json');
 const topics = readdirSync(join(ROOT, 'src/content/topics'))
   .filter((f) => f.endsWith('.json'))
+  .sort()
   .map((f) => load(`src/content/topics/${f}`));
 
 const expected = {

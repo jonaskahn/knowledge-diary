@@ -15,7 +15,9 @@ const report = [];
 let total = 0;
 let clean = 0;
 
-for (const file of readdirSync(TOPICS).filter((f) => f.endsWith('.json'))) {
+for (const file of readdirSync(TOPICS)
+  .filter((f) => f.endsWith('.json'))
+  .sort()) {
   const topic = JSON.parse(readFileSync(join(TOPICS, file), 'utf8'));
   for (const [index, figure] of topic.figures.entries()) {
     total += 1;

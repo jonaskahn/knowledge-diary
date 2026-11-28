@@ -13,6 +13,7 @@ const topicsDir = join(OUT, 'topics');
 const meta = JSON.parse(readFileSync(join(OUT, 'meta.json'), 'utf8'));
 const topics = readdirSync(topicsDir)
   .filter((f) => f.endsWith('.json'))
+  .sort()
   .map((f) => JSON.parse(readFileSync(join(topicsDir, f), 'utf8')));
 const byId = new Map(topics.map((t) => [t.id, t]));
 

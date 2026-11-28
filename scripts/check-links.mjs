@@ -16,7 +16,9 @@ if (!existsSync(KNOWLEDGE)) {
 }
 
 const urls = new Map();
-for (const file of readdirSync(KNOWLEDGE).filter((f) => f.endsWith('.json'))) {
+for (const file of readdirSync(KNOWLEDGE)
+  .filter((f) => f.endsWith('.json'))
+  .sort()) {
   const data = JSON.parse(readFileSync(join(KNOWLEDGE, file), 'utf8'));
   for (const ref of data.refs ?? []) {
     if (!urls.has(ref.url)) urls.set(ref.url, []);

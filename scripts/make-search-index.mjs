@@ -35,9 +35,15 @@ const push = (kind, id, topic, title, snippet, haystack) => {
   docs.push([KINDS.indexOf(kind), id, topic, clip(title, 180), clip(snippet, 200), clip(haystack, 900).toLowerCase()]);
 };
 
-const overlays = existsSync(KNOWLEDGE) ? readdirSync(KNOWLEDGE).filter((f) => f.endsWith('.json')) : [];
+const overlays = existsSync(KNOWLEDGE)
+  ? readdirSync(KNOWLEDGE)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+  : [];
 
-for (const file of readdirSync(TOPICS).filter((f) => f.endsWith('.json'))) {
+for (const file of readdirSync(TOPICS)
+  .filter((f) => f.endsWith('.json'))
+  .sort()) {
   const topic = JSON.parse(readFileSync(join(TOPICS, file), 'utf8'));
   const overlay = overlays.includes(`${topic.id}.json`)
     ? JSON.parse(readFileSync(join(KNOWLEDGE, `${topic.id}.json`), 'utf8'))

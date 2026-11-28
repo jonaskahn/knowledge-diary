@@ -26,9 +26,15 @@ if (!existsSync(DIR)) {
   process.exit(0);
 }
 
-const topicFiles = existsSync(TOPICS) ? readdirSync(TOPICS).filter((f) => f.endsWith('.json')) : [];
+const topicFiles = existsSync(TOPICS)
+  ? readdirSync(TOPICS)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+  : [];
 const topicIds = new Set(topicFiles.map((f) => f.replace('.json', '')));
-const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith('.json'))
+  .sort();
 
 const errors = [];
 const warnings = [];

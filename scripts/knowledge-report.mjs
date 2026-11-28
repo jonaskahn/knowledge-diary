@@ -12,9 +12,14 @@ const KNOWLEDGE = join(ROOT, 'knowledge');
 
 const topics = readdirSync(TOPICS)
   .filter((f) => f.endsWith('.json'))
+  .sort()
   .map((f) => JSON.parse(readFileSync(join(TOPICS, f), 'utf8')));
 
-const overlays = existsSync(KNOWLEDGE) ? readdirSync(KNOWLEDGE).filter((f) => f.endsWith('.json')) : [];
+const overlays = existsSync(KNOWLEDGE)
+  ? readdirSync(KNOWLEDGE)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+  : [];
 const have = new Set(overlays.map((f) => f.replace('.json', '')));
 
 const rows = topics.map((topic) => {
