@@ -9,7 +9,7 @@
       "why": "Tests whether you chose from the access pattern or from a conference talk."
     },
     {
-      "q": "What happens to your data model when one partition key becomes ten times hotter than the rest?",
+      "q": "What happens to your data model when one partition key becomes far hotter than the rest?",
       "why": "Hot partitions are the failure mode of every distributed store; the answer is in the key design, not in a bigger node."
     },
     {

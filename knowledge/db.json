@@ -1,15 +1,15 @@
 {
   "primer": "A database is a set of promises about correctness and a set of costs for keeping them. The relational engine promises that a transaction sees a consistent snapshot and that constraints hold, and it charges you for indexes, locks and vacuum. A document store promises a flexible shape and gives up cheap joins across collections. Choosing is therefore not a matter of speed in the abstract, but of the shape of the data and the questions you will ask of it.",
-  "pitch60": "I start from the data shape and the access pattern, not the vendor. If the truth is relational — money, entitlements, anything with invariants across tables — I want a relational engine and I let constraints and transactions carry the correctness. If documents vary by source and are read whole, a document store earns its place, and I keep the relational core beside it rather than replacing it. Then the operational half: connection pooling sized to the real connection budget, indexes justified by a query plan, and reads scaled by evidence, because a replica is only one of four ways to take load off the primary.",
-  "prereqs": ["arch"],
+  "pitch60": "I start from the data shape and the access pattern, not the vendor. If the truth is relational — money, entitlements, anything with invariants across tables — I want a relational engine and I let constraints and transactions carry the correctness. If documents vary by source and are read whole, a document store earns its place, and I keep the relational core beside it rather than replacing it. Then the operational half: connection pooling sized to the real connection budget, indexes justified by a query plan, and reads scaled by evidence, because a replica is only one way to take load off the primary and it is not the cheapest.",
+  "prereqs": [],
   "probes": [
     {
-      "q": "Why does the planner ignore the index you just made?",
+      "q": "A query is slower than the index suggests it should be. What do you check first?",
       "why": "Tests whether you read execution plans and understand selectivity, statistics, type mismatches and cost, instead of assuming an index is always used."
     },
     {
-      "q": "Where does your consistency actually come from — the database, the code, or a background job?",
-      "why": "A senior answer names the invariant and the mechanism that keeps it; weaker answers rely on hope spread across services."
+      "q": "A user saves a record and immediately cannot see it on the next page. How do you explain that, and what would you change?",
+      "why": "Replica lag and read-your-writes; the answer shows whether consistency is a setting you understand or a word you use."
     },
     {
       "q": "How does a shared schema leak in practice, and what stops the one query that forgot the filter?",

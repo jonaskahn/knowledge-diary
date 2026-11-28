@@ -99,7 +99,7 @@
     {
       "project": "Crawlbox",
       "claim": "A ladder-based fetcher that emits clean Markdown with provenance.",
-      "star": "Situation: source pages range from static HTML to catalogs that render client-side. Task: get clean Markdown without paying browser cost everywhere. Action: durable frontier with per-domain pacing, a ladder from structured data through plain fetch and a discovered API to a renderer, and extraction scored on a labelled page set. Result: the cheap rungs carry the traffic, every climb is justified by a recorded signal, and a new parser can be tried against stored raw responses."
+      "star": "Situation: source pages range from static HTML to catalogues that render client-side. Task: get clean Markdown without paying browser cost everywhere. Action: durable frontier with per-domain pacing, a ladder from structured data through plain fetch and a discovered API to a renderer, and extraction scored on a labelled page set. Result: the cheap rungs carry the traffic, every climb is justified by a recorded signal, and a new parser can be tried against stored raw responses."
     }
   ]
 }

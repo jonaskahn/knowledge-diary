@@ -1,0 +1,30 @@
+name: Links
+
+# Reference links rot. This runs monthly and on demand, and it can never block a
+# deploy: a dead URL is a report to fix, not a reason to stop shipping.
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: check references
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: fetch every reference
+        run: node scripts/check-links.mjs
+
+      - name: summarise
+        run: node scripts/knowledge-report.mjs | tail -5

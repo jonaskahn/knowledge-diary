@@ -4,16 +4,16 @@
   "prereqs": ["db", "java"],
   "probes": [
     {
-      "q": "Why did the entity update with no call to save?",
-      "why": "Dirty checking at flush inside the open transaction; if you cannot explain this, you cannot explain half the bugs."
+      "q": "Load the same row twice in one transaction and you get the same object back, not a second copy. What does that guarantee, and what does it hide?",
+      "why": "Identity inside the persistence context, and what it implies for equality, for the snapshot used in dirty checking, and for a stale object you forgot you were holding."
     },
     {
-      "q": "Where does the N+1 come from, and how do you prove you fixed it rather than moved it?",
-      "why": "Tests whether you count statements under a realistic data volume and choose between a join fetch, a batch size and a projection."
+      "q": "A read endpoint is slow and the database is not busy. What would you change about how the data is loaded?",
+      "why": "Tests whether you count statements, spot a lazy association touched per row, and choose between fetch, batch and projection with evidence."
     },
     {
-      "q": "Why is paginating a fetch-joined collection dangerous?",
-      "why": "The collection multiplies rows, so the offset and limit cannot be applied in the database without breaking the result; the warning is the tell."
+      "q": "You ask for one page of results and the database returns more rows than the page can hold. Why?",
+      "why": "Row multiplication from a joined collection; the warning in the log is the tell, and the fix is to paginate on ids or project instead of fetching the collection in the same query."
     }
   ],
   "refs": [

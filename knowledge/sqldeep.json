@@ -1,5 +1,5 @@
 {
-  "primer": "A relational database is a log plus a set of versions of each row. A write appends to the log before anything else happens, so a commit is a durable note rather than a flush of the data files; readers see a snapshot of committed versions instead of taking locks. Everything senior about SQL follows from that: bloat because old versions stay until they are cleaned, a planner that chooses between scans and joins from statistics, and isolation levels that trade concurrency against which anomalies remain possible.",
+  "primer": "A relational database is a log plus a set of versions of each row. A write reaches the log before the data files are touched, so a commit is a durable note rather than a slow flush; readers see a snapshot of committed versions instead of taking locks. Everything senior about SQL follows from that: bloat because old versions stay until they are cleaned, a planner that chooses between scans and joins from statistics, and isolation levels that trade concurrency against which anomalies remain possible.",
   "pitch60": "I read the engine before I read the query. Postgres gives me multi-version concurrency, a write-ahead log and a cost-based planner, so I start from the plan: EXPLAIN with buffers, the row estimate next to the actual, and the node where the estimate was wrong. Then I fix it in order — statistics, indexes, query shape, and only then hardware. For writes I think about what a transaction touches, because the lock is the real cost. For changes on a live table I go concurrent, expand and contract, and I never let a migration take a long exclusive lock in the middle of traffic.",
   "prereqs": ["db"],
   "explainer": "sqldeep.lsm",
@@ -85,7 +85,7 @@
       "symptom": "A migration runs fine on staging and locks the production table for minutes.",
       "cause": "A statement that needs an exclusive lock, queued behind a long read, and every later query queues behind it — the lock queue is the outage, not the statement.",
       "detect": "Watch the lock view for a granted exclusive lock while granted reads are still running, and check the deployment window against query latency.",
-      "fix": "Build indexes concurrently, add columns as nullable with no default rewrite, backfill in batches, validate constraints separately, and set a short lock timeout so a blocked migration fails instead of stalling everything.",
+      "fix": "Build indexes concurrently, add columns in a way that does not rewrite the table, backfill in batches, validate constraints as a separate step, and set a short lock timeout so a blocked migration fails instead of stalling every query behind it.",
       "kind": "authored"
     }
   ],
@@ -97,7 +97,7 @@
     },
     {
       "project": "PostgreSQL",
-      "claim": "Schema changes designed for a live system rather than for a maintenance window.",
+      "claim": "Migrations designed for a live system rather than for a maintenance window.",
       "star": "Situation: a new constraint was needed on a table that took constant writes, and the team had always taken an outage for this. Task: deploy during business hours. Action: add the column nullable, backfill in batches with pauses, add the constraint so the table is not rewritten, keep old and new shape live together while the code moved. Result: no outage and a rollback that did not need a restore."
     }
   ]

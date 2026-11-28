@@ -56,7 +56,7 @@
     },
     {
       "kind": "draw",
-      "body": "Draw the five gates for a current project on one page and write the question each gate must answer. Then mark the gate where you are now and what evidence is still missing. If a gate has no question, it is a status meeting.",
+      "body": "Draw the gate sequence for a current project on one page, from idea to operate, and write the question each gate must answer. Then mark the gate you are at now and the evidence still missing. A gate with no question is a status meeting.",
       "source": "lead"
     },
     {

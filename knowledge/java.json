@@ -23,13 +23,13 @@
       "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/index.html",
       "as_of": "2023"
     },
-    {
-      "id": "jls",
-      "title": "The Java Language Specification, Java SE 21",
-      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/index.html",
-      "as_of": "2023"
-    },
     { "id": "jep444", "title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444", "as_of": "2023" },
+    {
+      "id": "jit-perf",
+      "title": "HotSpot performance techniques (OpenJDK wiki): tiered compilation and inlining",
+      "url": "https://wiki.openjdk.org/display/HotSpot/PerformanceTechniques",
+      "as_of": "2026-11"
+    },
     {
       "id": "gctuning",
       "title": "Oracle: HotSpot Virtual Machine Garbage Collection Tuning Guide",

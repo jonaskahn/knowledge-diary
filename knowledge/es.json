@@ -8,7 +8,7 @@
       "why": "Analysis mismatch between index time and query time; the answer shows whether you understand that the mapping is the contract."
     },
     {
-      "q": "A search feels stale for a second after a save. What is happening, and what would you do about it?",
+      "q": "A search feels stale for a moment after a save. What is happening, and what would you do about it?",
       "why": "Refresh, segments and near real-time. The follow-up is whether you would pay for read-your-write in the request path or handle it in the UI."
     },
     {
@@ -102,7 +102,7 @@
       "star": "Situation: product search over data that changed daily and mixed exact filters with free text. Task: relevant results without letting the index become the source of truth. Action: keyword fields for filters, text with a pinned analyzer for search, filters in filter context, bulk writes from a change feed. Result: filters behave exactly and relevance can be tuned without a mapping migration."
     },
     {
-      "project": "Qdrant work",
+      "project": "Hybrid search",
       "claim": "Lexical and vector results combined, with the trade-off stated.",
       "star": "Situation: exact product names wanted keyword matching and paraphrased questions wanted vectors. Task: one ranked list from two signals. Action: run both retrievals, fuse the ranked lists, evaluate on a judged set of queries. Result: exact matches stopped losing to semantically similar items."
     }

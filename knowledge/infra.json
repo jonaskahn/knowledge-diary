@@ -8,8 +8,8 @@
       "why": "Signals whether you have run this: a liveness probe that checks the database restarts every pod during a database incident, and a readiness gate that lies costs you the deploy."
     },
     {
-      "q": "Your pod is OOMKilled but the heap looks fine. Where do you look?",
-      "why": "Tests whether you can reason about total process memory rather than the one number in the JVM flag."
+      "q": "A pod is scheduled onto a node that is already busy, and its latency doubles. Which number did the scheduler trust?",
+      "why": "Requests versus limits: the scheduler places on requests and the kernel enforces limits, so a request far below real usage buys a noisy neighbour."
     },
     {
       "q": "What did a smaller team give up, and gain, by not running Kubernetes?",

@@ -1,10 +1,10 @@
 {
   "primer": "A microservice architecture is a way of paying for independent change with a network in the middle. Each boundary you draw buys a team the right to deploy alone and charges everyone else a call that can fail, be slow, or happen twice. So the design question is never how small a service is, but which boundary is worth that price: a business capability with its own data, its own release rhythm and a reason to fail separately.",
   "pitch60": "I draw boundaries from the business capability and the data it owns, not from the technology. One service owns one set of tables, and other services reach it through an interface rather than a join. Then I assume every call fails: a timeout on every client, a circuit breaker where a dependency is flaky, a bulkhead so one slow dependency cannot take the whole pool, and events instead of chains where the caller does not need the answer now. I start with a modular monolith and split only the part that hurts, because a wrong boundary is much cheaper to move inside one process.",
-  "prereqs": ["arch", "db"],
+  "prereqs": ["db"],
   "probes": [
     {
-      "q": "Where exactly do you cut, and what is the evidence that this seam is the right one?",
+      "q": "Which seam in this system is worth a network boundary, and what evidence would change your mind?",
       "why": "Tests whether boundaries come from business capability, data ownership and change frequency, or from a diagram someone liked."
     },
     {

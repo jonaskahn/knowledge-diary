@@ -81,10 +81,10 @@
       "kind": "authored"
     },
     {
-      "symptom": "A method that is annotated transactional does nothing when it calls itself.",
-      "cause": "Proxy-based interception: the call never leaves the object, so it never passes through the proxy that would have started the transaction.",
-      "detect": "The write is not committed and the rollback does not happen; a breakpoint inside the advice never fires for that path.",
-      "fix": "Call through the injected bean reference, or move the transactional boundary up to the caller that already owns the unit of work.",
+      "symptom": "Every module ends up importing one shared package, and a change there needs a release of everything.",
+      "cause": "Module borders existed on paper only: the shared package collects helpers, DTOs and 'common' types, so the dependency graph converges on it and the modules stop being separable.",
+      "detect": "Count inbound dependencies per package. A package that most modules import, and that imports almost nothing, is the gravity well, and the graph shows it before a split attempt does.",
+      "fix": "Move each helper to the module that owns it, allow duplication between modules, and make the border a test so a new import into the shared package fails the build.",
       "kind": "authored"
     }
   ],

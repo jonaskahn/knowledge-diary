@@ -8,8 +8,8 @@
       "why": "Tests whether you know acknowledgement, redelivery and at-least-once as one mechanism rather than three facts."
     },
     {
-      "q": "Why is a dead-letter queue with no owner worse than no dead-letter queue?",
-      "why": "Operational judgement: an unread DLQ hides a permanent failure and looks like coverage."
+      "q": "A message has failed its last permitted retry. What happens next, and who is responsible?",
+      "why": "Operational judgement: a queue nobody drains hides a permanent failure while looking like coverage, so the answer must name an owner and a routine."
     },
     {
       "q": "You need the same event read by the indexer and the mailer. Queue or log?",

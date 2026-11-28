@@ -4,7 +4,7 @@
   "prereqs": ["arch"],
   "probes": [
     {
-      "q": "Single responsibility — responsibility to whom?",
+      "q": "A class is accused of having several responsibilities. Who decides, and how?",
       "why": "Tests whether you know it means one reason to change, defined by the actor who requests the change, not one method or one noun."
     },
     {
@@ -97,7 +97,7 @@
   ],
   "cvEvidence": [
     {
-      "project": "Spring service",
+      "project": "OOP and SOLID",
       "claim": "Design principles used where they made a change cheaper, and dropped where they only added indirection.",
       "star": "Situation: a service class that had grown several responsibilities, with a switch on payment type inside it. Task: let a new payment method be added without editing that class. Action: extracted the cohesive pricing rules into their own types, introduced a strategy behind an interface the service depends on, and split the refactor from the behaviour change into two reviewable commits. Result: adding a method touched one new class, and the reviewer could see that the move-only commit changed nothing."
     }

@@ -5,16 +5,16 @@
   "explainer": "springdeep.proxy",
   "probes": [
     {
-      "q": "What happens between SpringApplication.run and your controller answering a request?",
+      "q": "Number the steps a bean goes through before it can be injected, and say where a proxy appears.",
       "why": "Tests whether you know the startup order and where post-processors and proxies enter, not the annotation names."
     },
     {
-      "q": "Why did @Cacheable do nothing on this method?",
-      "why": "The self-invocation and proxy-identity question, which separates people who have debugged it from people who have read about it."
+      "q": "The same method is reached from two entry points; only one of them runs inside a transaction. What is different about the two calls?",
+      "why": "The proxy-identity question, which separates people who have debugged it from people who have read about it."
     },
     {
-      "q": "Your container is OOMKilled with a healthy heap. What do you change?",
-      "why": "Total process memory, container limits and JVM flags under a CPU limit; a senior answer names the off-heap parts."
+      "q": "Two beans implement the same interface and startup fails. What are your options, and which do you prefer?",
+      "why": "Injection resolution and design: naming the bean, marking a primary, or splitting the interface, and knowing which of those hides a modelling problem."
     }
   ],
   "refs": [
