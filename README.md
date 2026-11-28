@@ -101,6 +101,14 @@ never on the critical path.
 Budgets (`make budget`): critical path ≤ 150 KB gz, `three` ≤ 175 KB gz, any
 single topic chunk ≤ 30 KB gz, search index ≤ 320 KB gz.
 
+## Offline and installable
+
+A service worker (`public/sw.js`) precaches the shell on install, serves hashed
+assets cache-first, and falls back to the cached shell for navigations. Result:
+the whole site opens with no network once visited, and the 3D scenes degrade to
+their text equivalents when a lazy chunk is not cached. `manifest.webmanifest`
+makes it installable.
+
 ## Deploy
 
 - `ci.yml` — content in sync, invariants, knowledge lint, typecheck, unit tests,
