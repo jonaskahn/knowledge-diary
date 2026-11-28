@@ -1,0 +1,673 @@
+{
+  "id": "lead",
+  "quizTopic": "lead",
+  "name": "AI lead: delivery",
+  "title": "AI Team Lead: delivery and judgement",
+  "stage": "lead",
+  "role": "Decisions, risk, cost and quality.",
+  "cv": "Target role: AI Team Lead. Questions about decisions, risk, cost and quality, not about code.",
+  "introHtml": "<p>For a lead role, interviewers stop asking &quot;how does it work?&quot; and ask <b>&quot;what would you decide, and why?&quot;</b> Every card below has two blocks: <b>what the interviewer expects to hear</b>, and a <b>real-life example</b> you can adapt. The examples are typical scenarios, not your history. Where I suggest a &quot;hook&quot; from your own projects, fill in your real numbers and outcomes. Do not copy my example as if it happened to you.</p>",
+  "figures": [
+    {
+      "caption": "A lead protects the team from long projects with no evidence. Each gate asks for proof, not for opinions.",
+      "label": "AI project stage gates from idea to operate, with a gate question at each stage",
+      "svg": "<svg viewBox=\"0 0 760 232\" role=\"img\" aria-label=\"AI project stage gates from idea to operate, with a gate question at each stage\">\n<rect x=\"15\" y=\"30\" width=\"110\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"62\" class=\"tx\" text-anchor=\"middle\">1 Idea</text>\n<rect x=\"170\" y=\"30\" width=\"110\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"225\" y=\"62\" class=\"tx\" text-anchor=\"middle\">2 Spike</text>\n<rect x=\"325\" y=\"30\" width=\"110\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"380\" y=\"62\" class=\"tx\" text-anchor=\"middle\">3 Pilot</text>\n<rect x=\"480\" y=\"30\" width=\"110\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"535\" y=\"62\" class=\"tx\" text-anchor=\"middle\">4 Launch</text>\n<rect x=\"635\" y=\"30\" width=\"110\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"690\" y=\"62\" class=\"tx\" text-anchor=\"middle\">5 Operate</text>\n<path d=\"M125 56H168\" class=\"ar\"></path><path d=\"M280 56H323\" class=\"ar\"></path><path d=\"M435 56H478\" class=\"ar\"></path><path d=\"M590 56H633\" class=\"ar\"></path>\n<text x=\"70\" y=\"108\" class=\"tl\" text-anchor=\"middle\">GATE</text><text x=\"70\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Real user problem</text><text x=\"70\" y=\"142\" class=\"tm\" text-anchor=\"middle\">Metric defined</text><text x=\"70\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Baseline without AI</text>\n<text x=\"225\" y=\"108\" class=\"tl\" text-anchor=\"middle\">GATE</text><text x=\"225\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Time-boxed 1-2 weeks</text><text x=\"225\" y=\"142\" class=\"tm\" text-anchor=\"middle\">Beats the baseline?</text><text x=\"225\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Go or no-go</text>\n<text x=\"380\" y=\"108\" class=\"tl\" text-anchor=\"middle\">GATE</text><text x=\"380\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Eval set passes</text><text x=\"380\" y=\"142\" class=\"tm\" text-anchor=\"middle\">Few real users</text><text x=\"380\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Cost of errors known</text>\n<text x=\"535\" y=\"108\" class=\"tl\" text-anchor=\"middle\">GATE</text><text x=\"535\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Fallback ready</text><text x=\"535\" y=\"142\" class=\"tm\" text-anchor=\"middle\">Kill switch</text><text x=\"535\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Cost per request</text>\n<text x=\"690\" y=\"108\" class=\"tl\" text-anchor=\"middle\">GATE</text><text x=\"690\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Drift checks</text><text x=\"690\" y=\"142\" class=\"tm\" text-anchor=\"middle\">Feedback loop</text><text x=\"690\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Weekly review</text>\n<text x=\"20\" y=\"196\" class=\"tm\">At every gate you can continue, change direction, or stop.</text>\n<text x=\"20\" y=\"214\" class=\"tm\">Stopping a weak project at gate 2 is a good result. It costs weeks, not months.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "how to get an AI capability",
+      "caption": "OptionTime to startCost shapeControl and privacyQuality ceilingPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Option</th><th>Time to start</th><th>Cost shape</th><th>Control and privacy</th><th>Quality ceiling</th><th>Pick when</th></tr>\n<tr><td>Rules or classic ML</td><td>Fast if the problem is narrow</td><td>Very low per request</td><td>Full</td><td>Limited to what you can specify</td><td>The task is structured and the rules are known</td></tr>\n<tr><td>Hosted LLM API</td><td>Days</td><td>Pay per token, grows with usage</td><td>Depends on contract (data processing agreement, region, no training on your data)</td><td>High for general language tasks</td><td>MVP, unknown demand, small team</td></tr>\n<tr><td>Self-hosted open model</td><td>Weeks</td><td>GPU and operations cost, steady</td><td>Full, data stays with you</td><td>Good, may trail the best hosted models</td><td>Strict privacy, high steady volume, need to control latency</td></tr>\n<tr><td>Fine-tuned smaller model</td><td>Weeks to months</td><td>Training plus hosting, cheap per request later</td><td>Full if self-hosted</td><td>Very good on one narrow task</td><td>High-volume narrow task, you have good labelled data, prompt and RAG are already tried</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "ld1",
+      "topic": "lead",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What changes when you move from senior engineer to AI team lead?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Your output is <b>the team's results</b>, not your own code: delivery, quality, and growth of people.</li>\n<li>You set <b>technical direction and standards</b> (architecture, evaluation, review rules) and write decisions down.</li>\n<li>You stay <b>hands-on in a useful way</b>: design reviews, prototypes, incidents. You are not on the critical path of every feature.</li>\n<li>You measure yourself by <b>how well the team works without you</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A senior engineer builds a retrieval pipeline alone in three weeks. As the lead, the same system needs three people. You split it into ingestion, retrieval and evaluation, agree the interfaces and the golden test set <b>first</b>, and review designs instead of every line. Success is that the team ships it and can fix it at night without calling you.<br><br><i>Your hook:</i> you were the main hands-on engineer on the Plugilo AI projects, then worked with a team of 5 on Pluggy/Cadence and DTP4a. Describe how you chose what to hand over and what you kept. Use your own details.</div>\n<div class=\"say\"><b>Say it like this</b>I keep the decisions that are hard to reverse, and I hand over the work that grows people. I check results through the eval set and demos, not by writing the code myself.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I keep the decisions that are hard to reverse, and I hand over the work that grows people. I check results through the eval set and demos, not by writing the code myself.</div>",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A senior engineer builds a retrieval pipeline alone in three weeks. As the lead, the same system needs three people. You split it into ingestion, retrieval and evaluation, agree the interfaces and the golden test set <b>first</b>, and review designs instead of every line. Success is that the team ships it and can fix it at night without calling you.<br><br><i>Your hook:</i> you were the main hands-on engineer on the Plugilo AI projects, then worked with a team of 5 on Pluggy/Cadence and DTP4a. Describe how you chose what to hand over and what you kept. Use your own details.</div>",
+      "words": 203
+    },
+    {
+      "id": "ld2",
+      "topic": "lead",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "A manager says \"add an AI assistant\". How do you decide if the project is worth doing?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Start with the <b>user problem and one business metric</b>, not with the technology.</li>\n<li>Build the <b>non-AI baseline</b> first (better search, rules, a form). AI must beat it by a clear margin.</li>\n<li>Check <b>data readiness</b>: do we have the content and permission to use it?</li>\n<li>Rate the <b>cost of a wrong answer</b> (low: a product tip, high: price, legal, health).</li>\n<li>Run a <b>time-boxed spike</b> with go or no-go criteria, and name the <b>owner after launch</b> (AI features need care every week).</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A shop wants a chatbot. In two weeks the team improves search with filters and synonyms, and measures how many sessions end with a product click. If that baseline already solves most sessions, ship it, and keep the LLM only for the questions search cannot answer, such as &quot;which of these two is better for a small flat?&quot;. The company saves months and the chatbot has a clear job.</div>\n<div class=\"say\"><b>Say it like this</b>I try to kill weak ideas cheaply and early. A good AI project survives a fair comparison with the simple solution.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I try to kill weak ideas cheaply and early. A good AI project survives a fair comparison with the simple solution.</div>",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A shop wants a chatbot. In two weeks the team improves search with filters and synonyms, and measures how many sessions end with a product click. If that baseline already solves most sessions, ship it, and keep the LLM only for the questions search cannot answer, such as &quot;which of these two is better for a small flat?&quot;. The company saves months and the chatbot has a clear job.</div>",
+      "words": 179
+    },
+    {
+      "id": "ld3",
+      "topic": "lead",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Hosted API, self-hosted model, or fine-tuning: how do you decide?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>default path</b>: start with a hosted API and a strong evaluation set. Move only when data shows a reason (cost, latency, privacy, quality).</li>\n<li>Fine-tune <b>last</b>: only after prompt and retrieval work are exhausted, and you have clean, labelled data.</li>\n<li>Count <b>total cost</b>: GPUs, operations, on-call, and engineer time, not only the token price.</li>\n<li>Keep a <b>gateway abstraction</b> so that you can change the model without changing the product.</li>\n<li>For EU customers: <b>data processing agreement, region, retention, no training on customer data</b>. Ask legal.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team classifies about a million short messages a day. The large hosted model is accurate but slow and expensive. They label a few thousand examples, compare a smaller model against the golden set, see equal quality on this narrow task, and move it to the small model. The large model stays for the rare, hard cases, behind the same gateway. The decision was made with a measurement, not a feeling.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team classifies about a million short messages a day. The large hosted model is accurate but slow and expensive. They label a few thousand examples, compare a smaller model against the golden set, see equal quality on this narrow task, and move it to the small model. The large model stays for the rare, hard cases, behind the same gateway. The decision was made with a measurement, not a feeling.</div>",
+      "words": 161
+    },
+    {
+      "id": "ld4",
+      "topic": "lead",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you define \"done\" and measure quality for an LLM feature?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>golden set</b> built from real user questions with expected answers or sources, owned by a named person.</li>\n<li>Measure <b>retrieval and generation separately</b> (recall@k, faithfulness, answer relevance) so you know what to fix.</li>\n<li><b>Thresholds by risk level</b>, agreed with the business before the build.</li>\n<li><b>Human review</b> of a sample, and an LLM judge that is first checked against human labels.</li>\n<li>A <b>regression gate</b> in CI, plus online signals (thumbs down, re-asked questions, &quot;I don't know&quot; rate).</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>Before launching a product-advice bot, the team labels 200 real questions. The agreed rule: the right source appears in the top 5 results for at least 90 percent of them, and no sampled answer contains a claim that is missing from the sources. Every prompt or model change must run the set, and a drop blocks the release. Every week, the lead reviews 20 thumbs-down cases and adds the failures to the set.</div>\n<div class=\"say\"><b>Say it like this</b>&quot;Looks good in the demo&quot; is not a quality bar. I want a number, an owner, and a gate that can say no.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>&quot;Looks good in the demo&quot; is not a quality bar. I want a number, an owner, and a gate that can say no.</div>",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>Before launching a product-advice bot, the team labels 200 real questions. The agreed rule: the right source appears in the top 5 results for at least 90 percent of them, and no sampled answer contains a claim that is missing from the sources. Every prompt or model change must run the set, and a drop blocks the release. Every week, the lead reviews 20 thumbs-down cases and adds the failures to the set.</div>",
+      "words": 181
+    },
+    {
+      "id": "ld5",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "A senior stakeholder says: \"The bot must never be wrong.\" How do you respond?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>You <b>do not say &quot;impossible&quot;</b> and you <b>do not promise 100 percent</b>. Explain that language models are probabilistic and agree an <b>acceptable error rate per risk level</b>.</li>\n<li>Design <b>controls</b>: answer only from approved sources, show citations, say &quot;I don't know&quot;, hand over to a human, and block high-risk topics.</li>\n<li>For facts that must be exact (prices, stock, legal text), use <b>structured data or fixed text</b>, not generation.</li>\n<li><b>Phased rollout</b>: internal users, small group, then everyone, with monitoring at each step.</li>\n<li>Put the agreement in <b>writing</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The bot quoted a delivery time that was wrong, and the stakeholder is angry. The lead proposes three tiers. Tier 1 (general tips): generated, with sources. Tier 2 (compatibility, comparisons): generated but only from product data, with a &quot;check the data sheet&quot; link. Tier 3 (price, stock, delivery): read from the live system and shown as data, never written by the model. The risk drops where the damage would be high, and the stakeholder sees the plan instead of a promise.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The bot quoted a delivery time that was wrong, and the stakeholder is angry. The lead proposes three tiers. Tier 1 (general tips): generated, with sources. Tier 2 (compatibility, comparisons): generated but only from product data, with a &quot;check the data sheet&quot; link. Tier 3 (price, stock, delivery): read from the live system and shown as data, never written by the model. The risk drops where the damage would be high, and the stakeholder sees the plan instead of a promise.</div>",
+      "words": 172
+    },
+    {
+      "id": "ld6",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Your AI feature gives wrong or harmful answers in production, or the model provider is down. What do you do?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li><b>Contain first:</b> a kill switch or feature flag, a safe fallback (static answer, search results, human handoff), or a switch to a backup model.</li>\n<li><b>Communicate:</b> one incident owner, a short status update to stakeholders, and an honest message to affected users.</li>\n<li><b>Find the cause with evidence:</b> traces of the failing requests (prompt version, retrieved chunks, model version).</li>\n<li><b>Blameless post-mortem:</b> what failed, why the checks did not catch it, what changes.</li>\n<li><b>Prevent:</b> add the failing case to the golden set, version prompts, canary releases, and provider failover.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>After a small prompt edit, answers start to include an old return policy. The team switches the feature flag to &quot;search results only&quot; within minutes, rolls the prompt back, and finds the cause in the traces: the edit changed how the context was ordered. They add 15 return-policy questions to the golden set, and prompts now go through the same review and eval gate as code. A separate day, the provider has an outage, and the gateway automatically falls back to a second provider with slightly lower quality, which the team accepted in advance.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>After a small prompt edit, answers start to include an old return policy. The team switches the feature flag to &quot;search results only&quot; within minutes, rolls the prompt back, and finds the cause in the traces: the edit changed how the context was ordered. They add 15 return-policy questions to the golden set, and prompts now go through the same review and eval gate as code. A separate day, the provider has an outage, and the gateway automatically falls back to a second provider with slightly lower quality, which the team accepted in advance.</div>",
+      "words": 186
+    },
+    {
+      "id": "ld7",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "The monthly LLM bill doubled. How do you control cost without hurting quality?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li><b>Measure before changing:</b> cost per request, per conversation, per tenant, and per feature. Find the top 5 percent that cause most of the cost.</li>\n<li><b>Model routing:</b> a small model for easy intents, a large one for hard ones.</li>\n<li><b>Shorter prompts and context:</b> fewer, better chunks, trim history, avoid repeating long instructions.</li>\n<li><b>Caching</b> of repeated questions and embeddings, and <b>batch</b> processing for jobs that can wait.</li>\n<li><b>Guardrails:</b> token limits, per-tenant quotas, alerts on spikes.</li>\n<li>Check <b>quality on the golden set</b> after each saving.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The cost report shows that one tenant's chat sends a 6,000-token history with every message, and that most questions are simple FAQ items. The team caps the history with a summary, routes FAQ-type intents to a small model, and caches the answers to the 50 most common questions. The golden set shows no quality drop, and the cost per conversation falls. The lead also adds a daily cost alert, so a spike is noticed in hours, not at the end of the month.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The cost report shows that one tenant's chat sends a 6,000-token history with every message, and that most questions are simple FAQ items. The team caps the history with a summary, routes FAQ-type intents to a small model, and caches the answers to the 50 most common questions. The golden set shows no quality drop, and the cost per conversation falls. The lead also adds a daily cost alert, so a spike is noticed in hours, not at the end of the month.</div>",
+      "words": 171
+    },
+    {
+      "id": "ld8",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you estimate and plan AI work when the result is uncertain?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Split <b>research</b> (uncertain) from <b>engineering</b> (predictable). Give ranges for the second, time-boxes for the first.</li>\n<li><b>Define the metric and the test data before building</b>, so progress is visible.</li>\n<li>Plan by <b>evidence milestones</b> (&quot;baseline measured&quot;, &quot;eval at threshold&quot;), not by feature lists.</li>\n<li><b>Short demo cycles</b> with real data, and a clear rule for stop, pivot, or continue.</li>\n<li>Tell stakeholders about <b>risks early</b>, with options.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A stakeholder asks &quot;when will the agent handle comparison questions?&quot;. The lead answers: &quot;Two weeks to test whether it works on 100 real comparison questions. After that, we will know if it needs three more weeks or a different approach. Production work (monitoring, fallback, security) is about six weeks, and I am confident in that range.&quot; The stakeholder gets a decision date, not a fake deadline for a result nobody can know yet.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A stakeholder asks &quot;when will the agent handle comparison questions?&quot;. The lead answers: &quot;Two weeks to test whether it works on 100 real comparison questions. After that, we will know if it needs three more weeks or a different approach. Production work (monitoring, fallback, security) is about six weeks, and I am confident in that range.&quot; The stakeholder gets a decision date, not a fake deadline for a result nobody can know yet.</div>",
+      "words": 142
+    },
+    {
+      "id": "ld9",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you handle privacy, GDPR and responsible AI for a European customer base?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li><b>Data minimisation:</b> send only what is needed to the model, mask personal data, and keep logs short-lived.</li>\n<li><b>Provider contracts:</b> data processing agreement, region choice, no training on your data, a list of sub-processors.</li>\n<li><b>Tenant isolation</b> in storage, retrieval filters, and logs.</li>\n<li><b>Transparency:</b> tell users they talk to an AI, show sources, offer a human option.</li>\n<li><b>Risk classification</b> of each use case and documentation of decisions. Confirm the current EU AI Act timelines with legal, because they are still being phased in.</li>\n<li><b>Security of AI-specific risks:</b> prompt injection, data leaks through tools, and over-powered agents.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>An enterprise customer in Germany asks, before signing: where is the data processed, who can read the conversations, and how long are they kept? The lead has a one-page answer ready: EU region for the model endpoint, conversations kept for a short period and then deleted, personal data masked before logging, per-tenant retrieval filters, a signed processing agreement with the provider, and a visible &quot;you are chatting with an AI&quot; notice. Having this ready often decides the deal.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>An enterprise customer in Germany asks, before signing: where is the data processed, who can read the conversations, and how long are they kept? The lead has a one-page answer ready: EU region for the model endpoint, conversations kept for a short period and then deleted, personal data masked before logging, per-tenant retrieval filters, a signed processing agreement with the provider, and a visible &quot;you are chatting with an AI&quot; notice. Having this ready often decides the deal.</div>",
+      "words": 178
+    },
+    {
+      "id": "ld10",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "AI changes every month. How do you keep up without chasing hype?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>routine</b>: a small, time-boxed slot each week or sprint for experiments, shared as short notes.</li>\n<li><b>Adopt only with evidence:</b> a new model or tool must beat the current one on <b>our</b> golden set, with acceptable cost and risk.</li>\n<li><b>Architecture that allows change:</b> a gateway, configuration instead of hard-coded models, and evals that run in minutes.</li>\n<li><b>Decision records</b>, so the team knows why a choice was made and when to revisit it.</li>\n<li>Protect the team from <b>constant rewrites</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A new model is announced and the CEO asks to switch. The team runs it on the golden set the same afternoon: quality is a little better on some intents and worse on others, and the cost is higher. The lead shows the table and decides to use it only for the intents where it wins. Because the model sits behind a gateway and is set by configuration, the change takes an hour, and the team did not rewrite anything.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A new model is announced and the CEO asks to switch. The team runs it on the golden set the same afternoon: quality is a little better on some intents and worse on others, and the cost is higher. The lead shows the table and decides to use it only for the intents where it wins. Because the model sits behind a gateway and is set by configuration, the change takes an hour, and the team did not rewrite anything.</div>",
+      "words": 164
+    },
+    {
+      "id": "ld11",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "How would you structure an AI team: platform vs product, and who owns evaluation?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>shared platform</b> for what every use case needs (LLM gateway, evaluation harness, vector and data infrastructure, observability, guardrails) and <b>product-facing people</b> who own the use cases.</li>\n<li>Avoid <b>every squad rebuilding</b> the same pieces, and avoid a platform team that nobody uses.</li>\n<li><b>Clear ownership</b> of the evaluation sets and of cost and quality dashboards.</li>\n<li>Size depends on the stage: with five people, it is <b>roles, not teams</b>.</li>\n<li>Explain how you would <b>change the structure</b> as the company grows.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>Three product teams each build their own prompt management, logging and test scripts. Quality and cost are impossible to compare. The lead creates a small platform group (two engineers) that provides one gateway, one eval harness and one tracing setup. Product teams keep ownership of their use cases and their golden sets, and use the shared tools. New use cases now start in days because the foundations exist.<br><br><i>Your hook:</i> Cadence is a multi-tenant, multi-orchestrator platform. Explain how you split platform work from tenant-specific work in your team of 5.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>Three product teams each build their own prompt management, logging and test scripts. Quality and cost are impossible to compare. The lead creates a small platform group (two engineers) that provides one gateway, one eval harness and one tracing setup. Product teams keep ownership of their use cases and their golden sets, and use the shared tools. New use cases now start in days because the foundations exist.<br><br><i>Your hook:</i> Cadence is a multi-tenant, multi-orchestrator platform. Explain how you split platform work from tenant-specific work in your team of 5.</div>",
+      "words": 173
+    },
+    {
+      "id": "sr-ld1",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Build vs buy vs open source for AI components (vector database, evaluation tools, LLM gateway, orchestration). How do you decide?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Build</th><th>Buy (SaaS / managed)</th><th>Open source (self-run)</th></tr>\n<tr><td>Fit to your needs</td><td><b>Exact</b></td><td>General; limited custom options</td><td>Good, you can change the code</td></tr>\n<tr><td>Time to first value</td><td>Slow</td><td><b>Fast</b></td><td>Medium</td></tr>\n<tr><td>Run cost</td><td>Your people's time, forever</td><td>Subscription or usage fee; grows with volume</td><td>Infrastructure + operations time</td></tr>\n<tr><td>Lock-in</td><td>Low (but you own the debt)</td><td>High: data formats, APIs, pricing power</td><td>Medium: you can move, but the effort is yours</td></tr>\n<tr><td>Data control and compliance</td><td>Full</td><td>Depends on region, contracts, sub-processors</td><td>Full if self-hosted</td></tr>\n<tr><td>Risk</td><td>Reinventing a solved problem</td><td>Vendor changes, shuts down or raises prices</td><td>Project dies or slows; security patching is yours</td></tr>\n</table></div>\n<ul><li><b>Core vs commodity:</b> build what <b>differentiates</b> your product (your retrieval logic, your evaluation set, your domain workflows). Buy or use open source for <b>commodity</b> parts (vector store engine, tracing UI, auth, LLM gateway).</li><li><b>Criteria list:</b> strategic value, time to market, total cost over 3 years (including people), data protection and EU hosting, exit cost, team skills, maturity and community, security, and support.</li><li><b>Exit plan for every vendor:</b> keep data in open formats, keep an abstraction at the border (but do not hide key features), and test the migration once, for example by re-indexing into another vector store.</li><li><b>AI-specific:</b> this market changes every few months. Prefer replaceable parts, avoid long contracts, and invest in <b>your own evaluation set</b>, because that is what lets you switch tools safely.</li><li><b>Make it visible:</b> a one-page decision document (ADR) with the options, a weighted score, and the review date.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 222
+    },
+    {
+      "id": "sr-ld2",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do you need a model upgrade and exit strategy? What breaks when a provider changes or retires a model?",
+      "answerHtml": "<div class=\"ans\">\n<p>An LLM provider is a dependency that <b>changes behaviour under your feet</b>: models get new versions, old versions are retired on a published date, prices and limits change, and the service can be slow or down.</p>\n<ul><li><b>Silent regressions:</b> a &quot;same name&quot; alias (for example a &quot;latest&quot; tag) may point to a new model. Your prompts, output formats and safety behaviour can change without a code change. A prompt tuned for one model may work worse on another.</li><li><b>Deprecation:</b> a model you rely on is retired. You may have only a few months to move, and the replacement answers differently.</li><li><b>Other risks:</b> price changes, rate limits, region or data-processing changes, an outage (the <b>provider is a single point of failure</b>), and terms of service changes about your data.</li><li><b>What to do:</b><ul><li><b>Pin model versions</b> in configuration (not &quot;latest&quot;), per use case.</li><li><b>Evaluation gate:</b> every model or prompt change must pass the golden set (quality, safety, cost, latency) before production. A candidate model is first run in <b>shadow</b> mode (receives real traffic, answers are not shown), then a small <b>canary</b>.</li><li><b>Abstraction at the border:</b> one internal interface (or a gateway) for calling models, with per-use-case configuration, structured output validation, retries, timeouts and fallbacks to a second model or provider. Do not hide important differences (tools, JSON mode, context limits).</li><li><b>Prompts as code:</b> versioned, reviewed, tested, with the model they were tuned for. Keep model-specific parts small.</li><li><b>Fallback plan:</b> a cheaper model, a cached answer, a &quot;search only&quot; mode, or a clear message, when the provider is down. Test the failover, do not assume it.</li><li><b>Monitor drift:</b> run the golden set on a schedule against production settings, and alert on a quality drop even without a deploy.</li><li><b>Contract and compliance:</b> know where data goes, the retention, and whether the provider trains on your data. Keep the list of sub-processors for your customers.</li><li><b>Track the calendar:</b> a list of model end-of-life dates with owners and a migration ticket.</li></ul></li><li><b>Self-hosted models</b> reduce provider risk but add their own work: GPUs, serving, updates, and security patches.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 328
+    },
+    {
+      "id": "dd-ld1",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How do you manage the delivery system of an AI team (not only tasks)? Explain flow metrics, WIP limits and queues, estimation and uncertainty, technical debt accounting, and evaluation-driven development for LLM features.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Think in flow, not in &quot;busy people&quot;.</b> Work is a queue. When the team is 100 percent busy, waiting time grows very fast (queueing theory). Keep slack, and limit <b>work in progress (WIP)</b>. <b>Little's Law:</b> average cycle time = WIP ÷ throughput. If throughput is 5 items per week and WIP is 20, an item takes about 4 weeks. Cut WIP to 10 and the time drops to about 2 weeks, with no one working faster.</li><li><b>Metrics that help:</b> <b>cycle time</b> (start to done, use percentiles: p50, p85), <b>throughput</b>, <b>WIP</b>, <b>aging</b> of in-progress items, plus the DORA four. Use them to find bottlenecks (for example items wait for review for 3 days). Never compare people with them, and never set them as targets, or the team will game them.</li><li><b>Estimation under uncertainty:</b> AI work has <b>research risk</b> (will the model be good enough?). Do not promise a date for an unknown result. Use <b>time-boxed spikes</b> (&quot;two weeks to learn if retrieval reaches 80 percent on our test set&quot;), <b>stage gates</b> with clear exit criteria, ranges instead of single numbers, and forecasts from past throughput (a Monte Carlo from your own history is better than planning poker). Show a <b>cone of uncertainty</b> that narrows as you learn.</li><li><b>Evaluation-driven development:</b> for LLM features, the <b>evaluation set is the specification</b>. Build it early (real, anonymised examples, edge cases, and failures from production). Automate it in CI: each change to a prompt, a model, a chunking rule or a retriever runs the suite, and the pull request shows the score change. Combine: deterministic checks, retrieval metrics (recall@k), LLM-as-judge (calibrated against human labels), and human review of samples. Track <b>cost per request and latency</b> next to quality. Keep a versioned record of prompts and models. Online: feedback signals, shadow runs, canary rollout, and drift alerts.</li><li><b>Technical debt accounting:</b> make debt visible in the backlog with a short description of the <b>interest</b> it costs (slow releases, incidents, onboarding pain). Reserve capacity (for example 15 to 20 percent), or pay debt when you touch the area (the boy-scout rule) for small things, and plan bigger payments as normal work with a business reason. Distinguish <b>deliberate debt</b> (a conscious shortcut with a payback plan) from <b>accidental</b> debt.</li><li><b>Quality gates:</b> definition of done includes tests, evaluation results, security checks, observability, and docs. Keep reviews small (under ~400 changed lines), fast (same day), and ask for the <b>why</b>. Pair on risky parts.</li><li><b>Decision making:</b> use ADRs for architecture and an RFC process for cross-team change; <b>disagree and commit</b> after a time-boxed discussion. Reversible (&quot;two-way door&quot;) decisions are made fast by the team; irreversible ones get more care.</li><li><b>Roadmap shape:</b> outcomes, not feature lists (&quot;reduce support tickets by 20 percent&quot;), with <b>now / next / later</b> horizons. Always keep one slot for reliability, and one for learning experiments.</li><li><b>Risk register for AI:</b> hallucination, data leakage and prompt injection, model or vendor change and deprecation, cost explosion, bias, privacy (GDPR) and legal rules for the market. Each risk has an owner and a mitigation (guardrails, evaluations, fallbacks, spending limits, audit logs).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 501
+    },
+    {
+      "id": "dd-ld2",
+      "topic": "lead",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "You become AI Team Lead of a new team. What do you do in the first 30, 60 and 90 days? How do you decide build vs buy, and how do you say no to a stakeholder?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>First 30 days: learn and build trust.</b></p>\n<ul><li>One-to-one meetings with each person (what is going well, what blocks you, what do you want to learn?) and with key stakeholders (what outcome do you need, how do you see us today?).</li><li>Read the code, the pipelines, incidents, and the last post-mortems. Draw the system and the team's flow (where does work wait?).</li><li>Fix <b>one small, visible pain</b> quickly (a flaky test, a slow review, a missing dashboard). Do not change everything.</li><li>Learn how the team makes decisions now, and what the real commitments and deadlines are.</li></ul>\n<p><b>Days 31 to 60: make things visible and agree on direction.</b></p>\n<ul><li>Share a simple view of the current state: goals, work in progress, risks, key metrics (cycle time, incidents, evaluation scores, cost).</li><li>Agree <b>team goals</b> with the business (outcomes and measurable signals) and a simple working agreement (reviews, on-call, definition of done).</li><li>Start the evaluation set and basic observability for AI features if they do not exist.</li><li>Begin growth conversations; give feedback early and in small pieces.</li></ul>\n<p><b>Days 61 to 90: improve the system and deliver.</b></p>\n<ul><li>Run one improvement experiment on flow (for example a WIP limit or a review rule) and measure it.</li><li>Ship one meaningful result to users, and show the learning, not just the output.</li><li>Present a 6-month roadmap with options, trade-offs and risks. Ask for what you need (people, budget, access).</li></ul>\n<p><b>Build vs buy vs open-source (questions to answer):</b></p>\n<div class=\"tw\"><table>\n<tr><th>Question</th><th>Leans to <b>buy / use a service</b></th><th>Leans to <b>build</b></th></tr>\n<tr><td>Is it a <b>differentiator</b> for the business?</td><td>No (commodity: auth, email, OCR)</td><td>Yes (your core ranking, your domain logic)</td></tr>\n<tr><td>Data and compliance</td><td>Data may leave; vendor is certified</td><td>Data must stay (on-premise, GDPR, public sector)</td></tr>\n<tr><td>Time to value</td><td>Need results in weeks</td><td>Can invest months</td></tr>\n<tr><td>Skills and run cost</td><td>No skills, no on-call capacity</td><td>Team can operate it; total cost over 3 years is lower</td></tr>\n<tr><td>Lock-in and exit</td><td>Standard APIs, export possible</td><td>Vendor risk is high (pricing, deprecation)</td></tr>\n</table></div>\n<p>Compare the <b>total cost of ownership</b> for 3 years (licences or tokens, infrastructure, people, maintenance, migration) and run a <b>time-boxed proof of concept</b> on your own data before you decide. For LLMs, hide the provider behind an interface and keep an evaluation suite, so switching models is a measured change.</p>\n<p><b>How to say no (or &quot;not now&quot;) to a stakeholder:</b></p>\n<ol><li><b>Understand the need</b> behind the request (&quot;what problem will this solve?&quot;).</li><li><b>Show the trade-off</b> with the roadmap visible: &quot;We can do this, and then X moves by 3 weeks. Which do you prefer?&quot; Let them choose with real costs.</li><li><b>Offer options:</b> a smaller version, a manual first step, a later date, or a different way to reach the goal.</li><li><b>Record the decision</b> and revisit it at a set date. People accept &quot;no&quot; more easily when they see the reasoning and feel heard.</li></ol>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A manager asks for a &quot;chatbot for everything&quot; in six weeks. The lead asks what hurts today and finds that 40 percent of support tickets are the same five questions. They propose a narrow RAG assistant on those topics, with an evaluation set from real tickets, a human fallback, and a clear target (deflect 25 percent of tickets). The scope is smaller, the risk is lower, the result is measurable, and a second phase is planned from the data.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A manager asks for a &quot;chatbot for everything&quot; in six weeks. The lead asks what hurts today and finds that 40 percent of support tickets are the same five questions. They propose a narrow RAG assistant on those topics, with an evaluation set from real tickets, a human fallback, and a clear target (deflect 25 percent of tickets). The scope is smaller, the risk is lower, the result is measurable, and a second phase is planned from the data.</div>",
+      "words": 528
+    }
+  ],
+  "quiz": [
+    {
+      "id": "lead-1",
+      "topic": "lead",
+      "multi": false,
+      "question": "A stakeholder says the bot must never be wrong. What is the best response?",
+      "options": [
+        "Agree an acceptable error rate per risk tier and add controls such as sources, fallbacks, and exact data for critical facts",
+        "Promise 100 percent accuracy",
+        "Say it is impossible and stop talking",
+        "Remove the bot"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "For prices, stock and legal text, read exact data instead of letting the model write it."
+    },
+    {
+      "id": "lead-2",
+      "topic": "lead",
+      "multi": false,
+      "question": "Your AI feature starts giving harmful answers in production. What do you do first?",
+      "options": [
+        "Contain it with a kill switch or fallback, then investigate with traces",
+        "Write the post-mortem first",
+        "Wait to see if it improves",
+        "Retrain the model immediately"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Contain, communicate, find the cause with evidence, hold a blameless post-mortem, and add the case to the golden set."
+    },
+    {
+      "id": "lead-3",
+      "topic": "lead",
+      "multi": true,
+      "question": "Which measures can reduce LLM cost without hurting quality?",
+      "options": [
+        "Route easy intents to a smaller model",
+        "Cache answers to very common questions",
+        "Trim the history and use fewer, better chunks",
+        "Remove the evaluation set to save time"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Always check quality on the golden set after each saving, so you know that nothing got worse."
+    },
+    {
+      "id": "lead-4",
+      "topic": "lead",
+      "multi": false,
+      "question": "When is fine-tuning a model the right step?",
+      "options": [
+        "After prompts and retrieval are exhausted, you have good labelled data, and the task is narrow and high-volume",
+        "As the first step of every project",
+        "When you have no evaluation data",
+        "Only when you use a hosted API"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Fine-tuning needs data, evaluation and operations. Start with a hosted model and a strong evaluation set."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Contain first",
+      "def": "a kill switch or feature flag, a safe fallback (static answer, search results, human handoff), or a switch to a backup model",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Communicate",
+      "def": "one incident owner, a short status update to stakeholders, and an honest message to affected users",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Find the cause with evidence",
+      "def": "traces of the failing requests (prompt version, retrieved chunks, model version)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Blameless post-mortem",
+      "def": "what failed, why the checks did not catch it, what changes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prevent",
+      "def": "add the failing case to the golden set, version prompts, canary releases, and provider failover",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure before changing",
+      "def": "cost per request, per conversation, per tenant, and per feature. Find the top 5 percent that cause most of the cost",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Model routing",
+      "def": "a small model for easy intents, a large one for hard ones",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Shorter prompts and context",
+      "def": "fewer, better chunks, trim history, avoid repeating long instructions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Guardrails",
+      "def": "token limits, per-tenant quotas, alerts on spikes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data minimisation",
+      "def": "send only what is needed to the model, mask personal data, and keep logs short-lived",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Provider contracts",
+      "def": "data processing agreement, region choice, no training on your data, a list of sub-processors",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Transparency",
+      "def": "tell users they talk to an AI, show sources, offer a human option",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Security of AI-specific risks",
+      "def": "prompt injection, data leaks through tools, and over-powered agents",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Adopt only with evidence",
+      "def": "a new model or tool must beat the current one on our golden set, with acceptable cost and risk",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Architecture that allows change",
+      "def": "a gateway, configuration instead of hard-coded models, and evals that run in minutes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Core vs commodity",
+      "def": "build what differentiates your product (your retrieval logic, your evaluation set, your domain workflows). Buy or use open source for commodity parts (vector store engine, tracing UI, auth, LLM gateway)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Criteria list",
+      "def": "strategic value, time to market, total cost over 3 years (including people), data protection and EU hosting, exit cost, team skills, maturity and community, security, and support",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Exit plan for every vendor",
+      "def": "keep data in open formats, keep an abstraction at the border (but do not hide key features), and test the migration once, for example by re-indexing into another vector store",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "AI-specific",
+      "def": "this market changes every few months. Prefer replaceable parts, avoid long contracts, and invest in your own evaluation set , because that is what lets you switch tools safely",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Silent regressions",
+      "def": "a \"same name\" alias (for example a \"latest\" tag) may point to a new model. Your prompts, output formats and safety behaviour can change without a code change. A prompt tuned for one model may work worse on another",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deprecation",
+      "def": "a model you rely on is retired. You may have only a few months to move, and the replacement answers differently",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Other risks",
+      "def": "price changes, rate limits, region or data-processing changes, an outage (the provider is a single point of failure ), and terms of service changes about your data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What to do",
+      "def": "Pin model versions in configuration (not \"latest\"), per use case",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Evaluation gate",
+      "def": "every model or prompt change must pass the golden set (quality, safety, cost, latency) before production. A candidate model is first run in shadow mode (receives real traffic, answers are not shown), then a small canary ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Abstraction at the border",
+      "def": "one internal interface (or a gateway) for calling models, with per-use-case configuration, structured output validation, retries, timeouts and fallbacks to a second model or provider. Do not hide important differences (tools, JSON mode, context limits)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prompts as code",
+      "def": "versioned, reviewed, tested, with the model they were tuned for. Keep model-specific parts small",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fallback plan",
+      "def": "a cheaper model, a cached answer, a \"search only\" mode, or a clear message, when the provider is down. Test the failover, do not assume it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Monitor drift",
+      "def": "run the golden set on a schedule against production settings, and alert on a quality drop even without a deploy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Contract and compliance",
+      "def": "know where data goes, the retention, and whether the provider trains on your data. Keep the list of sub-processors for your customers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Track the calendar",
+      "def": "a list of model end-of-life dates with owners and a migration ticket",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Metrics that help",
+      "def": "cycle time (start to done, use percentiles: p50, p85), throughput , WIP , aging of in-progress items, plus the DORA four. Use them to find bottlenecks (for example items wait for review for 3 days). Never compare people with them, and never set them as targ…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quality gates",
+      "def": "definition of done includes tests, evaluation results, security checks, observability, and docs. Keep reviews small (under ~400 changed lines), fast (same day), and ask for the why . Pair on risky parts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decision making",
+      "def": "use ADRs for architecture and an RFC process for cross-team change; disagree and commit after a time-boxed discussion. Reversible (\"two-way door\") decisions are made fast by the team; irreversible ones get more care",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Roadmap shape",
+      "def": "outcomes, not feature lists (\"reduce support tickets by 20 percent\"), with now / next / later horizons. Always keep one slot for reliability, and one for learning experiments",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Risk register for AI",
+      "def": "hallucination, data leakage and prompt injection, model or vendor change and deprecation, cost explosion, bias, privacy (GDPR) and legal rules for the market. Each risk has an owner and a mitigation (guardrails, evaluations, fallbacks, spending limits, audi…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Offer options",
+      "def": "a smaller version, a manual first step, a later date, or a different way to reach the goal",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "You do not say \"impossible\" and you do not promise 100 percent. Explain that language models are probabilistic and agree an acceptable error rate per risk level.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    },
+    {
+      "claim": "Measure before changing: cost per request, per conversation, per tenant, and per feature. Find the top 5 percent that cause most of the cost.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    },
+    {
+      "claim": "Criteria list: strategic value, time to market, total cost over 3 years (including people), data protection and EU hosting, exit cost, team skills, maturity and community, security, and support.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    },
+    {
+      "claim": "Roadmap shape: outcomes, not feature lists (\"reduce support tickets by 20 percent\"), with now / next / later horizons. Always keep one slot for reliability, and one for learning experiments.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    },
+    {
+      "claim": "First 30 days: learn and build trust.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    },
+    {
+      "claim": "Show the trade-off with the roadmap visible: \"We can do this, and then X moves by 3 weeks. Which do you prefer?\" Let them choose with real costs.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "lead"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Start with the user problem and one business metric, not with the technology.",
+      "source": "lead"
+    },
+    {
+      "kind": "extracted",
+      "body": "Build the non-AI baseline first (better search, rules, a form). AI must beat it by a clear margin.",
+      "source": "lead"
+    },
+    {
+      "kind": "extracted",
+      "body": "Check data readiness: do we have the content and permission to use it?",
+      "source": "lead"
+    },
+    {
+      "kind": "extracted",
+      "body": "Run a time-boxed spike with go or no-go criteria, and name the owner after launch (AI features need care every week).",
+      "source": "lead"
+    },
+    {
+      "kind": "extracted",
+      "body": "Keep a gateway abstraction so that you can change the model without changing the product.",
+      "source": "lead"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Rate the cost of a wrong answer (low: a product tip, high: price, legal, health).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ld2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Thresholds by risk level , agreed with the business before the build.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ld4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Short demo cycles with real data, and a clear rule for stop, pivot, or continue.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ld8",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Risk classification of each use case and documentation of decisions. Confirm the current EU AI Act timelines with legal, because they are still being phased in.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ld9",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Avoid every squad rebuilding the same pieces, and avoid a platform team that nobody uses.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ld11",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Self-hosted models reduce provider risk but add their own work: GPUs, serving, updates, and security patches.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-ld2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "One-to-one meetings with each person (what is going well, what blocks you, what do you want to learn?) and with key stakeholders (what outcome do you need, how do you see us today?).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-ld2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Fix one small, visible pain quickly (a flaky test, a slow review, a missing dashboard). Do not change everything.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-ld2",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 15,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 36,
+    "numbers": 6,
+    "pitfalls": 8,
+    "drills": 5
+  },
+  "words": 4073
+}

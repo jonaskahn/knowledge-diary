@@ -1,0 +1,68 @@
+[
+  {
+    "id": "people-1",
+    "topic": "people",
+    "multi": false,
+    "question": "An engineer has the skill and the motivation for a task. Which leadership style fits?",
+    "options": [
+      "Delegate: agree the outcome and limits, then step back and review the result",
+      "Direct every step",
+      "Coach with many small tasks",
+      "Take the task back"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Match the style to the person and the task. The same engineer may need coaching on a new topic."
+  },
+  {
+    "id": "people-2",
+    "topic": "people",
+    "multi": false,
+    "question": "One of your engineers is under-performing. What is the best first step?",
+    "options": [
+      "A private, specific conversation early, to find the root cause",
+      "Wait for the yearly review",
+      "Discuss it with the whole team",
+      "Reassign their work silently"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use observed behaviour and its impact, not labels. The cause may be tooling, unclear expectations or skills, and each needs a different plan."
+  },
+  {
+    "id": "people-3",
+    "topic": "people",
+    "multi": true,
+    "question": "Which practices make hiring more structured and fair?",
+    "options": [
+      "The same questions for every candidate",
+      "A written scorecard with evidence",
+      "A debrief where each interviewer gives evidence first",
+      "Choosing mainly by gut feeling after a friendly chat"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Hire for the team's gaps and test real work, not trivia."
+  },
+  {
+    "id": "people-4",
+    "topic": "people",
+    "multi": false,
+    "question": "Two senior engineers disagree about an architecture. What does a good lead do?",
+    "options": [
+      "Agree the criteria, run a time-boxed spike or comparison, decide, and record the reasons",
+      "Let the louder person win",
+      "Avoid the topic",
+      "Split the team in two"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Separate facts from preferences, then disagree and commit, and agree when to review the decision."
+  }
+]

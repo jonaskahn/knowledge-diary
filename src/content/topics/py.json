@@ -1,0 +1,860 @@
+{
+  "id": "py",
+  "quizTopic": "python",
+  "name": "Python",
+  "title": "Python",
+  "stage": "build",
+  "role": "The language of the AI pipeline.",
+  "cv": "LangGraph agents, RAG and data pipelines, AI services, tooling",
+  "introHtml": "<p>Python is the language of your AI work: LangGraph agents, RAG pipelines, embeddings, crawlers and ETL into Qdrant. Interviewers for AI Architect and Staff roles do not ask &quot;what is a list?&quot; for long. They ask <b>why it behaves like this</b>: the GIL, <code>asyncio</code>, memory, typing, packaging, and how you run Python <b>in production</b>. Because you also know Java and Node.js, expect comparison questions too.</p>",
+  "figures": [
+    {
+      "caption": "First question to ask about any slow or concurrent Python code: is it waiting (I/O) or computing (CPU)? The answer picks the tool.",
+      "label": "Three ways to run work in Python: threads limited by the GIL, asyncio with one event loop thread, and processes with separate memory",
+      "svg": "<svg viewBox=\"0 0 760 236\" role=\"img\" aria-label=\"Three ways to run work in Python: threads limited by the GIL, asyncio with one event loop thread, and processes with separate memory\">\n<rect x=\"26\" y=\"14\" width=\"226\" height=\"150\" rx=\"6\" class=\"bx\"></rect>\n<text x=\"139\" y=\"40\" class=\"tx\" text-anchor=\"middle\">Threads</text>\n<text x=\"139\" y=\"64\" class=\"tm\" text-anchor=\"middle\">Share memory</text>\n<text x=\"139\" y=\"84\" class=\"tm\" text-anchor=\"middle\">GIL: one thread runs</text>\n<text x=\"139\" y=\"102\" class=\"tm\" text-anchor=\"middle\">Python code at a time</text>\n<text x=\"139\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Good: waiting for I/O</text>\n<text x=\"139\" y=\"144\" class=\"tm\" text-anchor=\"middle\">with blocking libraries</text>\n<rect x=\"267\" y=\"14\" width=\"226\" height=\"150\" rx=\"6\" class=\"bx ac\"></rect>\n<text x=\"380\" y=\"40\" class=\"tx\" text-anchor=\"middle\">asyncio</text>\n<text x=\"380\" y=\"64\" class=\"tm\" text-anchor=\"middle\">One thread, one event loop</text>\n<text x=\"380\" y=\"84\" class=\"tm\" text-anchor=\"middle\">Tasks switch at await</text>\n<text x=\"380\" y=\"102\" class=\"tm\" text-anchor=\"middle\">Cheap: thousands of tasks</text>\n<text x=\"380\" y=\"126\" class=\"tm\" text-anchor=\"middle\">Good: many network calls</text>\n<text x=\"380\" y=\"144\" class=\"tm\" text-anchor=\"middle\">Needs async libraries</text>\n<rect x=\"508\" y=\"14\" width=\"226\" height=\"150\" rx=\"6\" class=\"bx\"></rect>\n<text x=\"621\" y=\"40\" class=\"tx\" text-anchor=\"middle\">Processes</text>\n<text x=\"621\" y=\"64\" class=\"tm\" text-anchor=\"middle\">Own memory, own GIL</text>\n<text x=\"621\" y=\"84\" class=\"tm\" text-anchor=\"middle\">Real parallel CPU work</text>\n<text x=\"621\" y=\"102\" class=\"tm\" text-anchor=\"middle\">Costs: start-up, memory,</text>\n<text x=\"621\" y=\"120\" class=\"tm\" text-anchor=\"middle\">data must be pickled</text>\n<text x=\"621\" y=\"144\" class=\"tm\" text-anchor=\"middle\">Good: CPU-heavy jobs</text>\n<rect x=\"26\" y=\"182\" width=\"708\" height=\"40\" rx=\"6\" class=\"bx wn\"></rect>\n<text x=\"380\" y=\"206\" class=\"tx\" text-anchor=\"middle\">Waiting for I/O: asyncio or threads. Heavy CPU: processes, native code, or another service.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "Python vs Java vs Node.js for back-end and AI services",
+      "caption": "PythonJava / Spring BootNode.js",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>Python</th><th>Java / Spring Boot</th><th>Node.js</th></tr>\n<tr><td>Best at</td><td>AI, data, scripting, glue, fast prototypes</td><td>Big business systems, transactions, long life</td><td>API gateways, BFF, real-time</td></tr>\n<tr><td>Concurrency</td><td>GIL (default build): threads for I/O, processes for CPU, asyncio for many calls</td><td>Real threads, virtual threads</td><td>One event loop thread, workers</td></tr>\n<tr><td>Raw speed</td><td>Slow in pure Python; fast when work is done in C/Rust libraries (NumPy, PyTorch)</td><td>Fast after JIT warm-up</td><td>Fast for I/O, medium for CPU</td></tr>\n<tr><td>Typing</td><td>Dynamic; optional type hints checked by tools (mypy, pyright)</td><td>Static, enforced by compiler</td><td>Dynamic; TypeScript adds build-time checks</td></tr>\n<tr><td>AI / ML libraries</td><td>Best: the whole ecosystem is here</td><td>Growing (Spring AI, DJL)</td><td>Growing (LangChain.js)</td></tr>\n<tr><td>Packaging and deploy</td><td>Harder: environments, native wheels, version pinning</td><td>One fat JAR, simple</td><td>npm, lockfile, simple</td></tr>\n</table></div>"
+    },
+    {
+      "heading": "Python web frameworks",
+      "caption": "FrameworkStyleStrengthWeaknessPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Framework</th><th>Style</th><th>Strength</th><th>Weakness</th><th>Pick when</th></tr>\n<tr><td>FastAPI</td><td>Async-first, type hints, Pydantic, dependency injection</td><td>Fast to build, automatic OpenAPI docs, validation for free</td><td>No admin or ORM included; you assemble the stack</td><td>AI APIs, microservices, streaming (SSE) endpoints</td></tr>\n<tr><td>Django</td><td>Batteries included (ORM, admin, auth, migrations)</td><td>Very productive for data-heavy apps, mature</td><td>Heavier; async support is newer and partial</td><td>Full web apps, admin back offices</td></tr>\n<tr><td>Flask</td><td>Minimal micro-framework</td><td>Simple, flexible, big ecosystem</td><td>Sync-first, structure is up to you</td><td>Small services, existing code</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "py1",
+      "topic": "py",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "list, tuple, set and dict: what is the difference, and why are only some of them allowed as dict keys?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Type</th><th>Mutable?</th><th>Ordered?</th><th>Lookup speed</th><th>Use it for</th></tr>\n<tr><td><code>list</code></td><td>Yes</td><td>Yes</td><td><code>x in list</code> is O(n)</td><td>An ordered collection you change</td></tr>\n<tr><td><code>tuple</code></td><td>No</td><td>Yes</td><td>O(n)</td><td>Fixed records, return values, dict keys</td></tr>\n<tr><td><code>set</code></td><td>Yes</td><td>No (do not rely on it)</td><td><code>x in set</code> is O(1) on average</td><td>Unique items, fast &quot;is it there?&quot;, set maths</td></tr>\n<tr><td><code>dict</code></td><td>Yes</td><td>Yes (insertion order, since 3.7)</td><td>O(1) on average by key</td><td>Key → value mapping</td></tr>\n</table></div>\n<p><b>Why keys must be hashable:</b> a dict and a set find items using the <b>hash</b> of the key. The hash must <b>never change</b> while the object is in the dict. A <code>list</code> is mutable, so it has no hash. A <code>tuple</code> of numbers or strings is fine. (A tuple that contains a list is not hashable.)</p>\n<p><b>Real use:</b> checking <code>if user_id in allowed_ids</code> with 100,000 IDs is instant with a <code>set</code> and slow with a <code>list</code>, because the list scans every item. This is a very common performance fix in data code.</p>\n<div class=\"say\"><b>Say it like this</b>I choose the type by the operation I do most. Lookups: set or dict. Order and change: list. Fixed data or a key: tuple.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I choose the type by the operation I do most. Lookups: set or dict. Order and change: list. Fixed data or a key: tuple.</div>",
+      "example": "",
+      "words": 169
+    },
+    {
+      "id": "py2",
+      "topic": "py",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is def add(item, bucket=[]) a bug? Show the trap, and one more \"surprising\" Python behaviour with closures.",
+      "answerHtml": "<div class=\"ans\">\n<p>Default values are created <b>once</b>, when the function is defined, not on every call. A mutable default (a list, dict or set) is then <b>shared between all calls</b>.</p>\n<pre><code>def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nadd(1)  # [1]\nadd(2)  # [1, 2]   &lt;- surprise: the same list again\n\n# Fix: use None and create a new list inside\ndef add(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket</code></pre>\n<p><b>Closure trap (late binding):</b> a closure looks up the variable when it <b>runs</b>, not when it is created.</p>\n<pre><code>fns = [lambda: i for i in range(3)]\n[f() for f in fns]          # [2, 2, 2]  not [0, 1, 2]\n\nfns = [lambda i=i: i for i in range(3)]   # bind now with a default\n[f() for f in fns]          # [0, 1, 2]</code></pre>\n<p><b>Why it matters in real code:</b> a shared mutable default in a request handler leaks data between users. That is a security bug, not only a style problem. Linters (ruff, flake8-bugbear) catch it.</p>\n<div class=\"say\"><b>Say it like this</b>Defaults are evaluated once at definition time. So I never use a mutable default; I use <code>None</code> and build the object inside.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Defaults are evaluated once at definition time. So I never use a mutable default; I use <code>None</code> and build the object inside.</div>",
+      "example": "",
+      "words": 191
+    },
+    {
+      "id": "py3",
+      "topic": "py",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "is vs ==, and assignment vs shallow copy vs deep copy. Why do changes sometimes appear in \"another\" variable?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Variables are names that point to objects.</b> <code>b = a</code> does <b>not</b> copy. Both names point to the same object. Change the object through one name, and the other name sees it.</li><li><code>==</code> asks &quot;do these have equal <b>values</b>?&quot; <code>is</code> asks &quot;is it the <b>same object</b>?&quot; Use <code>is</code> only for singletons: <code>x is None</code>, <code>x is True</code>. Never <code>is</code> for numbers or strings (small values may be reused by the interpreter, so it sometimes &quot;works&quot; and then fails).</li><li><b>Shallow copy</b> (<code>list(a)</code>, <code>a.copy()</code>, <code>copy.copy(a)</code>): a new outer container, but the <b>inner objects are shared</b>.</li><li><b>Deep copy</b> (<code>copy.deepcopy(a)</code>): copies everything inside too. It is slower and can fail on objects like open files or locks.</li></ul>\n<pre><code>a = [[1, 2], [3]]\nb = list(a)          # shallow\nb[0].append(99)\na                    # [[1, 2, 99], [3]]  the inner list is shared!</code></pre>\n<p><b>Function arguments</b> work the same way (&quot;pass by object reference&quot;). If you pass a list and change it inside the function, the caller sees the change. If you <b>rebind</b> the name (<code>items = []</code>), the caller does not.</p>\n<div class=\"say\"><b>Say it like this</b>Names point to objects. I use <code>is</code> only for <code>None</code>. When I need an independent copy of nested data, I use a deep copy, or better, I avoid sharing mutable state.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Names point to objects. I use <code>is</code> only for <code>None</code>. When I need an independent copy of nested data, I use a deep copy, or better, I avoid sharing mutable state.</div>",
+      "example": "",
+      "words": 204
+    },
+    {
+      "id": "py4",
+      "topic": "py",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are generators and iterators, and why do they matter for big files, embeddings and ETL jobs?",
+      "answerHtml": "<div class=\"ans\">\n<p>A <b>list</b> holds all items in memory. A <b>generator</b> produces items <b>one at a time, when asked</b>, and remembers where it stopped (<code>yield</code>). So memory stays small, even for a 50 GB file or a stream of crawled pages.</p>\n<pre><code>def read_chunks(path, size=500):\n    batch = []\n    with open(path) as f:\n        for line in f:                 # the file is lazy too\n            batch.append(line)\n            if len(batch) == size:\n                yield batch            # hand over one batch, then pause\n                batch = []\n    if batch:\n        yield batch\n\nfor batch in read_chunks(&quot;docs.jsonl&quot;):\n    vectors = embed(batch)             # one batch in memory at a time\n    upsert(vectors)</code></pre>\n<ul><li><b>Iterator protocol:</b> an object with <code>__iter__</code> and <code>__next__</code>. A <code>for</code> loop calls them. A generator is the easy way to write one.</li><li><b>Generator expression:</b> <code>(x*x for x in data)</code> is lazy. <code>[x*x for x in data]</code> builds the full list now.</li><li><b>One-shot:</b> a generator can be used <b>once</b>. A second loop gets nothing. This surprises many people.</li><li><b>Pipelines:</b> chain generators (read → clean → chunk → embed) so each item flows through without big lists. <code>itertools</code> has tools: <code>islice</code>, <code>batched</code> (3.12+), <code>chain</code>, <code>groupby</code>.</li></ul>\n<div class=\"say\"><b>Say it like this</b>For data pipelines I stream with generators and batch the work. Memory stays flat, and the first results appear immediately.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>For data pipelines I stream with generators and batch the work. Memory stays flat, and the first results appear immediately.</div>",
+      "example": "",
+      "words": 199
+    },
+    {
+      "id": "py5",
+      "topic": "py",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "venv, pip, pip-tools, Poetry and uv: how do you manage dependencies so a build is repeatable?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Rule one:</b> every project has its <b>own virtual environment</b> (<code>python -m venv .venv</code>), so packages from one project do not break another. Never install project packages into the system Python.</p>\n<div class=\"tw\"><table>\n<tr><th>Tool</th><th>What it gives</th><th>Note</th></tr>\n<tr><td><code>pip</code> + <code>requirements.txt</code></td><td>Simple install of pinned versions</td><td>No real dependency resolution lock for sub-dependencies unless you pin all</td></tr>\n<tr><td><code>pip-tools</code></td><td>Compiles a fully pinned file (with hashes) from a short input file</td><td>Simple and explicit</td></tr>\n<tr><td><b>Poetry</b></td><td>Project file (<code>pyproject.toml</code>), lock file, build and publish</td><td>Popular; slower resolver than newer tools</td></tr>\n<tr><td><b>uv</b></td><td>Very fast installer and resolver, lock file, manages Python versions</td><td>Newer and fast-growing; check that it fits your CI</td></tr>\n</table></div>\n<ul><li><b>Always commit the lock file</b> and install from it in CI and Docker. Without it, &quot;works on my machine&quot; returns when a library releases a new version.</li><li>Pin the <b>Python version</b> too (<code>.python-version</code> or in <code>pyproject.toml</code>).</li><li>Put tool settings (ruff, pytest, mypy) in <code>pyproject.toml</code>, one file for the project.</li><li>Scan dependencies for known vulnerabilities (<code>pip-audit</code>) in CI.</li></ul>\n<div class=\"say\"><b>Say it like this</b>A repeatable build needs a lock file, a pinned Python version, and installs from the lock in CI and in the Docker image. The tool matters less than the habit.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>A repeatable build needs a lock file, a pinned Python version, and installs from the lock in CI and in the Docker image. The tool matters less than the habit.</div>",
+      "example": "",
+      "words": 182
+    },
+    {
+      "id": "py6",
+      "topic": "py",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is the GIL? Why do threads not speed up CPU work, and what do you do instead? What about free-threaded Python?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>GIL (Global Interpreter Lock):</b> in the standard CPython build, one lock lets <b>only one thread run Python bytecode at a time</b>. It protects the interpreter's internal data (like reference counts) and makes the C code simpler and fast for one thread.</li><li><b>Effect:</b> for <b>CPU-bound</b> Python code, 8 threads on 8 cores run about as fast as 1 thread (sometimes slower, because of switching). For <b>I/O-bound</b> code, threads help: a thread waiting for a network answer <b>releases the GIL</b>, so another thread can run.</li><li><b>Native code can release it:</b> NumPy, PyTorch, hashing, compression and many database drivers do the heavy work in C or Rust and release the GIL. So threads can be useful for them.</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Problem</th><th>Tool</th></tr>\n<tr><td>Many HTTP or LLM calls (waiting)</td><td><code>asyncio</code> (best), or a <code>ThreadPoolExecutor</code></td></tr>\n<tr><td>CPU-heavy pure Python (parsing, scoring)</td><td><code>ProcessPoolExecutor</code> / <code>multiprocessing</code>, or move the loop to NumPy, Rust (PyO3), Cython or numba</td></tr>\n<tr><td>Model inference</td><td>The library (PyTorch) or an inference server (vLLM, Triton): not your Python loop</td></tr>\n<tr><td>Scale out</td><td>More processes or pods (each with its own GIL)</td></tr>\n</table></div>\n<p><b>Free-threaded Python:</b> since Python 3.13 there is an <b>experimental build without the GIL</b> (PEP 703), and the community is moving step by step toward making it supported. It needs libraries that are thread-safe and compiled for it, and single-thread speed can be a bit lower. <b>Check the status of your Python version and your key libraries</b> before you rely on it; for now, most production systems still plan around the GIL.</p>\n<div class=\"say\"><b>Say it like this</b>The GIL limits CPU parallelism in threads, not waiting. For waiting I use asyncio. For CPU work I use processes or native libraries, or I scale out with more pods.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The GIL limits CPU parallelism in threads, not waiting. For waiting I use asyncio. For CPU work I use processes or native libraries, or I scale out with more pods.</div>",
+      "example": "",
+      "words": 270
+    },
+    {
+      "id": "py7",
+      "topic": "py",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does asyncio work? Why does one blocking call freeze the whole service, and how do you run many LLM calls safely (gather, TaskGroup, semaphore, timeout)?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Model:</b> one thread runs an <b>event loop</b>. An <code>async def</code> function is a coroutine. At each <code>await</code> it says &quot;I am waiting, run something else&quot;. The loop resumes it when the result is ready. It is <b>cooperative</b>: tasks switch only at <code>await</code>.</li><li><b>The big trap:</b> a blocking call inside <code>async def</code> (<code>requests.get</code>, <code>time.sleep</code>, a sync database driver, a big CPU loop, reading a huge file) <b>blocks the loop</b>, so <b>every</b> request waits. Use async libraries (<code>httpx.AsyncClient</code>, <code>asyncpg</code>), <code>await asyncio.sleep</code>, or push blocking work to a thread: <code>await asyncio.to_thread(func, ...)</code>.</li><li><b>Running many things:</b> <code>asyncio.gather(*coros)</code> runs them together. <b>TaskGroup</b> (3.11+) is safer: if one task fails, the others are cancelled and the error is raised, with no &quot;forgotten&quot; tasks.</li><li><b>Limit concurrency:</b> 500 parallel LLM calls will hit rate limits. Use <code>asyncio.Semaphore(10)</code>.</li><li><b>Timeouts and cancellation:</b> <code>async with asyncio.timeout(20):</code> (3.11+). A cancelled task receives <code>CancelledError</code>; do not swallow it. Clean up in <code>finally</code>.</li></ul>\n<pre><code>sem = asyncio.Semaphore(10)\n\nasync def call(prompt):\n    async with sem:                       # at most 10 at once\n        async with asyncio.timeout(30):   # never wait forever\n            return await client.generate(prompt)\n\nasync def run(prompts):\n    async with asyncio.TaskGroup() as tg:\n        tasks = [tg.create_task(call(p)) for p in prompts]\n    return [t.result() for t in tasks]</code></pre>\n<ul><li><b>Other traps:</b> <code>asyncio.run()</code> cannot be called inside a running loop (Jupyter has one already); a forgotten <code>await</code> returns a coroutine object that never runs (you get a warning); tasks created with <code>create_task</code> and not stored can be garbage-collected; shared mutable state is safer than with threads (no switch between awaits), but not free of races across an <code>await</code>.</li></ul>\n<div class=\"say\"><b>Say it like this</b>asyncio is cooperative. The rule is: never block the loop. I limit concurrency with a semaphore, add a timeout to every external call, and use TaskGroup so errors are not lost.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>asyncio is cooperative. The rule is: never block the loop. I limit concurrency with a semaphore, add a timeout to every external call, and use TaskGroup so errors are not lost.</div>",
+      "example": "",
+      "words": 283
+    },
+    {
+      "id": "py8",
+      "topic": "py",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Decorators and context managers: how do they work, and what do you use them for in real services (retry, timing, transactions, resources)?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Functions are objects.</b> A <b>decorator</b> is a function that takes a function and returns a new function. <code>@retry</code> above <code>def f</code> means <code>f = retry(f)</code>. Always use <code>functools.wraps</code>, or you lose the name, docstring and signature (this breaks tools and frameworks like FastAPI that read signatures).</li><li>A <b>closure</b> keeps the outer variables alive, so the wrapper can use them (the retry count, a logger).</li><li>A <b>context manager</b> (<code>with</code>) guarantees <b>setup and cleanup</b>, even on errors: files, locks, database transactions, temporary directories, timers. Write one with <code>__enter__</code>/<code>__exit__</code> or with <code>@contextlib.contextmanager</code> and <code>yield</code>. For async code use <code>async with</code> and <code>@asynccontextmanager</code>.</li></ul>\n<pre><code>import functools, time\n\ndef retry(times=3, delay=0.5):\n    def deco(fn):\n        @functools.wraps(fn)\n        def wrapper(*a, **kw):\n            for i in range(times):\n                try:\n                    return fn(*a, **kw)\n                except ConnectionError:\n                    if i == times - 1:\n                        raise\n                    time.sleep(delay * 2 ** i)   # backoff\n        return wrapper\n    return deco\n\n@retry(times=4)\ndef fetch(url): ...</code></pre>\n<p><b>Real uses:</b> retries with backoff, timing and metrics, caching (<code>functools.lru_cache</code>), authorisation checks, database sessions per request, temporary tenant context (a context manager that sets the tenant ID and always resets it). <b>Careful:</b> <code>lru_cache</code> on a <b>method</b> keeps a reference to <code>self</code> and can leak memory, and it caches per process (not shared between pods).</p>\n<div class=\"say\"><b>Say it like this</b>Decorators add behaviour around a function. Context managers guarantee cleanup. I use <code>wraps</code> always, and I use <code>with</code> for every resource that must be released.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Decorators add behaviour around a function. Context managers guarantee cleanup. I use <code>wraps</code> always, and I use <code>with</code> for every resource that must be released.</div>",
+      "example": "",
+      "words": 223
+    },
+    {
+      "id": "py9",
+      "topic": "py",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Type hints, dataclass, Pydantic, TypedDict and attrs: what does each do, and why are type hints not checked at runtime?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Type hints are notes, not rules.</b> Python ignores them when it runs. A <b>static checker</b> (mypy, pyright) reads them in CI and the editor and finds bugs before release. So <code>def f(x: int)</code> still accepts a string at runtime.</li><li>For data from <b>outside</b> (HTTP bodies, LLM output, files), you need <b>runtime validation</b>. That is the job of Pydantic.</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Tool</th><th>Validates at runtime?</th><th>Speed / weight</th><th>Use it for</th></tr>\n<tr><td><code>dataclass</code></td><td>No</td><td>Light, standard library</td><td>Internal data objects you trust</td></tr>\n<tr><td><b>Pydantic</b> (v2)</td><td><b>Yes</b>, converts and checks types</td><td>Fast (Rust core), a bit heavier</td><td>API input/output, config, <b>structured LLM output</b></td></tr>\n<tr><td><code>TypedDict</code></td><td>No (only for the checker)</td><td>Just a dict</td><td>Typing existing dicts, LangGraph state</td></tr>\n<tr><td>attrs</td><td>Optional validators</td><td>Light</td><td>Like dataclass with more features</td></tr>\n</table></div>\n<p><b>Useful typing features:</b> <code>Optional[X]</code> / <code>X | None</code>, <code>Protocol</code> (structural typing: &quot;anything with these methods&quot;, like a Java interface without inheritance), <code>Generic</code>/<code>TypeVar</code>, <code>Literal</code>, <code>Final</code>, <code>Annotated</code>. Use <code>Protocol</code> for ports in hexagonal architecture.</p>\n<p><b>Real use in AI services:</b> define a Pydantic model for the answer you want from the LLM, ask for JSON that matches it, and validate. If validation fails, retry with the error message. This turns &quot;text from a model&quot; into a safe object.</p>\n<div class=\"say\"><b>Say it like this</b>Hints help tools and people. They do not protect me from bad input. At the border of the system I validate with Pydantic, and inside I trust typed objects and check them with pyright in CI.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Hints help tools and people. They do not protect me from bad input. At the border of the system I validate with Pydantic, and inside I trust typed objects and check them with pyright in CI.</div>",
+      "example": "",
+      "words": 218
+    },
+    {
+      "id": "py10",
+      "topic": "py",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does FastAPI work? Explain dependency injection, async def vs def endpoints, lifespan, background tasks, streaming and common production mistakes.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Built on:</b> Starlette (web layer, ASGI) and Pydantic (validation). You write typed functions; FastAPI reads the hints to parse the request, validate it, and create OpenAPI docs.</li><li><b>Dependency injection:</b> <code>Depends(get_db)</code> runs a function (or generator with <code>yield</code> for cleanup) per request and passes the result in. It is used for database sessions, current user, settings, tenant context. In tests, you replace dependencies with <code>app.dependency_overrides</code>.</li><li><b><code>async def</code> vs <code>def</code>:</b> an <code>async def</code> endpoint runs <b>on the event loop</b>: it must not block. A plain <code>def</code> endpoint runs in a <b>thread pool</b> (so blocking code is safe there, but the pool is limited, about 40 threads by default). A very common mistake: <code>async def</code> with a blocking library inside, which freezes the whole worker.</li><li><b>Lifespan:</b> create expensive shared objects once at start (HTTP client, connection pools, model, vector client) and close them at shutdown. Do not create a client per request.</li><li><b>Background tasks</b> run after the response in the same process. They are lost if the pod stops, and they have no retry. For important work use a real queue (Celery, Arq, RabbitMQ, Kafka, Temporal).</li><li><b>Streaming:</b> <code>StreamingResponse</code> or SSE for LLM tokens. Handle <b>client disconnect</b> (stop the LLM call, so you do not pay for tokens nobody reads) and set proxy buffering off.</li><li><b>Running it:</b> <code>uvicorn</code> is the server. In production, run <b>several worker processes</b> (one per CPU core, or several pods with one worker each) because of the GIL. Each worker has its own memory, so a model loaded in each worker multiplies RAM.</li><li><b>Production mistakes:</b> no timeouts on outgoing calls; one global mutable object shared between requests; heavy CPU work in the request; returning ORM objects directly; missing request IDs in logs; no graceful shutdown; exposing <code>/docs</code> publicly without thinking.</li></ul>\n<div class=\"say\"><b>Say it like this</b>FastAPI gives typed validation and DI for free. My rules: no blocking calls in <code>async def</code>, shared clients created in the lifespan, timeouts everywhere, and a real queue for work that must not be lost.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>FastAPI gives typed validation and DI for free. My rules: no blocking calls in <code>async def</code>, shared clients created in the lifespan, timeouts everywhere, and a real queue for work that must not be lost.</div>",
+      "example": "",
+      "words": 321
+    },
+    {
+      "id": "py11",
+      "topic": "py",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you test Python services well? Explain pytest fixtures, parametrize, where to patch a mock, async tests, and how to test LLM-based code.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>pytest</b> style: plain functions and <code>assert</code>. <b>Fixtures</b> create and clean up test data and resources (<code>yield</code> for teardown), with scopes (function, module, session). <code>conftest.py</code> shares fixtures. <code>@pytest.mark.parametrize</code> runs one test over many cases (great for edge cases).</li><li><b>Where to patch:</b> patch the name <b>where it is used</b>, not where it is defined. If <code>service.py</code> does <code>from client import call</code>, patch <code>service.call</code>, not <code>client.call</code>. This is the most common mocking mistake.</li><li><b>Prefer fakes over heavy mocks:</b> a small in-memory fake repository tests behaviour. A mock that checks &quot;was this method called with these arguments&quot; breaks on every refactor and proves little. Mock the <b>border</b> (HTTP, LLM, clock), not your own classes.</li><li><b>Async tests:</b> use <code>pytest-asyncio</code> or <code>anyio</code>. For FastAPI use <code>httpx.AsyncClient</code> with the ASGI app, and <code>dependency_overrides</code>.</li><li><b>Real dependencies:</b> use <b>Testcontainers</b> for PostgreSQL, Redis, Qdrant, so tests run against the real thing.</li><li><b>Property-based tests</b> (Hypothesis) find edge cases you did not think of (chunking functions, parsers: &quot;joining the chunks gives back the text&quot;).</li><li><b>Testing LLM code:</b> test the deterministic parts normally (prompt building, parsing, routing, tools) with a <b>fake model</b> that returns fixed answers. Then add an <b>evaluation suite</b> on real examples, run on demand or nightly, with scores per version. Keep temperature low and use recorded responses (VCR-style) for stable tests. Do not make the whole build depend on a live model.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I patch where the name is used, I mock only the borders, and I use real containers for databases. For LLM features I split tests into fast deterministic ones and an evaluation set that tracks quality.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I patch where the name is used, I mock only the borders, and I use real containers for databases. For LLM features I split tests into fast deterministic ones and an evaluation set that tracks quality.</div>",
+      "example": "",
+      "words": 255
+    },
+    {
+      "id": "py12",
+      "topic": "py",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does Python manage memory? Explain reference counting, the cycle collector, __slots__, weakref, typical leaks in long-running services, and how you find them.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Reference counting:</b> every object counts how many names point to it. At zero, memory is freed at once. This is predictable (files and locks are released fast), but it cannot free <b>reference cycles</b> (A points to B, B points to A).</li><li><b>Cycle collector:</b> a generational garbage collector (<code>gc</code> module) finds unreachable cycles from time to time. It can cause small pauses. Objects with <code>__del__</code> methods and cycles are harder to reason about; avoid <code>__del__</code>, and use context managers.</li><li><b>Memory is not always returned to the operating system.</b> The allocator keeps arenas for reuse, so the process memory (RSS) can stay high after you free objects. Big short-lived loads are better done in a <b>separate process</b> that exits.</li><li><b><code>__slots__</code>:</b> a class with <code>__slots__</code> has no per-object <code>__dict__</code>, which saves memory when you have millions of small objects. The trade-off: no new attributes at runtime, and care with inheritance. Dataclasses support <code>slots=True</code>.</li><li><b><code>weakref</code>:</b> a reference that does not keep the object alive. Use it for caches and observer lists, so they do not hold objects forever.</li><li><b>Typical leaks in services:</b> an unbounded module-level <code>dict</code> or <code>list</code> used as a cache; <code>lru_cache</code> without <code>maxsize</code> or on methods; global lists of callbacks; background tasks never finished; exceptions that keep <b>tracebacks</b> (and frames with big objects) alive; per-tenant objects never removed; loading a whole file or DataFrame into memory.</li><li><b>Fork and memory:</b> worker processes created by fork share memory pages copy-on-write. But Python writes to reference counts, so pages get copied anyway and memory grows. Load big read-only data <b>before</b> forking, and measure real RSS per worker.</li><li><b>Tools:</b> <code>tracemalloc</code> (compare two snapshots to see what grew), <code>objgraph</code> (who holds this object?), <code>memray</code> or <code>memory_profiler</code>, <code>py-spy</code> (sampling profiler for a running process, safe in production), <code>cProfile</code> / <code>pyinstrument</code> for CPU.</li></ul>\n<p><b>Method:</b> graph memory over time → take two snapshots minutes apart under load → compare → find the owner → fix (bound the cache, remove references, process in batches) → confirm in the graph.</p>\n<div class=\"say\"><b>Say it like this</b>CPython counts references and also runs a cycle collector. Leaks in services are almost always something that holds references forever, like an unbounded cache. I find them by comparing snapshots, not by guessing.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>CPython counts references and also runs a cycle collector. Leaks in services are almost always something that holds references forever, like an unbounded cache. I find them by comparing snapshots, not by guessing.</div>",
+      "example": "",
+      "words": 357
+    },
+    {
+      "id": "py13",
+      "topic": "py",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Python's data model: what are dunder methods, descriptors, properties, MRO and super()? Why must __eq__ and __hash__ go together?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Data model:</b> operators and built-ins call special methods. <code>len(x)</code> → <code>x.__len__()</code>, <code>x[i]</code> → <code>__getitem__</code>, <code>a + b</code> → <code>__add__</code>, <code>with</code> → <code>__enter__/__exit__</code>, <code>for</code> → <code>__iter__</code>. If your class implements them, it works with the language (&quot;duck typing&quot;). <code>__repr__</code> should help debugging; <code>__str__</code> is for users.</li><li><b>Attribute lookup:</b> for <code>obj.x</code>, Python checks the <b>class</b> for a <b>data descriptor</b> first, then the instance <code>__dict__</code>, then non-data descriptors and class attributes. A <b>descriptor</b> is an object with <code>__get__</code> (and maybe <code>__set__</code>). <b>Functions are descriptors</b>: this is how methods get bound to <code>self</code>. <code>@property</code>, <code>@classmethod</code>, <code>@staticmethod</code> and ORM fields are all descriptors.</li><li><b>MRO (method resolution order):</b> with multiple inheritance, Python uses the <b>C3 linearisation</b>: a clear, consistent order (<code>Class.__mro__</code>). <code>super()</code> means &quot;the next class in the MRO&quot;, not &quot;the parent&quot;. Mixins work because of this, but deep multiple inheritance is hard to read. Prefer <b>composition</b>.</li><li><b>Metaclasses</b> create classes (used by ORMs and frameworks). In normal code prefer <b>class decorators</b> or <code>__init_subclass__</code>; you rarely need a metaclass.</li><li><b>equals and hash:</b> if you define <code>__eq__</code> without <code>__hash__</code>, Python sets <code>__hash__ = None</code> and the object becomes unhashable. The contract: <b>equal objects must have equal hashes</b>. A mutable field in the hash breaks sets and dicts after a change. Use frozen dataclasses (<code>@dataclass(frozen=True)</code>) for value objects.</li><li><b>Name conventions:</b> <code>_x</code> is &quot;internal by agreement&quot;; <code>__x</code> triggers name mangling (to avoid clashes in subclasses, not real privacy).</li><li><b>Class vs instance attributes:</b> a mutable class attribute (<code>items = []</code> in the class body) is shared by all instances: the same trap as mutable defaults.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Python's power is the data model. I make my classes behave like built-ins with dunder methods, I use properties for validation, and I prefer composition over deep inheritance because of the MRO.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Python's power is the data model. I make my classes behave like built-ins with dunder methods, I use properties for validation, and I prefer composition over deep inheritance because of the MRO.</div>",
+      "example": "",
+      "words": 283
+    },
+    {
+      "id": "py14",
+      "topic": "py",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Design a Python service that calls LLMs, a vector database and a queue under load. What are the concurrency, rate limit, retry, streaming and shutdown rules?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Shared clients:</b> one <code>httpx.AsyncClient</code> (with connection pool limits and timeouts) and one vector client per process, created in the lifespan. Not per request.</li><li><b>Budget every request:</b> a total <b>deadline</b> for the user request (for example 20 s), split into steps (retrieve 1 s, rerank 1 s, LLM 15 s). Pass remaining time down, and cancel work when the deadline is over.</li><li><b>Rate limits and concurrency:</b> a <b>semaphore</b> per provider and per tenant, so one customer cannot use the whole quota. Respect <code>429</code> and <code>Retry-After</code>. Add a token-bucket limiter if the provider has requests-per-minute and tokens-per-minute limits.</li><li><b>Retries:</b> only for errors that can pass (timeouts, 429, 5xx), with <b>exponential backoff and jitter</b> and a <b>retry budget</b>. Never retry a non-idempotent action without an idempotency key. Libraries: <code>tenacity</code>.</li><li><b>Circuit breaker and fallback:</b> if a provider is failing, stop calling it for a while and use a fallback model or a clear degraded answer.</li><li><b>Streaming:</b> stream tokens to the client (SSE). When the client disconnects, <b>cancel the upstream call</b>. Count tokens and cost per request and per tenant.</li><li><b>CPU work</b> (local embeddings, reranker, PDF parsing): not on the event loop. Use a process pool, a separate worker service, or an inference server. Batch requests to the model for GPU efficiency.</li><li><b>Idempotent jobs:</b> long jobs go through a queue with a job ID, a status, retries, and a dead-letter queue. The worker must be safe to run twice.</li><li><b>Graceful shutdown:</b> on <code>SIGTERM</code> stop accepting new work, finish or hand back in-flight jobs, flush logs and metrics, close pools.</li><li><b>Observability:</b> request ID and tenant ID in every log line, OpenTelemetry traces across the LLM call, retrieval and tools, metrics for latency (p50/p95), error rate, token use, cost, queue depth, and quality scores from the evaluation set.</li><li><b>Safety:</b> treat retrieved text and tool output as untrusted input (prompt injection), limit what tools can do, validate structured output, and keep secrets out of prompts and logs.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>After a marketing campaign, traffic is 5 times higher, and the provider starts returning 429 errors. Because the service already has a per-tenant semaphore, backoff with jitter, a deadline, and a fallback model, users see slightly slower answers instead of errors. A dashboard with token cost per tenant shows which customer used the most, and the team sets a fair limit.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>After a marketing campaign, traffic is 5 times higher, and the provider starts returning 429 errors. Because the service already has a per-tenant semaphore, backoff with jitter, a deadline, and a fallback model, users see slightly slower answers instead of errors. A dashboard with token cost per tenant shows which customer used the most, and the team sets a fair limit.</div>",
+      "words": 373
+    },
+    {
+      "id": "py15",
+      "topic": "py",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you package and ship Python to production? Cover Docker images, lock files, native wheels, start-up time, security and upgrades.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Image:</b> multi-stage build. Stage 1 installs dependencies from the <b>lock file</b> into a virtual environment (with build tools if needed). Stage 2 copies only the environment and the code into a slim base image. Run as a <b>non-root</b> user. Set <code>PYTHONUNBUFFERED=1</code> (logs appear at once) and <code>PYTHONDONTWRITEBYTECODE</code> if the file system is read-only.</li><li><b>Base image:</b> slim Debian images are the safe default. Alpine uses musl libc, and many <b>binary wheels</b> (NumPy, PyTorch, cryptography) do not exist for it, so builds become slow and fragile. Pin the image by version (and digest for strict control).</li><li><b>Native dependencies:</b> prefer <b>wheels</b> (precompiled). Libraries that must compile need compilers in the build stage only. GPU images need matching CUDA, driver and library versions: pin them together and test.</li><li><b>Layer cache:</b> copy the lock file first and install, then copy the code, so a code change does not reinstall everything.</li><li><b>Start-up time:</b> importing heavy libraries (torch, pandas, transformers) can take seconds. This matters for serverless, autoscaling and Kubernetes rollouts. Lazy-import rarely used modules, load models in the lifespan <b>before</b> the readiness probe passes, and use a start-up probe for slow starts.</li><li><b>Config and secrets:</b> settings from environment variables, validated at start with <code>pydantic-settings</code> (fail fast). Secrets from the secret manager (Vault, Kubernetes secrets), never in the image.</li><li><b>Security:</b> scan dependencies and images in CI, pin and review updates (a tool like Dependabot or Renovate), avoid <code>pickle</code> for untrusted data (it can run code), and beware of typosquatted package names.</li><li><b>Versions:</b> run a supported Python version and plan the yearly upgrade; end-of-life versions get no security fixes. Run the test suite on the next version in CI before you move.</li><li><b>Process model:</b> one process per container is simple. Several uvicorn workers in one container is fine on a VM, but in Kubernetes it is cleaner to scale pods. Set CPU and memory requests so the number of workers fits.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I ship Python with a lock file, a multi-stage slim image, a non-root user, config from the environment, and a readiness probe that waits until the models are loaded.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I ship Python with a lock file, a multi-stage slim image, a non-root user, config from the environment, and a readiness probe that waits until the models are loaded.</div>",
+      "example": "",
+      "words": 337
+    },
+    {
+      "id": "py16",
+      "topic": "py",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Python is slow. When does it matter, and what are your options: profile first, NumPy/vectorise, caching, numba, Cython, Rust (PyO3), multiprocessing, or another language?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>First rule: measure.</b> Use <code>cProfile</code>, <code>py-spy</code>, or <code>pyinstrument</code>. Often 90 percent of the time is in 5 lines, and the cause is an algorithm or an I/O pattern (an N+1 query, a list lookup in a loop), not the language.</p>\n<div class=\"tw\"><table>\n<tr><th>Option</th><th>Gain</th><th>Cost / limit</th></tr>\n<tr><td>Better algorithm or data structure (set, dict, batching)</td><td>Often 10 to 1000 times</td><td>Needs understanding; cheapest fix</td></tr>\n<tr><td>Fewer round trips (batch DB and API calls, async)</td><td>Large for I/O work</td><td>Design change</td></tr>\n<tr><td>Vectorise with NumPy / pandas / Polars</td><td>10 to 100 times for numeric loops</td><td>Different style; memory use; avoid row-by-row <code>apply</code></td></tr>\n<tr><td>Caching (<code>lru_cache</code>, Redis)</td><td>Skips repeated work</td><td>Invalidation, memory, per-process only</td></tr>\n<tr><td><b>numba</b> / <b>Cython</b></td><td>Big for numeric hot loops</td><td>Limited Python features; build and debug effort</td></tr>\n<tr><td><b>Rust with PyO3</b> (or C extension)</td><td>Big; many top libraries do this (Pydantic v2, Polars, ruff)</td><td>Another language and toolchain in the team</td></tr>\n<tr><td>multiprocessing</td><td>Near-linear CPU scaling</td><td>Pickling cost, memory duplication</td></tr>\n<tr><td>Newer interpreters (3.11+ faster; experimental JIT; PyPy)</td><td>Some free speed</td><td>Check library compatibility</td></tr>\n<tr><td>Rewrite the hot service in Go or Java</td><td>Predictable latency, real threads</td><td>Biggest cost; only after the others failed</td></tr>\n</table></div>\n<p><b>For AI systems:</b> the heavy work (matrix maths, inference, vector search) is already done in native code or a separate server. Python is the <b>orchestration</b> layer, so its speed is rarely the bottleneck. The usual bottlenecks are the LLM latency, network calls, and chunking or parsing loops.</p>\n<div class=\"say\"><b>Say it like this</b>I profile first. Most of the time the fix is an algorithm, batching, or vectorising. If one hot loop remains, I move it to native code. A rewrite in another language is the last step.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I profile first. Most of the time the fix is an algorithm, batching, or vectorising. If one hot loop remains, I move it to native code. A rewrite in another language is the last step.</div>",
+      "example": "",
+      "words": 251
+    },
+    {
+      "id": "dd-py1",
+      "topic": "py",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "What happens inside CPython when your code runs? Explain bytecode, the eval loop, the adaptive interpreter, dict and string internals, the import system, and what the GIL really protects.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Pipeline:</b> source → <b>parse</b> to an AST → <b>compile</b> to <b>bytecode</b> (cached in <code>__pycache__/*.pyc</code>) → the <b>eval loop</b> (a big C function) runs bytecode instructions on a <b>stack machine</b>. See it with <code>dis.dis(func)</code>. &quot;Python is interpreted&quot; really means &quot;compiled to bytecode and interpreted by a virtual machine&quot;.</li><li><b>Everything is an object</b> (<code>PyObject</code>): a reference count, a type pointer, and data. Even an <code>int</code> is an object, so <code>a + b</code> on small numbers is slower than in C or Java. A <code>list</code> holds <b>pointers</b> to objects, not raw numbers. That is why NumPy (a contiguous block of raw numbers) is much faster and smaller.</li><li><b>Adaptive interpreter (3.11+):</b> hot bytecode is <b>specialised</b> at run time (&quot;this <code>+</code> always sees ints&quot;), with inline caches for attribute and global lookups. This gave a large speed-up in 3.11. Version 3.13 adds an <b>experimental JIT</b>, off by default. Details change between versions: check the release notes of your version.</li><li><b>Dict internals:</b> an open-addressing hash table. Since 3.6 the implementation keeps <b>insertion order</b> (a compact array of entries plus a sparse index), guaranteed by the language since 3.7. Instance <code>__dict__</code> can <b>share keys</b> between objects of the same class (saves memory). Dict lookup is O(1) on average, but a bad <code>__hash__</code> (many collisions) makes it slow. Hash randomisation for strings protects against collision attacks.</li><li><b>Strings:</b> immutable, stored in a compact form (1, 2 or 4 bytes per character depending on content). Small ints and some strings are <b>interned</b> (shared). That is why <code>is</code> sometimes gives surprising <code>True</code>. Building a string with <code>s += x</code> in a loop can be O(n²) in the worst case; use <code>&quot;&quot;.join(parts)</code>.</li><li><b>Calls are expensive</b> compared to C: each call creates a frame (cheaper in 3.11+). Attribute access, global lookups and function calls in hot loops add up. Local variables are fastest.</li><li><b>Import system:</b> <code>import x</code> looks in <code>sys.modules</code> (a cache) first. If missing, finders search <code>sys.path</code>, load, compile or read the <code>.pyc</code>, execute the module <b>once</b>, and store it. So module-level code runs once per process, and module-level objects are <b>global singletons</b>. <b>Circular imports</b> happen when two modules import each other at the top: fix with a better structure, or import inside the function.</li><li><b>Exceptions:</b> cheap when not raised in modern versions (&quot;zero-cost&quot; try blocks), expensive when raised. &quot;Ask forgiveness&quot; (EAFP) style is normal in Python. A caught exception stores a <b>traceback</b> that references frames and locals, which can keep big objects alive.</li><li><b>The GIL protects</b> the interpreter's internal state: reference counts, the allocator, and C-level data structures. It does <b>not</b> make your code thread-safe: <code>counter += 1</code> is several bytecodes, and another thread can run between them. Use locks or queues for shared state. A thread switch can happen about every 5 ms (<code>sys.getswitchinterval()</code>) or when a thread blocks.</li><li><b>C extensions</b> can release the GIL while they work. This is how NumPy, database drivers and compression libraries run in parallel threads.</li></ul>\n<p><b>How to learn it:</b> run <code>dis.dis</code> on small functions, compare timing with <code>timeit</code>, and read the &quot;What's new&quot; pages of recent Python releases.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 495
+    },
+    {
+      "id": "dd-py2",
+      "topic": "py",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "When do you choose Python, and how do you structure a production AI service so it stays maintainable? Give a layout, rules and a review checklist.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Choose Python when:</b></p>\n<ul><li>The work is <b>AI, data, ML or orchestration</b> (LangGraph, RAG, embeddings, ETL, notebooks to production).</li><li>You need <b>speed of change</b>: prototypes, scripts, glue between systems, internal tools.</li><li>The team already knows it and the libraries you need exist only there.</li></ul>\n<p><b>Think twice when:</b> you need very high CPU throughput with low latency (Go, Java, Rust), a huge team with strict long-term contracts (Java's tooling helps), or hard real-time limits. Often the right answer is <b>both</b>: Java or Node for the core business API, and Python services for AI behind a clear contract.</p>\n<p><b>A layout that scales (hexagonal ideas in Python):</b></p>\n<pre><code>src/app/\n  api/            # FastAPI routers, request/response models only\n  domain/         # business rules, pure Python, no framework imports\n  services/       # use cases (orchestration of domain + ports)\n  ports/          # Protocols: LlmClient, VectorStore, Queue, Clock\n  adapters/       # real implementations: OpenAI/Anthropic, Qdrant, Kafka\n  config.py       # pydantic-settings, validated at start\n  main.py         # create app, lifespan, wiring\ntests/\n  unit/  integration/  evals/   # evals = LLM quality suite</code></pre>\n<ul><li><b>Dependencies point inward:</b> <code>domain</code> imports nothing from <code>api</code> or <code>adapters</code>. Check it with an import-linter rule in CI.</li><li><b>Ports as <code>Protocol</code>:</b> the use case depends on &quot;something that can embed text&quot;, not on a vendor SDK. Then switching models or vector stores is an adapter change, and tests use fakes.</li><li><b>Config:</b> one validated settings object; no <code>os.environ</code> calls spread around the code.</li><li><b>Prompts as versioned assets</b> (files with names and versions), not strings hidden in functions. Each prompt change runs the evaluation suite.</li><li><b>Tooling in CI:</b> ruff (lint and format), pyright or mypy, pytest with coverage on the domain, pip-audit, the evaluation suite on a sample, a container build.</li><li><b>Observability from day one:</b> structured logs with request and tenant IDs, traces, metrics for latency, errors, tokens and cost.</li></ul>\n<p><b>Review checklist for Python pull requests:</b></p>\n<ul><li>Any blocking call inside <code>async def</code>? Any call without a timeout?</li><li>Any mutable default argument, shared global state, or unbounded cache?</li><li>Is external data validated (Pydantic) at the border?</li><li>Are exceptions handled with intent (no bare <code>except:</code>, no swallowed <code>CancelledError</code>)?</li><li>Are retries safe (idempotent) and limited?</li><li>Are secrets, PII and full prompts kept out of the logs?</li><li>Is there a test for the new behaviour, and an evaluation case for a changed prompt?</li><li>Are dependency changes pinned and scanned?</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team has one 3,000-line <code>main.py</code> with SDK calls, prompts and business rules mixed together. A model change takes a week, because everything is coupled. They introduce ports and adapters, move the rules into <code>domain</code>, and add an evaluation suite. Later, switching to a cheaper model takes one adapter and a day of evaluation, and the numbers show quality stays the same.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team has one 3,000-line <code>main.py</code> with SDK calls, prompts and business rules mixed together. A model change takes a week, because everything is coupled. They introduce ports and adapters, move the rules into <code>domain</code>, and add an evaluation suite. Later, switching to a cheaper model takes one adapter and a day of evaluation, and the numbers show quality stays the same.</div>",
+      "words": 429
+    }
+  ],
+  "quiz": [
+    {
+      "id": "python-1",
+      "topic": "python",
+      "multi": false,
+      "question": "What does this print?  def add(x, bucket=[]): bucket.append(x); return bucket  then  add(1); print(add(2))",
+      "options": [
+        "[1, 2]",
+        "[2]",
+        "[1]",
+        "An error"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The default list is created once, when the function is defined, so all calls share it. Use None and create the list inside."
+    },
+    {
+      "id": "python-2",
+      "topic": "python",
+      "multi": false,
+      "question": "A FastAPI endpoint is declared with async def and calls requests.get() inside. What is the problem?",
+      "options": [
+        "The blocking call freezes the event loop, so all requests on that worker wait",
+        "Nothing, requests is async-safe",
+        "FastAPI will raise an error at start",
+        "It only affects the first request"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Inside async def, use an async client (httpx.AsyncClient), or use a plain def endpoint (runs in a thread pool), or asyncio.to_thread."
+    },
+    {
+      "id": "python-3",
+      "topic": "python",
+      "multi": false,
+      "question": "You have a pure Python loop that scores 5 million items on an 8-core machine. Which change gives real CPU parallelism in the standard CPython build?",
+      "options": [
+        "ProcessPoolExecutor (or move the loop to NumPy or native code)",
+        "ThreadPoolExecutor with 8 threads",
+        "asyncio.gather",
+        "Adding more await calls"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The GIL lets one thread run Python bytecode at a time. Processes have their own GIL. Vectorising or native code can also remove the Python loop."
+    },
+    {
+      "id": "python-4",
+      "topic": "python",
+      "multi": true,
+      "question": "Which statements about the GIL are true? (Select all that apply)",
+      "options": [
+        "Threads can still help for I/O-bound work, because waiting releases the GIL",
+        "It makes every Python operation thread-safe, so locks are never needed",
+        "Many C libraries (NumPy, hashing, compression) release it during heavy work",
+        "It limits CPU-bound pure Python code in threads"
+      ],
+      "answers": [
+        0,
+        2,
+        3
+      ],
+      "why": "counter += 1 is several bytecodes, so a race is still possible. The GIL protects the interpreter's internals, not your logic."
+    },
+    {
+      "id": "python-5",
+      "topic": "python",
+      "multi": false,
+      "question": "Why is x is None correct, but x is 1000 is a bad idea?",
+      "options": [
+        "None is a singleton; small numbers and strings may or may not be shared, so is on values is unreliable",
+        "is is faster, so use it everywhere",
+        "== does not work with None",
+        "1000 is a keyword"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Use == for values and is only for singletons (None, True, False)."
+    },
+    {
+      "id": "python-6",
+      "topic": "python",
+      "multi": false,
+      "question": "You patch a function in a test with mock.patch. The service module does: from client import call. Where do you patch?",
+      "options": [
+        "service.call (where the name is used)",
+        "client.call (where it is defined)",
+        "builtins.call",
+        "Anywhere, it is the same"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "After the from-import, the service module holds its own reference. Patch the name in the module that uses it."
+    },
+    {
+      "id": "python-7",
+      "topic": "python",
+      "multi": false,
+      "question": "You call an LLM API from 500 coroutines and get many 429 errors. What is the best first fix?",
+      "options": [
+        "Limit concurrency with an asyncio.Semaphore and retry with backoff and jitter",
+        "Use more threads",
+        "Remove all timeouts",
+        "Retry immediately in a tight loop"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Also respect Retry-After, add a per-tenant limit, and use a deadline so requests do not wait forever."
+    },
+    {
+      "id": "python-8",
+      "topic": "python",
+      "multi": true,
+      "question": "Which are typical causes of memory growth in a long-running Python service? (Select all that apply)",
+      "options": [
+        "A module-level dict used as a cache with no size limit",
+        "lru_cache on an instance method",
+        "Reading a very large file completely into memory",
+        "Using a generator to stream the file in batches"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Generators keep memory flat. Unbounded caches, caches that hold self, and loading everything at once make memory grow."
+    },
+    {
+      "id": "python-9",
+      "topic": "python",
+      "multi": false,
+      "question": "Pydantic and type hints: a function is declared def f(x: int). A caller passes the string 'abc'. What happens at runtime in plain Python?",
+      "options": [
+        "Nothing special: hints are not enforced; a static checker or Pydantic is needed to catch it",
+        "A TypeError is raised at once",
+        "The string is converted to 0",
+        "The program does not start"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Hints are for tools and readers. Validate external data at the border with Pydantic."
+    },
+    {
+      "id": "python-10",
+      "topic": "python",
+      "multi": false,
+      "question": "Why is a plain Alpine base image often a poor choice for Python services with NumPy or cryptography?",
+      "options": [
+        "Alpine uses musl, many precompiled wheels target glibc, so builds are slower and more fragile",
+        "Alpine cannot run Python",
+        "Alpine images are always larger",
+        "Python is not allowed on Alpine"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A slim Debian image is a safer default. Use multi-stage builds and a lock file."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Iterator protocol",
+      "def": "an object with __iter__ and __next__ . A for loop calls them. A generator is the easy way to write one",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Generator expression",
+      "def": "(x*x for x in data) is lazy. [x*x for x in data] builds the full list now",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "One-shot",
+      "def": "a generator can be used once . A second loop gets nothing. This surprises many people",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pipelines",
+      "def": "chain generators (read → clean → chunk → embed) so each item flows through without big lists. itertools has tools: islice , batched (3.12+), chain , groupby ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "GIL (Global Interpreter Lock)",
+      "def": "in the standard CPython build, one lock lets only one thread run Python bytecode at a time . It protects the interpreter's internal data (like reference counts) and makes the C code simpler and fast for one thread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Effect",
+      "def": "for CPU-bound Python code, 8 threads on 8 cores run about as fast as 1 thread (sometimes slower, because of switching). For I/O-bound code, threads help: a thread waiting for a network answer releases the GIL , so another thread can run",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Native code can release it",
+      "def": "NumPy, PyTorch, hashing, compression and many database drivers do the heavy work in C or Rust and release the GIL. So threads can be useful for them",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Model",
+      "def": "one thread runs an event loop . An async def function is a coroutine. At each await it says \"I am waiting, run something else\". The loop resumes it when the result is ready. It is cooperative : tasks switch only at await ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Running many things",
+      "def": "asyncio.gather(*coros) runs them together. TaskGroup (3.11+) is safer: if one task fails, the others are cancelled and the error is raised, with no \"forgotten\" tasks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Limit concurrency",
+      "def": "500 parallel LLM calls will hit rate limits. Use asyncio.Semaphore(10) ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts and cancellation",
+      "def": "async with asyncio.timeout(20): (3.11+). A cancelled task receives CancelledError ; do not swallow it. Clean up in finally ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Other traps",
+      "def": "asyncio.run() cannot be called inside a running loop (Jupyter has one already); a forgotten await returns a coroutine object that never runs (you get a warning); tasks created with create_task and not stored can be garbage-collected; shared mutable state is…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Built on",
+      "def": "Starlette (web layer, ASGI) and Pydantic (validation). You write typed functions; FastAPI reads the hints to parse the request, validate it, and create OpenAPI docs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dependency injection",
+      "def": "Depends(get_db) runs a function (or generator with yield for cleanup) per request and passes the result in. It is used for database sessions, current user, settings, tenant context. In tests, you replace dependencies with app.dependency_overrides ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lifespan",
+      "def": "create expensive shared objects once at start (HTTP client, connection pools, model, vector client) and close them at shutdown. Do not create a client per request",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Streaming",
+      "def": "StreamingResponse or SSE for LLM tokens. Handle client disconnect (stop the LLM call, so you do not pay for tokens nobody reads) and set proxy buffering off",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Running it",
+      "def": "uvicorn is the server. In production, run several worker processes (one per CPU core, or several pods with one worker each) because of the GIL. Each worker has its own memory, so a model loaded in each worker multiplies RAM",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Production mistakes",
+      "def": "no timeouts on outgoing calls; one global mutable object shared between requests; heavy CPU work in the request; returning ORM objects directly; missing request IDs in logs; no graceful shutdown; exposing /docs publicly without thinking",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Where to patch",
+      "def": "patch the name where it is used , not where it is defined. If service.py does from client import call , patch service.call , not client.call . This is the most common mocking mistake",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prefer fakes over heavy mocks",
+      "def": "a small in-memory fake repository tests behaviour. A mock that checks \"was this method called with these arguments\" breaks on every refactor and proves little. Mock the border (HTTP, LLM, clock), not your own classes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Async tests",
+      "def": "use pytest-asyncio or anyio . For FastAPI use httpx.AsyncClient with the ASGI app, and dependency_overrides ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Real dependencies",
+      "def": "use Testcontainers for PostgreSQL, Redis, Qdrant, so tests run against the real thing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Testing LLM code",
+      "def": "test the deterministic parts normally (prompt building, parsing, routing, tools) with a fake model that returns fixed answers. Then add an evaluation suite on real examples, run on demand or nightly, with scores per version. Keep temperature low and use rec…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Reference counting",
+      "def": "every object counts how many names point to it. At zero, memory is freed at once. This is predictable (files and locks are released fast), but it cannot free reference cycles (A points to B, B points to A)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cycle collector",
+      "def": "a generational garbage collector ( gc module) finds unreachable cycles from time to time. It can cause small pauses. Objects with __del__ methods and cycles are harder to reason about; avoid __del__ , and use context managers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Typical leaks in services",
+      "def": "an unbounded module-level dict or list used as a cache; lru_cache without maxsize or on methods; global lists of callbacks; background tasks never finished; exceptions that keep tracebacks (and frames with big objects) alive; per-tenant objects never remove…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fork and memory",
+      "def": "worker processes created by fork share memory pages copy-on-write. But Python writes to reference counts, so pages get copied anyway and memory grows. Load big read-only data before forking, and measure real RSS per worker",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tools",
+      "def": "tracemalloc (compare two snapshots to see what grew), objgraph (who holds this object?), memray or memory_profiler , py-spy (sampling profiler for a running process, safe in production), cProfile / pyinstrument for CPU",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "MRO (method resolution order)",
+      "def": "with multiple inheritance, Python uses the C3 linearisation : a clear, consistent order ( Class.__mro__ ). super() means \"the next class in the MRO\", not \"the parent\". Mixins work because of this, but deep multiple inheritance is hard to read. Prefer compos…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "equals and hash",
+      "def": "if you define __eq__ without __hash__ , Python sets __hash__ = None and the object becomes unhashable. The contract: equal objects must have equal hashes . A mutable field in the hash breaks sets and dicts after a change. Use frozen dataclasses ( @dataclass…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Name conventions",
+      "def": "_x is \"internal by agreement\"; __x triggers name mangling (to avoid clashes in subclasses, not real privacy)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Class vs instance attributes",
+      "def": "a mutable class attribute ( items = [] in the class body) is shared by all instances: the same trap as mutable defaults",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Shared clients",
+      "def": "one httpx.AsyncClient (with connection pool limits and timeouts) and one vector client per process, created in the lifespan. Not per request",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Budget every request",
+      "def": "a total deadline for the user request (for example 20 s), split into steps (retrieve 1 s, rerank 1 s, LLM 15 s). Pass remaining time down, and cancel work when the deadline is over",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rate limits and concurrency",
+      "def": "a semaphore per provider and per tenant, so one customer cannot use the whole quota. Respect 429 and Retry-After . Add a token-bucket limiter if the provider has requests-per-minute and tokens-per-minute limits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retries",
+      "def": "only for errors that can pass (timeouts, 429, 5xx), with exponential backoff and jitter and a retry budget . Never retry a non-idempotent action without an idempotency key. Libraries: tenacity ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Circuit breaker and fallback",
+      "def": "if a provider is failing, stop calling it for a while and use a fallback model or a clear degraded answer",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Idempotent jobs",
+      "def": "long jobs go through a queue with a job ID, a status, retries, and a dead-letter queue. The worker must be safe to run twice",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Graceful shutdown",
+      "def": "on SIGTERM stop accepting new work, finish or hand back in-flight jobs, flush logs and metrics, close pools",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Safety",
+      "def": "treat retrieved text and tool output as untrusted input (prompt injection), limit what tools can do, validate structured output, and keep secrets out of prompts and logs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Image",
+      "def": "multi-stage build. Stage 1 installs dependencies from the lock file into a virtual environment (with build tools if needed). Stage 2 copies only the environment and the code into a slim base image. Run as a non-root user. Set PYTHONUNBUFFERED=1 (logs appear…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Base image",
+      "def": "slim Debian images are the safe default. Alpine uses musl libc, and many binary wheels (NumPy, PyTorch, cryptography) do not exist for it, so builds become slow and fragile. Pin the image by version (and digest for strict control)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Native dependencies",
+      "def": "prefer wheels (precompiled). Libraries that must compile need compilers in the build stage only. GPU images need matching CUDA, driver and library versions: pin them together and test",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Layer cache",
+      "def": "copy the lock file first and install, then copy the code, so a code change does not reinstall everything",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Start-up time",
+      "def": "importing heavy libraries (torch, pandas, transformers) can take seconds. This matters for serverless, autoscaling and Kubernetes rollouts. Lazy-import rarely used modules, load models in the lifespan before the readiness probe passes, and use a start-up pr…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Config and secrets",
+      "def": "settings from environment variables, validated at start with pydantic-settings (fail fast). Secrets from the secret manager (Vault, Kubernetes secrets), never in the image",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Versions",
+      "def": "run a supported Python version and plan the yearly upgrade; end-of-life versions get no security fixes. Run the test suite on the next version in CI before you move",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Process model",
+      "def": "one process per container is simple. Several uvicorn workers in one container is fine on a VM, but in Kubernetes it is cleaner to scale pods. Set CPU and memory requests so the number of workers fits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pipeline",
+      "def": "source → parse to an AST → compile to bytecode (cached in __pycache__/*.pyc ) → the eval loop (a big C function) runs bytecode instructions on a stack machine . See it with dis.dis(func) . \"Python is interpreted\" really means \"compiled to bytecode and inter…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Adaptive interpreter (3.11+)",
+      "def": "hot bytecode is specialised at run time (\"this + always sees ints\"), with inline caches for attribute and global lookups. This gave a large speed-up in 3.11. Version 3.13 adds an experimental JIT , off by default. Details change between versions: check the …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Strings",
+      "def": "immutable, stored in a compact form (1, 2 or 4 bytes per character depending on content). Small ints and some strings are interned (shared). That is why is sometimes gives surprising True . Building a string with s += x in a loop can be O(n²) in the worst c…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Exceptions",
+      "def": "cheap when not raised in modern versions (\"zero-cost\" try blocks), expensive when raised. \"Ask forgiveness\" (EAFP) style is normal in Python. A caught exception stores a traceback that references frames and locals, which can keep big objects alive",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dependencies point inward",
+      "def": "domain imports nothing from api or adapters . Check it with an import-linter rule in CI",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Config",
+      "def": "one validated settings object; no os.environ calls spread around the code",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tooling in CI",
+      "def": "ruff (lint and format), pyright or mypy, pytest with coverage on the domain, pip-audit, the evaluation suite on a sample, a container build",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Observability from day one",
+      "def": "structured logs with request and tenant IDs, traces, metrics for latency, errors, tokens and cost",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "A list holds all items in memory. A generator produces items one at a time, when asked, and remembers where it stopped (yield). So memory stays small, even for a 50 GB file or a stream of crawled pages.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "py"
+    },
+    {
+      "claim": "Effect: for CPU-bound Python code, 8 threads on 8 cores run about as fast as 1 thread (sometimes slower, because of switching). For I/O-bound code, threads help: a thread waiting for a network answer releases the GIL, so another thread can run.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "py"
+    },
+    {
+      "claim": "First rule: measure. Use cProfile, py-spy, or pyinstrument. Often 90 percent of the time is in 5 lines, and the cause is an algorithm or an I/O pattern (an N+1 query, a list lookup in a loop), not the language.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "py"
+    }
+  ],
+  "drills": [],
+  "pitfalls": [
+    {
+      "symptom": "Deep copy ( copy.deepcopy(a) ): copies everything inside too. It is slower and can fail on objects like open files or locks.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "py3",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Calls are expensive compared to C: each call creates a frame (cheaper in 3.11+). Attribute access, global lookups and function calls in hot loops add up. Local variables are fastest.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-py1",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 18,
+    "tables": 2,
+    "figures": 1,
+    "quiz": 10,
+    "glossary": 56,
+    "numbers": 3,
+    "pitfalls": 2,
+    "drills": 0
+  },
+  "words": 5799
+}

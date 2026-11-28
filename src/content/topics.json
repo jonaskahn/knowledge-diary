@@ -1,0 +1,410 @@
+[
+  {
+    "id": "rag",
+    "name": "RAG and GraphRAG",
+    "title": "RAG and GraphRAG",
+    "stage": "answer",
+    "counts": {
+      "questions": 12,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 24,
+      "numbers": 3,
+      "pitfalls": 3,
+      "drills": 3
+    },
+    "words": 2664
+  },
+  {
+    "id": "langgraph",
+    "name": "LangGraph and agents",
+    "title": "LangGraph and multi-agent design",
+    "stage": "answer",
+    "counts": {
+      "questions": 11,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 37,
+      "numbers": 0,
+      "pitfalls": 0,
+      "drills": 5
+    },
+    "words": 2503
+  },
+  {
+    "id": "vector",
+    "name": "Vector search with Qdrant",
+    "title": "Vector search with Qdrant",
+    "stage": "find",
+    "counts": {
+      "questions": 12,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 27,
+      "numbers": 6,
+      "pitfalls": 4,
+      "drills": 3
+    },
+    "words": 2561
+  },
+  {
+    "id": "recsys",
+    "name": "Recommendation and analytics",
+    "title": "Recommendation and analytics (Matomo)",
+    "stage": "learn",
+    "counts": {
+      "questions": 12,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 36,
+      "numbers": 6,
+      "pitfalls": 0,
+      "drills": 5
+    },
+    "words": 2532
+  },
+  {
+    "id": "crawl",
+    "name": "Web crawling",
+    "title": "Web crawling",
+    "stage": "collect",
+    "counts": {
+      "questions": 13,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 48,
+      "numbers": 8,
+      "pitfalls": 0,
+      "drills": 2
+    },
+    "words": 2791
+  },
+  {
+    "id": "tenancy",
+    "name": "Multi-tenant architecture",
+    "title": "Multi-tenant platforms and architecture",
+    "stage": "shape",
+    "counts": {
+      "questions": 12,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 48,
+      "numbers": 2,
+      "pitfalls": 4,
+      "drills": 2
+    },
+    "words": 2697
+  },
+  {
+    "id": "events",
+    "name": "Event-driven pipelines",
+    "title": "Event-driven pipelines (RabbitMQ, Redis)",
+    "stage": "move",
+    "counts": {
+      "questions": 13,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 38,
+      "numbers": 5,
+      "pitfalls": 4,
+      "drills": 2
+    },
+    "words": 2670
+  },
+  {
+    "id": "infra",
+    "name": "Kubernetes, Vault and CI/CD",
+    "title": "Kubernetes, Docker, Nomad / Consul / Vault, CI/CD",
+    "stage": "run",
+    "counts": {
+      "questions": 13,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 42,
+      "numbers": 1,
+      "pitfalls": 2,
+      "drills": 1
+    },
+    "words": 2861
+  },
+  {
+    "id": "db",
+    "name": "Databases",
+    "title": "Databases",
+    "stage": "store",
+    "counts": {
+      "questions": 13,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 34,
+      "numbers": 3,
+      "pitfalls": 4,
+      "drills": 3
+    },
+    "words": 2858
+  },
+  {
+    "id": "java",
+    "name": "Java and Spring Boot",
+    "title": "Java and Spring Boot",
+    "stage": "build",
+    "counts": {
+      "questions": 16,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 47,
+      "numbers": 4,
+      "pitfalls": 4,
+      "drills": 1
+    },
+    "words": 3285
+  },
+  {
+    "id": "micro",
+    "name": "Microservices patterns",
+    "title": "Microservices patterns",
+    "stage": "shape",
+    "counts": {
+      "questions": 15,
+      "tables": 1,
+      "figures": 2,
+      "quiz": 4,
+      "glossary": 40,
+      "numbers": 1,
+      "pitfalls": 1,
+      "drills": 0
+    },
+    "words": 3142
+  },
+  {
+    "id": "springdeep",
+    "name": "Spring Boot in depth",
+    "title": "Spring Boot in depth",
+    "stage": "build",
+    "counts": {
+      "questions": 18,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 7,
+      "glossary": 54,
+      "numbers": 2,
+      "pitfalls": 0,
+      "drills": 5
+    },
+    "words": 4222
+  },
+  {
+    "id": "jpa",
+    "name": "JPA and Hibernate",
+    "title": "JPA and Hibernate in depth",
+    "stage": "build",
+    "counts": {
+      "questions": 18,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 8,
+      "glossary": 44,
+      "numbers": 3,
+      "pitfalls": 0,
+      "drills": 5
+    },
+    "words": 4585
+  },
+  {
+    "id": "microdeep",
+    "name": "Microservices in depth",
+    "title": "Microservices in depth",
+    "stage": "move",
+    "counts": {
+      "questions": 18,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 8,
+      "glossary": 60,
+      "numbers": 7,
+      "pitfalls": 0,
+      "drills": 5
+    },
+    "words": 5087
+  },
+  {
+    "id": "evdeep",
+    "name": "Event-driven systems in depth",
+    "title": "Event-driven systems in depth",
+    "stage": "move",
+    "counts": {
+      "questions": 20,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 15,
+      "glossary": 60,
+      "numbers": 10,
+      "pitfalls": 4,
+      "drills": 2
+    },
+    "words": 5837
+  },
+  {
+    "id": "oop",
+    "name": "OOP and SOLID",
+    "title": "OOP and SOLID, the way Spring uses them",
+    "stage": "build",
+    "counts": {
+      "questions": 18,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 7,
+      "glossary": 51,
+      "numbers": 2,
+      "pitfalls": 4,
+      "drills": 2
+    },
+    "words": 4743
+  },
+  {
+    "id": "arch",
+    "name": "Patterns and clean architecture",
+    "title": "Design patterns and clean architecture",
+    "stage": "shape",
+    "counts": {
+      "questions": 19,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 7,
+      "glossary": 44,
+      "numbers": 2,
+      "pitfalls": 1,
+      "drills": 2
+    },
+    "words": 5056
+  },
+  {
+    "id": "node",
+    "name": "Node.js",
+    "title": "Node.js",
+    "stage": "build",
+    "counts": {
+      "questions": 18,
+      "tables": 2,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 45,
+      "numbers": 1,
+      "pitfalls": 4,
+      "drills": 5
+    },
+    "words": 3814
+  },
+  {
+    "id": "py",
+    "name": "Python",
+    "title": "Python",
+    "stage": "build",
+    "counts": {
+      "questions": 18,
+      "tables": 2,
+      "figures": 1,
+      "quiz": 10,
+      "glossary": 56,
+      "numbers": 3,
+      "pitfalls": 2,
+      "drills": 0
+    },
+    "words": 5799
+  },
+  {
+    "id": "sqldeep",
+    "name": "SQL in depth",
+    "title": "SQL in depth (PostgreSQL internals)",
+    "stage": "store",
+    "counts": {
+      "questions": 18,
+      "tables": 2,
+      "figures": 1,
+      "quiz": 5,
+      "glossary": 52,
+      "numbers": 8,
+      "pitfalls": 5,
+      "drills": 2
+    },
+    "words": 4952
+  },
+  {
+    "id": "nosql",
+    "name": "NoSQL databases",
+    "title": "NoSQL databases",
+    "stage": "store",
+    "counts": {
+      "questions": 15,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 5,
+      "glossary": 44,
+      "numbers": 6,
+      "pitfalls": 4,
+      "drills": 2
+    },
+    "words": 3867
+  },
+  {
+    "id": "es",
+    "name": "Elasticsearch",
+    "title": "Elasticsearch",
+    "stage": "find",
+    "counts": {
+      "questions": 17,
+      "tables": 1,
+      "figures": 2,
+      "quiz": 5,
+      "glossary": 53,
+      "numbers": 6,
+      "pitfalls": 3,
+      "drills": 5
+    },
+    "words": 4926
+  },
+  {
+    "id": "lead",
+    "name": "AI lead: delivery",
+    "title": "AI Team Lead: delivery and judgement",
+    "stage": "lead",
+    "counts": {
+      "questions": 15,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 36,
+      "numbers": 6,
+      "pitfalls": 8,
+      "drills": 5
+    },
+    "words": 4073
+  },
+  {
+    "id": "people",
+    "name": "AI lead: people",
+    "title": "AI Team Lead: people and influence",
+    "stage": "lead",
+    "counts": {
+      "questions": 17,
+      "tables": 1,
+      "figures": 1,
+      "quiz": 4,
+      "glossary": 31,
+      "numbers": 2,
+      "pitfalls": 4,
+      "drills": 5
+    },
+    "words": 4383
+  }
+]

@@ -1,0 +1,715 @@
+{
+  "id": "node",
+  "quizTopic": "node",
+  "name": "Node.js",
+  "title": "Node.js",
+  "stage": "build",
+  "role": "The event loop and API services.",
+  "cv": "Back-end and BFF work, API services, tooling",
+  "introHtml": "<p>Node.js interviews are mostly about one idea: <b>the event loop</b>. If you can explain what runs on the main thread, what runs somewhere else, and what blocks everything, you can answer most questions. Because you also know Java, expect comparison questions: &quot;why Node here and not Spring Boot?&quot;</p>",
+  "figures": [
+    {
+      "caption": "The loop visits each phase in turn. Between callbacks, microtasks run to completion, so a never-ending chain of promises can starve the loop.",
+      "label": "Node.js event loop phases: timers, poll, check, close callbacks, with microtasks between callbacks and a libuv thread pool",
+      "svg": "<svg viewBox=\"0 0 760 236\" role=\"img\" aria-label=\"Node.js event loop phases: timers, poll, check, close callbacks, with microtasks between callbacks and a libuv thread pool\">\n<rect x=\"26\" y=\"14\" width=\"708\" height=\"40\" rx=\"6\" class=\"bx wn\"></rect>\n<text x=\"380\" y=\"38\" class=\"tx\" text-anchor=\"middle\">After every callback: process.nextTick queue first, then Promise microtasks (await)</text>\n<rect x=\"26\" y=\"80\" width=\"150\" height=\"56\" rx=\"6\" class=\"bx\"></rect><text x=\"101\" y=\"104\" class=\"tx\" text-anchor=\"middle\">Timers</text><text x=\"101\" y=\"122\" class=\"tm\" text-anchor=\"middle\">setTimeout, setInterval</text>\n<rect x=\"212\" y=\"80\" width=\"150\" height=\"56\" rx=\"6\" class=\"bx ac\"></rect><text x=\"287\" y=\"104\" class=\"tx\" text-anchor=\"middle\">Poll</text><text x=\"287\" y=\"122\" class=\"tm\" text-anchor=\"middle\">I/O callbacks, waits here</text>\n<rect x=\"398\" y=\"80\" width=\"150\" height=\"56\" rx=\"6\" class=\"bx\"></rect><text x=\"473\" y=\"104\" class=\"tx\" text-anchor=\"middle\">Check</text><text x=\"473\" y=\"122\" class=\"tm\" text-anchor=\"middle\">setImmediate</text>\n<rect x=\"584\" y=\"80\" width=\"150\" height=\"56\" rx=\"6\" class=\"bx\"></rect><text x=\"659\" y=\"104\" class=\"tx\" text-anchor=\"middle\">Close callbacks</text><text x=\"659\" y=\"122\" class=\"tm\" text-anchor=\"middle\">socket.on('close')</text>\n<path d=\"M176 108H210\" class=\"ar\"></path><path d=\"M362 108H396\" class=\"ar\"></path><path d=\"M548 108H582\" class=\"ar\"></path>\n<path d=\"M659 136V170H101V138\" class=\"ar d\"></path><text x=\"380\" y=\"164\" class=\"tm\" text-anchor=\"middle\">next loop round</text>\n<text x=\"26\" y=\"198\" class=\"tm\">One main thread runs all your JavaScript. A slow function here stops every request.</text>\n<text x=\"26\" y=\"216\" class=\"tm\">libuv thread pool (default 4 threads) runs fs, crypto, zlib and dns.lookup. Network I/O uses the operating system, not the pool.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "Node.js vs Java / Spring Boot",
+      "caption": "Node.jsJava / Spring Boot",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>Node.js</th><th>Java / Spring Boot</th></tr>\n<tr><td>Concurrency model</td><td>One main thread, event loop, non-blocking I/O</td><td>Many threads (or virtual threads), blocking code is fine</td></tr>\n<tr><td>CPU-heavy work</td><td>Weak: blocks the loop unless moved to workers</td><td>Strong: real parallel threads, mature JIT</td></tr>\n<tr><td>Many idle connections (WebSocket, SSE)</td><td>Very good and cheap</td><td>Good with virtual threads or WebFlux, more setup</td></tr>\n<tr><td>Startup and memory</td><td>Fast start, small footprint</td><td>Slower start, larger memory (native image can help)</td></tr>\n<tr><td>Typing and safety</td><td>JavaScript is dynamic. TypeScript helps at build time only.</td><td>Static typing, strong compiler checks</td></tr>\n<tr><td>Libraries for big enterprise domains</td><td>Large but uneven quality</td><td>Very mature (transactions, security, batch, messaging)</td></tr>\n<tr><td>Best fit</td><td>API gateways, BFFs, real-time apps, glue services, tooling, serverless</td><td>Complex business domains, heavy computation, long-lived core systems</td></tr>\n</table></div>"
+    },
+    {
+      "heading": "web frameworks",
+      "caption": "FrameworkStyleStrengthWeaknessPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Framework</th><th>Style</th><th>Strength</th><th>Weakness</th><th>Pick when</th></tr>\n<tr><td>Express</td><td>Minimal, middleware chain</td><td>Huge ecosystem, everyone knows it</td><td>No structure, slower, async errors need care in older versions</td><td>Small services, prototypes, existing codebases</td></tr>\n<tr><td>Fastify</td><td>Minimal, plugin system</td><td>High speed, built-in JSON schema validation</td><td>Smaller ecosystem than Express</td><td>Performance-sensitive APIs, schema-first design</td></tr>\n<tr><td>NestJS</td><td>Opinionated: modules, controllers, dependency injection (like Spring)</td><td>Clear structure for big teams, TypeScript first</td><td>More boilerplate, learning curve, decorators magic</td><td>Large teams and long-lived services, you want Spring-like structure</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "nd1",
+      "topic": "node",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Node.js is single-threaded. Why can it still handle thousands of connections?",
+      "answerHtml": "<div class=\"ans\">\n<p>Most server work is <b>waiting</b>: for the database, for a file, for another API. A traditional server gives each waiting request its own thread, and idle threads cost memory. Node does it differently: your JavaScript starts the operation, then the main thread moves on to other requests. When the result is ready, the event loop runs your callback.</p>\n<ul><li><b>Good for I/O-bound work:</b> APIs, proxies, chat, streaming.</li><li><b>Bad for CPU-bound work:</b> image processing, big JSON parsing, hashing, heavy loops. While one request computes, all others wait.</li><li>&quot;Single-threaded&quot; is only about <i>your JavaScript</i>. Node itself uses extra threads (the libuv pool, V8 helpers) behind the scenes.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Node scales by never waiting. It is excellent when requests mostly wait, and a poor choice when requests mostly compute.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Node scales by never waiting. It is excellent when requests mostly wait, and a poor choice when requests mostly compute.</div>",
+      "example": "",
+      "words": 125
+    },
+    {
+      "id": "nd2",
+      "topic": "node",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Callbacks vs Promises vs async/await. Why did the community move on from callbacks?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Callbacks:</b> a function passed to be called later. Problems: nested code (&quot;callback hell&quot;), error handling in every callback, and easy to call twice or never.</li><li><b>Promises:</b> an object for a future value. They chain with <code>.then</code>, and one <code>.catch</code> handles errors from the whole chain.</li><li><b>async/await:</b> syntax on top of promises. Code reads top to bottom, and you use normal <code>try/catch</code>.</li></ul>\n<p>Important: <code>await</code> does <b>not</b> block the thread. It pauses only that function, and the event loop keeps running other work.</p>\n<p>Common mistakes: forgetting <code>await</code> (the code continues before the work is done), <code>await</code> inside a loop when the calls could run in parallel (use <code>Promise.all</code>), and an <b>unhandled rejection</b>, which crashes the process by default since Node 15.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 117
+    },
+    {
+      "id": "nd3",
+      "topic": "node",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "CommonJS vs ES modules. Why do they cause so many problems together?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>CommonJS (CJS)</th><th>ES modules (ESM)</th></tr>\n<tr><td>Syntax</td><td><code>require()</code>, <code>module.exports</code></td><td><code>import</code>, <code>export</code></td></tr>\n<tr><td>Loading</td><td>Synchronous, at runtime</td><td>Asynchronous, analysed before running</td></tr>\n<tr><td>Top-level await</td><td>No</td><td>Yes</td></tr>\n<tr><td>Enable</td><td>Default for <code>.js</code>, or <code>.cjs</code></td><td><code>&quot;type&quot;: &quot;module&quot;</code> in package.json, or <code>.mjs</code></td></tr>\n<tr><td>Globals</td><td><code>__dirname</code>, <code>__filename</code> exist</td><td>Use <code>import.meta.url</code></td></tr>\n</table></div>\n<p>Trouble comes from <b>interop</b>: ESM can import CJS easily, but CJS cannot simply <code>require()</code> an ESM-only package in older setups. A library that goes ESM-only can break an old CJS app. For a new project, choose ESM, and check each dependency's format before you commit.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 74
+    },
+    {
+      "id": "nd4",
+      "topic": "node",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "In what order do process.nextTick, a Promise, setTimeout(0) and setImmediate run? Why?",
+      "answerHtml": "<div class=\"ans\">\n<p>In a CommonJS script, after the current code finishes:</p>\n<ul><li><b>1. <code>process.nextTick</code> callbacks</b> (run before anything else, even before promises).</li><li><b>2. Promise callbacks</b> (<code>.then</code>, code after <code>await</code>).</li><li><b>3. <code>setTimeout(fn, 0)</code> and <code>setImmediate(fn)</code></b> belong to the event loop phases (see the diagram).</li></ul>\n<p>Between those last two, the order from the <i>main module</i> is <b>not guaranteed</b>: it depends on how fast the process starts. But <b>inside an I/O callback</b>, <code>setImmediate</code> always runs first, because the loop goes from the poll phase to the check phase before returning to timers.</p>\n<p><b>Why it matters in practice:</b> nextTick and promise chains run to completion before the loop moves on. A recursive <code>nextTick</code> or an endless promise loop can <b>starve</b> I/O and make the server look frozen. If you need to yield to the loop in a long job, use <code>setImmediate</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 132
+    },
+    {
+      "id": "nd5",
+      "topic": "node",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "One request runs a heavy calculation and the whole server stops answering. Why, and how do you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<p>JavaScript runs on one thread. While a synchronous function runs, the event loop cannot reach any other callback, so health checks time out too. Kubernetes may then restart the pod, which makes the incident worse.</p>\n<ul><li><b>Worker threads:</b> move the calculation to a <code>worker_threads</code> worker (ideally from a pool such as Piscina). The main thread stays free.</li><li><b>Queue it:</b> for slow jobs, return &quot;accepted&quot; and process in a separate worker service via RabbitMQ or a job queue. The best choice for anything longer than a second or two.</li><li><b>Use native or async APIs:</b> for example, the asynchronous crypto functions run on the libuv pool instead of the main thread.</li><li><b>Chunk the work:</b> process a small batch, then yield with <code>setImmediate</code>. A last resort, because it is hard to tune.</li><li><b>Pick another tool:</b> if most of the service is CPU work, Node may be the wrong tool.</li></ul>\n<p><b>Detect it:</b> measure event loop delay with <code>perf_hooks.monitorEventLoopDelay()</code> and alert when it grows. CPU graphs alone do not show a blocked loop clearly.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 164
+    },
+    {
+      "id": "nd6",
+      "topic": "node",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "cluster vs worker_threads vs child_process. When do you use each?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Tool</th><th>What it is</th><th>Memory</th><th>Use for</th></tr>\n<tr><td>cluster</td><td>Several Node <b>processes</b> sharing one server port</td><td>Separate (each has its own heap)</td><td>Use all CPU cores for a web server on a plain VM</td></tr>\n<tr><td>worker_threads</td><td>Extra <b>threads</b> inside one process</td><td>Separate heaps, can share <code>SharedArrayBuffer</code></td><td>CPU-heavy tasks without blocking the main loop</td></tr>\n<tr><td>child_process</td><td>Start any <b>external program</b> or another Node script</td><td>Fully separate</td><td>Run ffmpeg, Python, shell tools; strong isolation</td></tr>\n</table></div>\n<p><b>On Kubernetes</b> the usual answer is simpler: <b>one Node process per container</b>, and scale with more pods. The orchestrator already does what <code>cluster</code> does, and it also handles restarts and health checks. Use worker threads inside the pod for CPU tasks.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 98
+    },
+    {
+      "id": "nd7",
+      "topic": "node",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why use streams for big files? What is backpressure?",
+      "answerHtml": "<div class=\"ans\">\n<p>If you do <code>fs.readFile</code> on a 2 GB file, Node loads all 2 GB into memory. With 20 users, the process runs out of memory. A <b>stream</b> reads and sends small chunks, so memory use stays small and constant, and the first byte is sent sooner.</p>\n<p><b>Backpressure</b> is the signal &quot;slow down, I cannot take more&quot;. If a fast source (disk) writes into a slow destination (a mobile client), data piles up in memory. A writable stream's <code>write()</code> returns <code>false</code> when its buffer is full, and the source should pause until the <code>drain</code> event.</p>\n<ul><li>Use <code>pipeline()</code> from <code>stream/promises</code>. It connects streams, <b>handles backpressure</b>, and cleans up on errors. Plain <code>.pipe()</code> does not forward errors properly.</li><li>Typical uses: file download and upload, CSV or JSON line processing, gzip, proxying responses, reading a large database result.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 133
+    },
+    {
+      "id": "nd8",
+      "topic": "node",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Express vs Fastify vs NestJS. How do you choose?",
+      "answerHtml": "<div class=\"ans\">\n<p>Use the table above, then ask about the <b>team and the lifetime</b> of the service:</p>\n<ul><li><b>Small service, one or two developers:</b> Fastify or Express. Less ceremony.</li><li><b>Performance and strict input and output shapes:</b> Fastify. Its JSON schema support validates requests and speeds up serialisation.</li><li><b>Large team, many modules, long life:</b> NestJS. Modules, dependency injection, and conventions keep many people consistent. It feels familiar if you know Spring. NestJS can run on top of Express or Fastify.</li></ul>\n<p>Cost of too little structure: five developers produce five folder layouts. Cost of too much structure: a 3-endpoint service with 20 files.</p>\n<div class=\"say\"><b>Say it like this</b>I pick the least framework that keeps the team consistent. For a big Node platform I would take NestJS, because it gives Spring-like structure.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I pick the least framework that keeps the team consistent. For a big Node platform I would take NestJS, because it gives Spring-like structure.</div>",
+      "example": "",
+      "words": 123
+    },
+    {
+      "id": "nd9",
+      "topic": "node",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why shouldn't you catch uncaughtException and keep running? How do you shut down properly?",
+      "answerHtml": "<div class=\"ans\">\n<p>After an uncaught exception the process may be in a <b>broken, unknown state</b>: half-updated objects, locked resources, open handles. Continuing can corrupt data or give wrong answers. Safer: log the error with context, finish what you can, and <b>exit</b>, so the orchestrator starts a clean process.</p>\n<p><b>Graceful shutdown</b> (important on Kubernetes, which sends <code>SIGTERM</code> when stopping a pod):</p>\n<ul><li><b>1.</b> Mark the app &quot;not ready&quot;, so the load balancer stops sending new requests.</li><li><b>2.</b> Call <code>server.close()</code>, which stops accepting new connections but lets running requests finish.</li><li><b>3.</b> Close the database pool, queue connections, and flush logs.</li><li><b>4.</b> Set a maximum wait (shorter than the pod's termination grace period), then exit.</li></ul>\n<p>Also handle <code>unhandledRejection</code> the same way: treat it as a bug, log, and fail fast.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 121
+    },
+    {
+      "id": "nd10",
+      "topic": "node",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "A Node service uses more and more memory until it restarts. How do you find the leak?",
+      "answerHtml": "<div class=\"ans\">\n<p>Node has a managed heap (V8), like the JVM, so a leak means objects are still <b>reachable</b> by mistake.</p>\n<ul><li><b>Common causes:</b> a global <code>Map</code> used as a cache with no size limit or TTL, event listeners added on every request and never removed, timers or intervals never cleared, closures that keep large objects alive, and growing arrays of &quot;recent requests&quot; for debugging.</li><li><b>Confirm:</b> watch <code>process.memoryUsage()</code> (heapUsed vs rss) over time. If heap grows after garbage collection, it is a leak. If rss grows but the heap does not, look at Buffers, native add-ons, or fragmentation.</li><li><b>Find:</b> start with <code>--inspect</code>, take <b>heap snapshots</b> at two moments in Chrome DevTools, and use the &quot;comparison&quot; view to see which object types grew. Tools like clinic.js can help.</li><li><b>Prevent:</b> use bounded caches (LRU with max size and TTL), remove listeners, and add a memory alert.</li><li><b>Container limit:</b> set <code>--max-old-space-size</code> explicitly and below the container memory limit, with room for Buffers and native memory. Otherwise Kubernetes kills the pod (OOMKilled) with no useful JavaScript error.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 166
+    },
+    {
+      "id": "nd11",
+      "topic": "node",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "When would you choose Node.js over Spring Boot for a new service, and when the reverse?",
+      "answerHtml": "<div class=\"ans\">\n<p>Do not answer with a language preference. Answer with the <b>workload and the team</b>.</p>\n<p><b>Choose Node.js when:</b></p>\n<ul><li>The service mostly forwards or combines other calls (BFF, API gateway, aggregation). Little CPU, a lot of waiting.</li><li>You need many long-lived connections (WebSocket, server-sent events, live updates).</li><li>The frontend team also writes the backend. One language and shared types reduce friction.</li><li>Fast start matters (serverless, scale-to-zero) and the domain logic is small.</li></ul>\n<p><b>Choose Spring Boot when:</b></p>\n<ul><li>The domain is complex and long-lived, with strong consistency needs and many business rules. Static typing and mature libraries pay off.</li><li>There is CPU-heavy processing in the same service.</li><li>You rely on mature enterprise features: declarative transactions, security, batch jobs, messaging integration.</li><li>The organisation already has Java skills, tooling, and standards.</li></ul>\n<p><b>Mixed is normal:</b> Node BFF in front, Java core services behind. The real cost is not the framework, it is a second stack to build, scan, monitor, and hire for.</p>\n<div class=\"say\"><b>Say it like this</b>For waiting-heavy edges I like Node. For the core domain with money, rules and transactions I like the JVM. I would also count what it costs to run two stacks.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>For waiting-heavy edges I like Node. For the core domain with money, rules and transactions I like the JVM. I would also count what it costs to run two stacks.</div>",
+      "example": "",
+      "words": 182
+    },
+    {
+      "id": "nd12",
+      "topic": "node",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you scale a Node.js API horizontally? Why must it be stateless, and what about WebSockets?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Stateless:</b> any pod can serve any request. Keep sessions, rate-limit counters, and caches in Redis or the database, not in process memory. A local in-memory session breaks when the load balancer picks another pod, or when a pod restarts.</li><li><b>One process per container</b>, more pods under an autoscaler (HPA on CPU, or better on event loop delay and request rate).</li><li><b>Connections to downstream systems:</b> use pools with a fixed size. Many pods times a pool of 20 can overload the database, so cap the total and consider PgBouncer.</li><li><b>HTTP keep-alive</b> with a limit, and sensible timeouts on every outgoing call. Avoid unbounded concurrency (<code>Promise.all</code> over 10,000 items can flood a downstream service). Use a concurrency limit.</li><li><b>Protect yourself:</b> rate limits per tenant and request size limits.</li><li><b>WebSockets:</b> each connection is tied to one pod. Use sticky sessions at the load balancer, or let any pod accept a connection and use a Redis pub/sub (or another broker) so a message reaches the pod that holds the target connection. Handle reconnects, because pods will be restarted.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 169
+    },
+    {
+      "id": "nd13",
+      "topic": "node",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "TypeScript already checks types. Why do you still need runtime validation on API input?",
+      "answerHtml": "<div class=\"ans\">\n<p>TypeScript types are <b>erased at build time</b>. At runtime, a request body is just unknown JSON. Writing <code>const body = req.body as CreateOrder</code> only <i>tells</i> the compiler to trust you. It checks nothing, so a client can send a string where you expect a number, and the bug appears later, deep in your code.</p>\n<ul><li><b>Validate at every boundary:</b> HTTP input, queue messages, environment variables, and responses from other services.</li><li><b>Use a schema library</b> (Zod, Valibot, or JSON Schema with Fastify and Ajv) and <b>derive the TypeScript type from the schema</b>, so there is one source of truth.</li><li><b>Reject early</b> with a clear 400 error. Do not &quot;fix&quot; bad input silently.</li><li><b>Strip unknown fields</b> to avoid mass-assignment problems.</li></ul>\n<p>This is the same idea as Bean Validation in Spring: static types protect your code, validation protects your <i>system boundary</i>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 134
+    },
+    {
+      "id": "nd14",
+      "topic": "node",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are the main security risks specific to Node.js and npm, and why is the supply chain a big one?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Supply chain:</b> a typical project pulls in hundreds of transitive packages. One compromised or malicious package (or a hijacked maintainer account) runs code on your build server and in production. Install scripts run automatically.<ul><li>Commit the lockfile and install with <code>npm ci</code> in CI, so you get exactly the reviewed versions.</li><li>Run <code>npm audit</code> and automated update tools, review big updates, and prefer fewer dependencies.</li><li>Consider disabling install scripts where possible, and check package provenance.</li></ul></li><li><b>Prototype pollution:</b> merging untrusted JSON into an object can set <code>__proto__</code> and change behaviour of every object. Validate input, and avoid unsafe deep-merge helpers.</li><li><b>ReDoS:</b> a badly written regular expression takes exponential time on crafted input and blocks the single thread. Avoid nested quantifiers and limit input length.</li><li><b>Injection:</b> never build SQL, shell commands, or file paths from raw input. Use parameterised queries and avoid <code>child_process.exec</code> with user text.</li><li><b>HTTP hardening:</b> security headers (helmet), CORS set deliberately, body size limits, rate limiting.</li></ul>\n<div class=\"say\"><b>Say it like this</b>With Node, the biggest risk is often not my code but the thousand packages under it. So I lock versions, scan them, and keep the list short.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>With Node, the biggest risk is often not my code but the thousand packages under it. So I lock versions, scan them, and keep the list short.</div>",
+      "example": "",
+      "words": 180
+    },
+    {
+      "id": "sr-nd1",
+      "topic": "node",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "REST + OpenAPI vs GraphQL vs tRPC for a TypeScript backend. What is the contract, and who owns it?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>REST + OpenAPI</th><th>GraphQL</th><th>tRPC</th></tr>\n<tr><td>Contract</td><td>OpenAPI document (generate from code, or code from the document)</td><td>Schema (SDL)</td><td>TypeScript types shared directly</td></tr>\n<tr><td>Clients</td><td>Anyone, any language</td><td>Anyone</td><td><b>TypeScript only</b>, in the same repo or package</td></tr>\n<tr><td>Best for</td><td>Public and partner APIs, caching, simple tools</td><td>Many different client screens, mobile and web, aggregation</td><td>Internal full-stack TypeScript apps with a tight release together</td></tr>\n<tr><td>Caching</td><td>HTTP caching works</td><td>Harder (POST, per-field)</td><td>Custom</td></tr>\n<tr><td>Risks</td><td>Over/under-fetching</td><td>N+1, query cost, authorisation per field</td><td>Couples client and server; not a public API</td></tr>\n</table></div>\n<ul><li><b>Public API:</b> REST + OpenAPI. It is the most compatible, and you can generate docs, clients and mocks. Validate requests against the schema at runtime (Zod, Ajv, or generated validators).</li><li><b>GraphQL costs:</b> you need DataLoader (batching) against N+1, depth and complexity limits, persisted queries, and field-level authorisation. Do not expose it publicly without these.</li><li><b>tRPC</b> is very productive when one team owns both ends. When another team or a mobile client appears, you will need a real contract.</li><li><b>One source of truth:</b> a schema (Zod, OpenAPI, Protobuf) from which you generate types, validation and docs, so the three never disagree.</li><li><b>Versioning policy:</b> additive changes only, and deprecation windows. Contract tests protect consumers.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 176
+    },
+    {
+      "id": "sr-nd2",
+      "topic": "node",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why is \"event loop delay\" the key Node.js health metric? What blocks the loop besides heavy calculation?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Why this metric:</b> the event loop runs all your JavaScript. If a callback takes 200 ms, <b>every other request waits</b> 200 ms, even if CPU use looks low overall. Average latency hides it, but p99 shows it. Measure it with <code>perf_hooks.monitorEventLoopDelay()</code> (histogram: p50, p99, max) and alert when the p99 is above, for example, 100 ms. Also watch active handles, GC time and memory.</li><li><b>Hidden blockers:</b><ul><li><b>JSON.parse and JSON.stringify</b> of big payloads (megabytes are synchronous).</li><li><b>Regular expressions with catastrophic backtracking</b> (ReDoS): a crafted input can use seconds of CPU. Avoid nested quantifiers on user input, set input length limits, or use a safe engine (RE2).</li><li><b>Synchronous APIs</b> (<code>fs.readFileSync</code>, <code>crypto.pbkdf2Sync</code>, <code>zlib.gzipSync</code>) in request code.</li><li><b>Large loops and sorting</b> on big arrays, deep cloning (<code>structuredClone</code> of huge objects).</li><li><b>Heavy logging</b> with large objects serialised on the main thread.</li><li><b>Garbage collection pauses</b> when the heap is big or fragmented.</li><li><b>Blocking native modules</b> or a too small thread pool (<code>UV_THREADPOOL_SIZE</code>) for fs, crypto and DNS work.</li></ul></li><li><b>Fixes:</b> move CPU work to <b>worker threads</b> or a job queue; stream large data instead of buffering; chunk long loops with <code>setImmediate</code> to give other work a turn; set body size limits; validate and limit inputs.</li><li><b>Find it:</b> a CPU profile (<code>--cpu-prof</code>, Chrome DevTools, or clinic.js flame graphs) and trace the slow handler. Load test with realistic payloads, including large and hostile ones.</li><li><b>Production:</b> health checks that include loop delay, graceful shutdown, and a limit on concurrent requests so overload turns into fast <code>503</code> responses and not into a slow death.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 242
+    },
+    {
+      "id": "dd-nd1",
+      "topic": "node",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does Node.js work inside? Explain libuv phases, microtasks vs macrotasks, the thread pool, backpressure in streams, and how V8 optimises (hidden classes, GC).",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Architecture:</b> V8 runs your JavaScript on <b>one main thread</b>. <b>libuv</b> gives the event loop and does I/O. Network I/O uses the operating system's non-blocking mechanisms (epoll, kqueue, IOCP), so thousands of sockets need no thread each. File system, DNS lookup (<code>getaddrinfo</code>), crypto (pbkdf2, scrypt) and zlib use a <b>thread pool</b> (default <b>4 threads</b>, <code>UV_THREADPOOL_SIZE</code>).</li><li><b>Event loop phases (in order):</b> <b>timers</b> (<code>setTimeout</code>, <code>setInterval</code>) → pending callbacks → idle/prepare → <b>poll</b> (get new I/O events and run their callbacks) → <b>check</b> (<code>setImmediate</code>) → close callbacks.</li><li><b>Microtasks:</b> <code>process.nextTick</code> queue first, then <b>promise</b> callbacks (<code>.then</code>, <code>await</code>), run <b>after each callback</b>, before the loop moves on. If microtasks keep adding microtasks, <b>they starve I/O</b> and timers (a recursive <code>nextTick</code> can freeze the process). <code>setImmediate</code> is a macrotask after the poll phase, and is safer for &quot;yield to I/O&quot;.</li><li><b>Ordering puzzle:</b> inside an I/O callback, <code>setImmediate</code> always runs before <code>setTimeout(0)</code>. From the main module, the order is not guaranteed.</li><li><b>Blocking the loop:</b> a heavy <code>JSON.parse</code> of a huge body, a bad regex (catastrophic backtracking, &quot;ReDoS&quot;), a sync <code>fs</code> call, or a long loop blocks <b>every</b> request. Find it with event loop delay metrics (<code>perf_hooks.monitorEventLoopDelay</code>) and CPU profiles. Fix: stream, chunk the work, use <b>worker threads</b>, or move it to another process or service.</li><li><b>Worker threads vs cluster vs child process:</b> <b>worker threads</b> share memory (<code>SharedArrayBuffer</code>) and suit CPU work. <b>cluster</b> (or several containers) runs several processes for several CPU cores and isolates failures. In Kubernetes, usually run <b>one process per container</b> and scale pods.</li><li><b>Streams and backpressure:</b> a readable stream pushes data faster than a slow writable can consume. <code>write()</code> returns <code>false</code> when the buffer is full (<code>highWaterMark</code>); you must wait for the <code>drain</code> event. <code>pipeline()</code> (from <code>stream/promises</code>) handles backpressure and <b>error cleanup</b>; plain <code>.pipe()</code> does not close streams on errors (leaks). Without backpressure, memory grows until the process dies. Use streams for large files, exports, and proxies.</li><li><b>V8 performance:</b> objects with the same shape (same properties added in the same order) share a <b>hidden class</b>, so property access is fast with inline caches. Adding properties in different orders, <code>delete</code>, or changing types (a number field that sometimes holds a string) makes code <b>polymorphic or megamorphic</b> and slower. The JIT (TurboFan) optimises hot code and <b>deoptimises</b> when assumptions break.</li><li><b>Memory and GC:</b> young generation (small, quick scavenges) and old generation (mark-sweep-compact). Typical leaks: global caches without a limit, event listeners never removed, closures that keep big objects, timers never cleared, promises never resolved. Tools: heap snapshots (compare two), <code>--inspect</code>, <code>--max-old-space-size</code> (the limit should fit your container memory limit). <code>Buffer</code> memory is outside the V8 heap.</li><li><b>ESM vs CommonJS:</b> ESM (<code>import</code>) is static (analysable, tree-shaking) and async at load; CommonJS (<code>require</code>) is dynamic and sync. Mixing them has rules (a CommonJS file cannot simply <code>require</code> an ES module in older versions). Check what your Node version supports.</li><li><b>Errors:</b> an <code>unhandledRejection</code> or <code>uncaughtException</code> means the process state is unknown. Log, finish the work you can, and <b>exit</b>, so the orchestrator restarts a clean process. Use <code>AbortController</code> for cancellation and timeouts.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 492
+    },
+    {
+      "id": "dd-nd2",
+      "topic": "node",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "When do you choose Node.js (and which framework), and when do you choose Java, Go or Python instead? How do you structure and operate a Node service in production?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Workload</th><th>Good choice</th><th>Why</th></tr>\n<tr><td>API gateway, BFF (backend for frontend), I/O-heavy glue</td><td><b>Node.js</b></td><td>Many concurrent connections, shared TypeScript types with the frontend, fast development</td></tr>\n<tr><td>Real-time (WebSocket, SSE, chat, notifications)</td><td><b>Node.js</b> (or Go)</td><td>Cheap idle connections</td></tr>\n<tr><td>Complex domain, big team, long life, strong tooling needs</td><td><b>Java / Spring</b></td><td>Mature ecosystem, strong typing, transactions, observability</td></tr>\n<tr><td>CPU-heavy, tiny binaries, high concurrency, infra tools</td><td><b>Go</b></td><td>Simple deployment, goroutines, predictable latency</td></tr>\n<tr><td>ML, data, LLM and RAG pipelines</td><td><b>Python</b></td><td>Libraries (and LangGraph); put Node or Java in front if needed</td></tr>\n<tr><td>CPU-heavy work inside a Node service</td><td>Worker threads or a separate service</td><td>Never block the event loop</td></tr>\n</table></div>\n<p><b>Framework choice:</b> <b>Express</b> is simple and everywhere, but old and has few conventions. <b>Fastify</b> is faster, with schema validation and good plugin encapsulation. <b>NestJS</b> gives structure (modules, DI, decorators) that feels familiar to Spring developers and helps big teams. Use plain Express/Fastify for small services, NestJS when many developers must follow one structure.</p>\n<p><b>Production checklist for a Node service:</b></p>\n<ul><li><b>TypeScript</b> with strict mode; validate all input at the border (zod, Ajv, class-validator); never trust the type system for external data.</li><li><b>Structure:</b> routes → services → repositories; config from environment, validated at start (fail fast); no business logic in controllers.</li><li><b>Timeouts everywhere</b> (HTTP client, database, queue); connection pool limits; retries with backoff and a budget.</li><li><b>Graceful shutdown:</b> on <code>SIGTERM</code> stop accepting requests, finish in-flight work, close pools, then exit (also set the Kubernetes readiness probe to fail first).</li><li><b>Health checks:</b> liveness (the process is alive) and readiness (dependencies are OK) are different.</li><li><b>Observability:</b> structured JSON logs with a request ID, metrics (event loop delay, heap, GC, request time), OpenTelemetry traces.</li><li><b>Security:</b> <code>npm audit</code> and lockfile, pinned versions, minimal Docker image, non-root user, rate limiting, helmet-style headers, no secrets in the image.</li><li><b>Testing:</b> unit tests for services, contract and integration tests with real dependencies (Testcontainers), load tests for the hot paths.</li><li><b>Run with a supported LTS version</b> of Node and plan upgrades; do not stay on an end-of-life version.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A mobile app needs one endpoint that combines data from five internal services. The team builds a Node BFF with parallel calls (<code>Promise.allSettled</code>), a 300 ms timeout per call, a fallback for non-critical parts, and a response shaped for the screen. The Java services stay clean, and the app team can change the BFF without waiting for backend releases.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A mobile app needs one endpoint that combines data from five internal services. The team builds a Node BFF with parallel calls (<code>Promise.allSettled</code>), a 300 ms timeout per call, a fallback for non-critical parts, and a response shaped for the screen. The Java services stay clean, and the app team can change the BFF without waiting for backend releases.</div>",
+      "words": 368
+    }
+  ],
+  "quiz": [
+    {
+      "id": "node-1",
+      "topic": "node",
+      "multi": false,
+      "question": "In a CommonJS script, what runs first after the current code finishes?",
+      "options": [
+        "process.nextTick callbacks, then promise callbacks",
+        "setTimeout(0), then promises",
+        "setImmediate",
+        "They all run at the same time"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The nextTick and promise queues run before the loop moves to its phases. A never-ending chain of them can starve I/O."
+    },
+    {
+      "id": "node-2",
+      "topic": "node",
+      "multi": false,
+      "question": "One request does heavy CPU work and the whole Node.js server stops answering. What is a good fix?",
+      "options": [
+        "Move the work to worker threads or a separate job queue",
+        "Put await in front of the function",
+        "Use more setTimeout calls",
+        "Increase the log level"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "JavaScript runs on one main thread. A long synchronous function blocks the event loop."
+    },
+    {
+      "id": "node-3",
+      "topic": "node",
+      "multi": true,
+      "question": "Which operations use the libuv thread pool by default?",
+      "options": [
+        "Many fs file operations",
+        "crypto functions such as pbkdf2",
+        "zlib compression",
+        "TCP socket reads and writes"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Network I/O uses the non-blocking mechanisms of the operating system, not the pool. dns.lookup also uses the pool. The default pool size is 4."
+    },
+    {
+      "id": "node-4",
+      "topic": "node",
+      "multi": false,
+      "question": "On Kubernetes, how do you usually use more CPU cores with Node.js?",
+      "options": [
+        "One Node process per container and more pods, with worker threads for CPU tasks",
+        "The cluster module inside every pod",
+        "One huge pod with 64 processes",
+        "Turn off the event loop"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The orchestrator already provides scaling, restarts and health checks, so the cluster module is rarely needed."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Good for I/O-bound work",
+      "def": "APIs, proxies, chat, streaming",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bad for CPU-bound work",
+      "def": "image processing, big JSON parsing, hashing, heavy loops. While one request computes, all others wait",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Callbacks",
+      "def": "a function passed to be called later. Problems: nested code (\"callback hell\"), error handling in every callback, and easy to call twice or never",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Promises",
+      "def": "an object for a future value. They chain with .then , and one .catch handles errors from the whole chain",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "async/await",
+      "def": "syntax on top of promises. Code reads top to bottom, and you use normal try/catch ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Worker threads",
+      "def": "move the calculation to a worker_threads worker (ideally from a pool such as Piscina). The main thread stays free",
+      "why": "",
+      "occ": 4,
+      "kind": "extracted"
+    },
+    {
+      "term": "Queue it",
+      "def": "for slow jobs, return \"accepted\" and process in a separate worker service via RabbitMQ or a job queue. The best choice for anything longer than a second or two",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Use native or async APIs",
+      "def": "for example, the asynchronous crypto functions run on the libuv pool instead of the main thread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Chunk the work",
+      "def": "process a small batch, then yield with setImmediate . A last resort, because it is hard to tune",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pick another tool",
+      "def": "if most of the service is CPU work, Node may be the wrong tool",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Small service, one or two developers",
+      "def": "Fastify or Express. Less ceremony",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Large team, many modules, long life",
+      "def": "NestJS. Modules, dependency injection, and conventions keep many people consistent. It feels familiar if you know Spring. NestJS can run on top of Express or Fastify",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Common causes",
+      "def": "a global Map used as a cache with no size limit or TTL, event listeners added on every request and never removed, timers or intervals never cleared, closures that keep large objects alive, and growing arrays of \"recent requests\" for debugging",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Confirm",
+      "def": "watch process.memoryUsage() (heapUsed vs rss) over time. If heap grows after garbage collection, it is a leak. If rss grows but the heap does not, look at Buffers, native add-ons, or fragmentation",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Find",
+      "def": "start with --inspect , take heap snapshots at two moments in Chrome DevTools, and use the \"comparison\" view to see which object types grew. Tools like clinic.js can help",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prevent",
+      "def": "use bounded caches (LRU with max size and TTL), remove listeners, and add a memory alert",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Container limit",
+      "def": "set --max-old-space-size explicitly and below the container memory limit, with room for Buffers and native memory. Otherwise Kubernetes kills the pod (OOMKilled) with no useful JavaScript error",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stateless",
+      "def": "any pod can serve any request. Keep sessions, rate-limit counters, and caches in Redis or the database, not in process memory. A local in-memory session breaks when the load balancer picks another pod, or when a pod restarts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Connections to downstream systems",
+      "def": "use pools with a fixed size. Many pods times a pool of 20 can overload the database, so cap the total and consider PgBouncer",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Protect yourself",
+      "def": "rate limits per tenant and request size limits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "WebSockets",
+      "def": "each connection is tied to one pod. Use sticky sessions at the load balancer, or let any pod accept a connection and use a Redis pub/sub (or another broker) so a message reaches the pod that holds the target connection. Handle reconnects, because pods will …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Validate at every boundary",
+      "def": "HTTP input, queue messages, environment variables, and responses from other services",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Supply chain",
+      "def": "a typical project pulls in hundreds of transitive packages. One compromised or malicious package (or a hijacked maintainer account) runs code on your build server and in production. Install scripts run automatically. Commit the lockfile and install with npm…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prototype pollution",
+      "def": "merging untrusted JSON into an object can set __proto__ and change behaviour of every object. Validate input, and avoid unsafe deep-merge helpers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "ReDoS",
+      "def": "a badly written regular expression takes exponential time on crafted input and blocks the single thread. Avoid nested quantifiers and limit input length",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Injection",
+      "def": "never build SQL, shell commands, or file paths from raw input. Use parameterised queries and avoid child_process.exec with user text",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "HTTP hardening",
+      "def": "security headers (helmet), CORS set deliberately, body size limits, rate limiting",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Public API",
+      "def": "REST + OpenAPI. It is the most compatible, and you can generate docs, clients and mocks. Validate requests against the schema at runtime (Zod, Ajv, or generated validators)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "GraphQL costs",
+      "def": "you need DataLoader (batching) against N+1, depth and complexity limits, persisted queries, and field-level authorisation. Do not expose it publicly without these",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "One source of truth",
+      "def": "a schema (Zod, OpenAPI, Protobuf) from which you generate types, validation and docs, so the three never disagree",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Versioning policy",
+      "def": "additive changes only, and deprecation windows. Contract tests protect consumers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why this metric",
+      "def": "the event loop runs all your JavaScript. If a callback takes 200 ms, every other request waits 200 ms, even if CPU use looks low overall. Average latency hides it, but p99 shows it. Measure it with perf_hooks.monitorEventLoopDelay() (histogram: p50, p99, ma…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hidden blockers",
+      "def": "JSON.parse and JSON.stringify of big payloads (megabytes are synchronous)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Find it",
+      "def": "a CPU profile ( --cpu-prof , Chrome DevTools, or clinic.js flame graphs) and trace the slow handler. Load test with realistic payloads, including large and hostile ones",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Production",
+      "def": "health checks that include loop delay, graceful shutdown, and a limit on concurrent requests so overload turns into fast 503 responses and not into a slow death",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Event loop phases (in order)",
+      "def": "timers ( setTimeout , setInterval ) → pending callbacks → idle/prepare → poll (get new I/O events and run their callbacks) → check ( setImmediate ) → close callbacks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Microtasks",
+      "def": "process.nextTick queue first, then promise callbacks ( .then , await ), run after each callback , before the loop moves on. If microtasks keep adding microtasks, they starve I/O and timers (a recursive nextTick can freeze the process). setImmediate is a mac…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ordering puzzle",
+      "def": "inside an I/O callback, setImmediate always runs before setTimeout(0) . From the main module, the order is not guaranteed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Blocking the loop",
+      "def": "a heavy JSON.parse of a huge body, a bad regex (catastrophic backtracking, \"ReDoS\"), a sync fs call, or a long loop blocks every request. Find it with event loop delay metrics ( perf_hooks.monitorEventLoopDelay ) and CPU profiles. Fix: stream, chunk the wor…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "ESM vs CommonJS",
+      "def": "ESM ( import ) is static (analysable, tree-shaking) and async at load; CommonJS ( require ) is dynamic and sync. Mixing them has rules (a CommonJS file cannot simply require an ES module in older versions). Check what your Node version supports",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Errors",
+      "def": "an unhandledRejection or uncaughtException means the process state is unknown. Log, finish the work you can, and exit , so the orchestrator restarts a clean process. Use AbortController for cancellation and timeouts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Structure",
+      "def": "routes → services → repositories; config from environment, validated at start (fail fast); no business logic in controllers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Graceful shutdown",
+      "def": "on SIGTERM stop accepting requests, finish in-flight work, close pools, then exit (also set the Kubernetes readiness probe to fail first)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Health checks",
+      "def": "liveness (the process is alive) and readiness (dependencies are OK) are different",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Testing",
+      "def": "unit tests for services, contract and integration tests with real dependencies (Testcontainers), load tests for the hot paths",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "If you do fs.readFile on a 2 GB file, Node loads all 2 GB into memory. With 20 users, the process runs out of memory. A stream reads and sends small chunks, so memory use stays small and constant, and the first byte is sent sooner.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "node"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use native or async APIs: for example, the asynchronous crypto functions run on the libuv pool instead of the main thread.",
+      "source": "node"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use pipeline() from stream/promises. It connects streams, handles backpressure, and cleans up on errors. Plain .pipe() does not forward errors properly.",
+      "source": "node"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use a schema library (Zod, Valibot, or JSON Schema with Fastify and Ajv) and derive the TypeScript type from the schema, so there is one source of truth.",
+      "source": "node"
+    },
+    {
+      "kind": "extracted",
+      "body": "Run npm audit and automated update tools, review big updates, and prefer fewer dependencies.",
+      "source": "node"
+    },
+    {
+      "kind": "extracted",
+      "body": "Run with a supported LTS version of Node and plan upgrades; do not stay on an end-of-life version.",
+      "source": "node"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "1. Mark the app &quot;not ready&quot;, so the load balancer stops sending new requests.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nd9",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "2. Call server.close() , which stops accepting new connections but lets running requests finish.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nd9",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Reject early with a clear 400 error. Do not &quot;fix&quot; bad input silently.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nd13",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Strip unknown fields to avoid mass-assignment problems.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nd13",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 18,
+    "tables": 2,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 45,
+    "numbers": 1,
+    "pitfalls": 4,
+    "drills": 5
+  },
+  "words": 3814
+}

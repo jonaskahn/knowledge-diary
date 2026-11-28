@@ -1,0 +1,665 @@
+{
+  "id": "crawl",
+  "quizTopic": "crawl",
+  "name": "Web crawling",
+  "title": "Web crawling",
+  "stage": "collect",
+  "role": "The front door for outside data.",
+  "cv": "On your CV: Crawlbox (URL to Markdown), ladder rules, browser engines",
+  "introHtml": "<p>Crawlbox is new and &quot;in progress&quot; on your CV, so interviewers will ask how you <b>think</b> about it. Your best idea is the ladder: use the cheapest method that works, and climb only when it fails.</p>",
+  "figures": [
+    {
+      "caption": "Cost grows about 10 times at the browser step, so the ladder saves most of your money by keeping most pages on the lower steps.",
+      "label": "Crawl ladder: four levels from plain HTTP to browser with interaction, all ending in clean Markdown",
+      "svg": "<svg viewBox=\"0 0 760 260\" role=\"img\" aria-label=\"Crawl ladder: four levels from plain HTTP to browser with interaction, all ending in clean Markdown\">\n<rect x=\"20\" y=\"176\" width=\"150\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"95\" y=\"196\" class=\"tx\" text-anchor=\"middle\">1 Plain HTTP</text><text x=\"95\" y=\"213\" class=\"tm\" text-anchor=\"middle\">cheap, about 0.3 s</text>\n<rect x=\"190\" y=\"132\" width=\"150\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"265\" y=\"152\" class=\"tx\" text-anchor=\"middle\">2 HTTP + proxy</text><text x=\"265\" y=\"169\" class=\"tm\" text-anchor=\"middle\">headers, retries</text>\n<rect x=\"360\" y=\"88\" width=\"150\" height=\"48\" rx=\"6\" class=\"bx ac\"></rect><text x=\"435\" y=\"108\" class=\"tx\" text-anchor=\"middle\">3 Headless browser</text><text x=\"435\" y=\"125\" class=\"tm\" text-anchor=\"middle\">runs JavaScript, 10x cost</text>\n<rect x=\"530\" y=\"44\" width=\"150\" height=\"48\" rx=\"6\" class=\"bx ac\"></rect><text x=\"605\" y=\"64\" class=\"tx\" text-anchor=\"middle\">4 Browser + actions</text><text x=\"605\" y=\"81\" class=\"tm\" text-anchor=\"middle\">scroll, click, wait, 50x cost</text>\n<path d=\"M170 200C182 200 178 156 190 156\" class=\"ar\"></path><path d=\"M340 156C352 156 348 112 360 112\" class=\"ar\"></path><path d=\"M510 112C522 112 518 68 530 68\" class=\"ar\"></path>\n<text x=\"20\" y=\"150\" class=\"tm\">fail or empty page: climb one step</text>\n<rect x=\"560\" y=\"196\" width=\"180\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"650\" y=\"216\" class=\"tx\" text-anchor=\"middle\">Clean Markdown</text><text x=\"650\" y=\"233\" class=\"tm\" text-anchor=\"middle\">success at any step stops here</text>\n<path d=\"M650 92V194\" class=\"ar d\"></path>\n<text x=\"20\" y=\"250\" class=\"tm\">Most pages finish at step 1 or 2. The browser is the expensive exception.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "three ways to fetch a page",
+      "caption": "MethodSpeedJavaScript pagesMemory / costGets blocked",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Method</th><th>Speed</th><th>JavaScript pages</th><th>Memory / cost</th><th>Gets blocked</th></tr>\n<tr><td>HTTP client (requests, httpx)</td><td>Very fast</td><td>No, sees raw HTML only</td><td>Tiny</td><td>Often, if the site checks the client</td></tr>\n<tr><td>Headless browser (Playwright, Chromium)</td><td>Slow (2 to 5 s)</td><td>Yes</td><td>Hundreds of MB per page</td><td>Less, but still detectable</td></tr>\n<tr><td>Managed render / scraping API</td><td>Medium</td><td>Yes</td><td>Pay per request</td><td>They handle it, you lose control and pay more at scale</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "cr1",
+      "topic": "crawl",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is robots.txt, and why should a crawler obey it?",
+      "answerHtml": "<div class=\"ans\">\n<p>It is a text file at the site root where owners say which paths bots may visit and how fast. It is a convention, not a lock, so nothing stops you technically. You obey it because:</p>\n<ul><li><b>Trust and law:</b> ignoring it can cause legal trouble and damages your reputation with clients.</li><li><b>Stability:</b> your crawler can overload a small site. Respecting <code>Crawl-delay</code> and rate limits protects it.</li><li><b>Practical:</b> sites that see a polite crawler with a clear User-Agent and contact are less likely to block it.</li></ul>\n<p>Also respect terms of service and avoid personal data. When unsure, ask legal or the client before crawling.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 101
+    },
+    {
+      "id": "cr2",
+      "topic": "crawl",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Static page vs JavaScript-rendered page. How do you know which one you have, and why not use a browser for everything?",
+      "answerHtml": "<div class=\"ans\">\n<p>A static page already contains its text in the HTML the server sends. A JavaScript page sends an almost empty shell, and the browser builds the content afterwards.</p>\n<ul><li><b>Quick test:</b> fetch with plain HTTP. If the main text is there, it is static. If you see an empty <code>&lt;div id=&quot;root&quot;&gt;</code> and little text, it needs rendering.</li><li><b>Why not always a browser?</b> It is 10 times or more slower and uses far more memory. At millions of pages, that is a big bill and a big cluster.</li></ul>\n<div class=\"say\"><b>Say it like this</b>The browser is a tool for the hard 10 percent. I do not want to pay the hard-page price for every easy page.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The browser is a tool for the hard 10 percent. I do not want to pay the hard-page price for every easy page.</div>",
+      "example": "",
+      "words": 111
+    },
+    {
+      "id": "cr3",
+      "topic": "crawl",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Explain your ladder rules. How does the crawler know it should climb a step?",
+      "answerHtml": "<div class=\"ans\">\n<p>Each step must return a result <i>and</i> a quality check. If the check fails, the next step runs.</p>\n<ul><li><b>Failure signals:</b> HTTP 403 or 429, a challenge page, a redirect to a login or consent wall, very little text, or a text/HTML ratio under a threshold.</li><li><b>Content signals:</b> expected selector missing, or the page title says &quot;Just a moment&quot; or &quot;Access denied&quot;.</li><li><b>Cache the decision:</b> remember per domain which step worked last time, and start there next time. This avoids wasting the cheap attempts on sites that always need a browser.</li><li><b>Stop rule:</b> a maximum number of climbs and a total time budget, then return a clear failure reason.</li></ul>\n<p>Write rules as <b>data</b> (per domain or per pattern), so adding a difficult site is a config change, not a code change. That matches how you built DTP4a.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 133
+    },
+    {
+      "id": "cr4",
+      "topic": "crawl",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do you need per-domain rate limits and a URL frontier?",
+      "answerHtml": "<div class=\"ans\">\n<p>The <b>frontier</b> is the queue of URLs still to crawl. A simple global queue would send 500 requests in a row to one small site. So the frontier groups URLs by domain and releases them at a polite speed.</p>\n<ul><li><b>Politeness:</b> for example 1 to 2 requests per second per domain unless the site allows more.</li><li><b>Fairness:</b> one slow domain must not block fast ones, so workers take from many domains at once.</li><li><b>Priority:</b> new or important URLs first, old pages later.</li><li><b>Implementation:</b> Redis sorted sets or per-domain queues with a &quot;next allowed time&quot;, and RabbitMQ for work distribution.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 95
+    },
+    {
+      "id": "cr5",
+      "topic": "crawl",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "URL normalisation vs content hash vs near-duplicate detection. Which duplicates does each one catch?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Method</th><th>Catches</th><th>Misses</th></tr>\n<tr><td>URL normalisation</td><td><code>?utm_source=…</code>, trailing slash, <code>#fragment</code>, http vs https, uppercase host</td><td>Same page on different URLs, mirrors</td></tr>\n<tr><td>Exact content hash (SHA-256)</td><td>Identical pages on different URLs</td><td>A page that differs by one timestamp or ad</td></tr>\n<tr><td>Near-duplicate (SimHash / MinHash)</td><td>Almost-same pages, boilerplate changes</td><td>Needs tuning, can merge real variants</td></tr>\n</table></div>\n<p>Use them in this order, cheapest first. Hash the <i>cleaned</i> main text, not the raw HTML, or every ad change creates a &quot;new&quot; page.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 68
+    },
+    {
+      "id": "cr6",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Design a crawler for 10 million pages a day. Do the capacity maths.",
+      "answerHtml": "<div class=\"ans\">\n<p>Start with numbers, because they decide the architecture.</p>\n<ul><li><b>Rate:</b> 10,000,000 / 86,400 s is about <b>116 pages per second</b>.</li><li><b>Plain HTTP path:</b> if 90 percent of pages take 0.5 s, that is about 104 pages/s, so roughly 52 requests in flight. Easy.</li><li><b>Browser path:</b> 10 percent is about 12 pages/s at 4 s each, so about 48 browser pages open at once. If each needs several hundred MB, that is tens of GB of RAM and many worker nodes.</li></ul>\n<p>This is why the ladder matters: if 50 percent of pages used the browser, you would need five times that fleet.</p>\n<p><b>Components:</b> frontier (per-domain queues) → fetch workers (HTTP pool and browser pool, scaled separately) → raw store (object storage, keep raw HTML for re-processing) → extract and clean → Markdown → dedupe → index. Add retries with backoff, a dead-letter queue, metrics per domain (success rate, step used, cost), and autoscaling on queue depth.</p>\n<div class=\"say\"><b>Say it like this</b>I scale the two pools separately, because the browser pool is the cost centre and I want to see its cost per page.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I scale the two pools separately, because the browser pool is the cost centre and I want to see its cost per page.</div>",
+      "example": "",
+      "words": 178
+    },
+    {
+      "id": "cr7",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why output Markdown for AI, and how do you measure extraction quality?",
+      "answerHtml": "<div class=\"ans\">\n<p>Raw HTML is full of menus, scripts, cookie banners, and tags. That wastes tokens and confuses retrieval. Markdown keeps the <b>structure that carries meaning</b> (headings, lists, tables, links) and drops the rest, so chunks are cleaner and cheaper.</p>\n<ul><li><b>Extraction:</b> find the main content (readability-style algorithms), remove boilerplate, convert tables carefully (they break easily).</li><li><b>Quality metrics:</b> on a labelled sample, compare against a human &quot;gold&quot; text: text overlap, heading accuracy, share of boilerplate left, table correctness.</li><li><b>Regression tests:</b> keep a set of difficult pages as fixtures and run them whenever you change a rule.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 91
+    },
+    {
+      "id": "cr8",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why not re-crawl everything every day? How do you decide when to re-crawl?",
+      "answerHtml": "<div class=\"ans\">\n<p>Most pages do not change daily. Re-crawling all of them wastes money and can annoy site owners.</p>\n<ul><li><b>Cheap checks first:</b> conditional requests (<code>If-None-Match</code> with ETag, <code>If-Modified-Since</code>) return &quot;304 not modified&quot; with no body. Sitemap <code>lastmod</code> also helps.</li><li><b>Adaptive schedule:</b> pages that changed last time get checked sooner, pages that never change get checked rarely.</li><li><b>Value-based:</b> important pages (price pages, top products) get a shorter interval.</li><li><b>Change detection:</b> compare the content hash, and only send changed pages to re-embedding.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 75
+    },
+    {
+      "id": "sr-cr1",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Sitemaps and feeds vs link discovery vs the site's own API vs a headless browser. How do you pick the cheapest reliable way to get data?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Source</th><th>Good</th><th>Bad</th></tr>\n<tr><td><b>Sitemap / RSS / Atom</b></td><td>Complete list of URLs, <code>lastmod</code> shows what changed, polite and cheap</td><td>Often incomplete or stale; <code>lastmod</code> can be wrong</td></tr>\n<tr><td><b>Link discovery</b> (follow links)</td><td>Finds pages that no sitemap lists</td><td>Needs a frontier, deduplication, spider-trap protection</td></tr>\n<tr><td><b>Site's JSON API</b> (the XHR calls that the page itself makes, or a public API)</td><td>Clean structured data, fast, small</td><td>Can change without notice; may be against the terms; may need tokens</td></tr>\n<tr><td><b>Headless browser</b> (render JavaScript)</td><td>Works when nothing else does</td><td>10 to 50 times more CPU and memory, slower, easier to be detected, harder to scale</td></tr>\n</table></div>\n<ul><li><b>Cost ladder:</b> try in this order: structured data in the HTML (JSON-LD, microdata, Open Graph), a feed or sitemap, a plain HTTP fetch, an API call found in the network tab, and a browser last. This matches the &quot;ladder&quot; idea in your crawler.</li><li><b>Use sitemaps for discovery and change detection</b>, then fetch only the changed URLs. It saves most of the crawl budget.</li><li><b>Use conditional requests</b> (<code>If-None-Match</code> with ETag, <code>If-Modified-Since</code>): a <code>304</code> costs almost nothing.</li><li><b>Contract and risk:</b> a stable official API or a data feed agreed with the site owner is more reliable than scraping. For key sources, ask for a feed.</li><li><b>Monitor yield:</b> pages per hour, extraction success rate, and cost per useful record per source. Move a source to a higher (more expensive) step only when the numbers show it is needed.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 221
+    },
+    {
+      "id": "sr-cr2",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why are legal and ethical limits part of crawler design? Think about terms of service, personal data, copyright and AI use.",
+      "answerHtml": "<div class=\"ans\">\n<p>A crawler is a system that copies other people's data at scale. A senior engineer must show that the design reduces legal and reputation risk. (This is general information, not legal advice. Ask legal counsel for your case.)</p>\n<ul><li><b>robots.txt and terms of service:</b> robots.txt is a technical convention, not a law, but ignoring it is a clear sign of bad faith. Terms of service can limit automated access and reuse. Some sites offer a licence or a feed instead.</li><li><b>Polite behaviour:</b> a clear <code>User-Agent</code> with a contact URL, per-domain rate limits, backoff on <code>429</code> and <code>5xx</code>, and an easy way for a site owner to ask you to stop. This avoids blocks and conflicts.</li><li><b>Personal data (GDPR):</b> pages contain names, emails, profiles. Collecting and storing them needs a legal basis and a purpose. Design: <b>filter personal fields at extraction</b> if you do not need them, keep the source URL and date for deletion, and set a retention period.</li><li><b>Copyright and database rights (EU):</b> copying content for your own product, or for AI training or retrieval, is a legal question. The EU has text-and-data-mining rules with an opt-out that machine-readable signals can express. Keep <b>provenance</b> (source, time, licence if known) with every document, so you can remove a source quickly.</li><li><b>Access control:</b> do not bypass logins, paywalls or CAPTCHAs. Do not use someone's credentials. These steps can cross a legal line.</li><li><b>What is in the output:</b> in a RAG product, show <b>citations and links</b> to the source. It is more honest, and it sends traffic back to the site.</li><li><b>Operations:</b> a block list per domain, an audit log of what was crawled and when, and an owner who responds to complaints.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 274
+    },
+    {
+      "id": "sr-cr3",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why must a crawler be resumable and idempotent? How do you handle spider traps, poison pages and lost work?",
+      "answerHtml": "<div class=\"ans\">\n<p>At 10 million pages per day, <b>something fails every minute</b>: a worker is killed, a site hangs, a parser crashes on one strange page. The system must keep going without losing or repeating work.</p>\n<ul><li><b>Persistent frontier:</b> URLs and their state (<code>new, leased, done, failed</code>, next-attempt time, attempt count) live in a database or a durable queue, not in memory. After a restart it continues.</li><li><b>Leases:</b> a worker takes a URL with a <b>visibility timeout</b>. If it does not finish in time (crash), the URL becomes available again. That means <b>at-least-once</b>, so the processing must be idempotent: the page ID is a stable hash of the normalised URL, and results are written with an <b>upsert</b>.</li><li><b>Spider traps:</b> infinite calendars, session IDs in URLs, endless filters (<code>?page=1,2,3...</code>, <code>?sort=...&amp;color=...</code>). Defences: a maximum depth, a maximum number of URLs per host and per pattern, normalisation (remove tracking and session parameters, sort query parameters), and detection of repeated path patterns or near-duplicate content.</li><li><b>Poison pages:</b> a page that always crashes the parser or never finishes (huge file, endless redirect, decompression bomb). Limits: maximum size, maximum redirects, time limit per fetch and per parse. After N failures move it to a <b>dead list</b> with the error, and continue.</li><li><b>Backoff per domain:</b> a failing site gets slower retries (and a circuit breaker), so you do not hammer it and do not waste workers.</li><li><b>Fair scheduling:</b> one huge site must not use all workers. Use per-domain queues and a weighted scheduler.</li><li><b>Observability:</b> pages per second, success and error rate by domain and error type, queue age, and the number of leases that expired. An alert on a sudden drop of the success rate for a domain usually means a layout change or a block.</li><li><b>Reprocessing:</b> keep the raw response (compressed) for a time, so you can run a new parser version without crawling again.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 299
+    },
+    {
+      "id": "dd-cr1",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "What does a fetch really involve at the network and HTTP level, and how does a headless browser work? Which details break real crawlers?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>One fetch, step by step:</b></p>\n<ul><li><b>DNS:</b> resolve the host name (slow and a source of failures at scale: cache it, respect TTL, use a fast resolver). <b>TCP connect + TLS handshake:</b> several round-trips. So <b>reuse connections</b> (keep-alive, a pool per host) and prefer HTTP/2 (many requests on one connection). A new connection for each page is the classic reason for a slow crawler.</li><li><b>Request headers:</b> <code>User-Agent</code> (honest, with contact), <code>Accept-Encoding</code> (gzip, br), <code>Accept-Language</code>, and conditional headers <code>If-None-Match</code> and <code>If-Modified-Since</code> (a <code>304</code> saves bandwidth and parsing).</li><li><b>Redirects:</b> limit the count (for example 5), detect loops, and keep the final URL as the <b>canonical source</b> while remembering the chain. Watch for redirects to a login page (&quot;soft 404&quot;).</li><li><b>Response handling:</b> a size limit and a <b>decompressed size limit</b> (compression bombs), a timeout for connect, for the first byte, and for the full body, and stream to disk instead of loading huge files in memory.</li><li><b>Character encoding:</b> the order is HTTP header, byte order mark, <code>&lt;meta charset&gt;</code>, then detection. Wrong guesses give broken text, which breaks chunking and embeddings later.</li><li><b>Status handling:</b> <code>429</code> and <code>503</code> with <code>Retry-After</code> mean slow down. <code>404</code>/<code>410</code> mean gone (mark and stop). <code>403</code> may be a block, so do not retry in a tight loop.</li><li><b>robots.txt:</b> fetch per host, cache it (often for up to a day), follow the RFC 9309 rules: a missing file (<code>4xx</code>) means no restrictions, an unreachable server (<code>5xx</code>) means treat the site as disallowed for now.</li></ul>\n<p><b>Headless browser internals:</b></p>\n<ul><li>Tools like Playwright control Chromium over the <b>DevTools protocol</b>. A <b>browser</b> holds <b>contexts</b> (isolated profiles, cheap) and each context has <b>pages</b>. Reuse the browser, create a new context per job, and close it always, or memory leaks.</li><li><b>When is the page &quot;ready&quot;?</b> <code>load</code> does not mean the data has arrived. &quot;Network idle&quot; is fragile (analytics and long polling never idle). Better: wait for a <b>specific element or response</b> that shows the content.</li><li><b>Make it cheaper:</b> block images, fonts, media, and trackers with request interception; limit parallel pages by memory (a page can use 100 to 500 MB); restart the browser every N pages.</li><li><b>Better than rendering:</b> look in the network panel for the JSON call that fills the page, and call that endpoint directly (if allowed).</li></ul>\n<p><b>Debug tools:</b> keep raw responses and headers for failed pages, record the screenshot or HTML of failures, and log timing per phase (DNS, connect, TLS, first byte, download, parse).</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 391
+    },
+    {
+      "id": "dd-cr2",
+      "topic": "crawl",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Scrapy vs Playwright vs Crawlee vs a custom crawler vs a managed service: how do you choose a crawl stack?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Option</th><th>Good at</th><th>Weak at</th><th>Pick when</th></tr>\n<tr><td><b>Scrapy</b> (Python)</td><td>Fast, async HTTP crawling; middleware, pipelines, auto-throttle, mature</td><td>JavaScript pages need an add-on; scaling across machines needs extra parts</td><td>Mostly static HTML, many sites, a Python team</td></tr>\n<tr><td><b>Playwright / Puppeteer</b></td><td>Real browser, full JavaScript, interaction</td><td>Heavy and slow; you build queueing, retries and scheduling yourself</td><td>JavaScript-heavy sites; as the &quot;top step&quot; of a ladder</td></tr>\n<tr><td><b>Crawlee</b> (Node)</td><td>One framework for HTTP and browser crawling, request queue, retries, sessions</td><td>Younger ecosystem than Scrapy for large pipelines</td><td>A Node/TypeScript team, mix of static and dynamic pages</td></tr>\n<tr><td><b>Custom crawler</b></td><td>Exact fit: your frontier, your ladder, your tenants and config</td><td>You own all bugs and edge cases (politeness, traps, retries)</td><td>The crawler <b>is</b> the product's core, or you have unusual needs (multi-tenant rules, learned selectors)</td></tr>\n<tr><td><b>Managed service</b> (scraping APIs, proxies)</td><td>Blocks, proxies and rendering handled for you</td><td>Cost per page, vendor lock-in, data and compliance questions</td><td>Small volume, hard sites, a short deadline, or a pilot</td></tr>\n</table></div>\n<ul><li><b>Decision questions:</b> How many sites and pages? How often do they change? Static or JavaScript? Do you need per-tenant rules? What is the skill of the team? Who is on call? What is the cost per 1,000 pages for each option, including engineers' time?</li><li><b>Common architecture:</b> use a framework (Scrapy or Crawlee) for fetching, and your own layer for <b>scheduling, per-domain policy, deduplication, extraction ladder and storage</b>. Keep the fetcher replaceable behind an interface.</li><li><b>Prove it on 5 real sites</b> before you choose. Measure success rate, pages per hour per core, and cost per record.</li><li><b>Proxies and blocks:</b> most &quot;block&quot; problems are caused by behaviour (too fast, no cache headers, a bad user agent). Fix politeness first. Do not build an arms race by default, and keep within legal and ethical limits.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team starts with Playwright for all 200 sites because &quot;it always works&quot;. The cost is 12 servers and slow runs. A check shows that 170 sites return the data in plain HTML or in JSON-LD. They move those to plain HTTP fetching, keep Playwright for 30 sites, and the infrastructure falls to 3 servers.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team starts with Playwright for all 200 sites because &quot;it always works&quot;. The cost is 12 servers and slow runs. A check shows that 170 sites return the data in plain HTML or in JSON-LD. They move those to plain HTTP fetching, keep Playwright for 30 sites, and the infrastructure falls to 3 servers.</div>",
+      "words": 329
+    }
+  ],
+  "quiz": [
+    {
+      "id": "crawl-1",
+      "topic": "crawl",
+      "multi": false,
+      "question": "In a crawl ladder, which step should run first for most pages?",
+      "options": [
+        "A plain HTTP request",
+        "A headless browser with actions",
+        "A managed scraping API",
+        "A manual review"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The cheapest method that works comes first. The browser is about ten times more expensive and is used only when needed."
+    },
+    {
+      "id": "crawl-2",
+      "topic": "crawl",
+      "multi": true,
+      "question": "Which results should make the crawler climb to the next step?",
+      "options": [
+        "HTTP 403 or a challenge page",
+        "An almost empty body where text is expected",
+        "A redirect to a consent or login wall",
+        "A fast 200 response with the full article text"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "The last case is a success and should stop the ladder. Cache the working step per domain."
+    },
+    {
+      "id": "crawl-3",
+      "topic": "crawl",
+      "multi": false,
+      "question": "Roughly how many pages per second is 10 million pages per day?",
+      "options": [
+        "About 116",
+        "About 12",
+        "About 1,160",
+        "About 11,600"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "10,000,000 divided by 86,400 seconds is about 116 per second. Do this maths first, then size the fetch and browser pools."
+    },
+    {
+      "id": "crawl-4",
+      "topic": "crawl",
+      "multi": false,
+      "question": "What is the cheapest way to check whether a known page changed?",
+      "options": [
+        "A conditional request with ETag or If-Modified-Since",
+        "Download and compare every page every day",
+        "Always use a headless browser",
+        "Ignore changes"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A 304 Not Modified response has no body. Combine it with the sitemap lastmod value and an adaptive schedule."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Trust and law",
+      "def": "ignoring it can cause legal trouble and damages your reputation with clients",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stability",
+      "def": "your crawler can overload a small site. Respecting Crawl-delay and rate limits protects it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Practical",
+      "def": "sites that see a polite crawler with a clear User-Agent and contact are less likely to block it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quick test",
+      "def": "fetch with plain HTTP. If the main text is there, it is static. If you see an empty <div id=\"root\"> and little text, it needs rendering",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Failure signals",
+      "def": "HTTP 403 or 429, a challenge page, a redirect to a login or consent wall, very little text, or a text/HTML ratio under a threshold",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Content signals",
+      "def": "expected selector missing, or the page title says \"Just a moment\" or \"Access denied\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stop rule",
+      "def": "a maximum number of climbs and a total time budget, then return a clear failure reason",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Politeness",
+      "def": "for example 1 to 2 requests per second per domain unless the site allows more",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fairness",
+      "def": "one slow domain must not block fast ones, so workers take from many domains at once",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Priority",
+      "def": "new or important URLs first, old pages later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Implementation",
+      "def": "Redis sorted sets or per-domain queues with a \"next allowed time\", and RabbitMQ for work distribution",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rate",
+      "def": "10,000,000 / 86,400 s is about 116 pages per second ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Plain HTTP path",
+      "def": "if 90 percent of pages take 0.5 s, that is about 104 pages/s, so roughly 52 requests in flight. Easy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Browser path",
+      "def": "10 percent is about 12 pages/s at 4 s each, so about 48 browser pages open at once. If each needs several hundred MB, that is tens of GB of RAM and many worker nodes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Extraction",
+      "def": "find the main content (readability-style algorithms), remove boilerplate, convert tables carefully (they break easily)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quality metrics",
+      "def": "on a labelled sample, compare against a human \"gold\" text: text overlap, heading accuracy, share of boilerplate left, table correctness",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Regression tests",
+      "def": "keep a set of difficult pages as fixtures and run them whenever you change a rule",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cheap checks first",
+      "def": "conditional requests ( If-None-Match with ETag, If-Modified-Since ) return \"304 not modified\" with no body. Sitemap lastmod also helps",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Adaptive schedule",
+      "def": "pages that changed last time get checked sooner, pages that never change get checked rarely",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Value-based",
+      "def": "important pages (price pages, top products) get a shorter interval",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Change detection",
+      "def": "compare the content hash, and only send changed pages to re-embedding",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cost ladder",
+      "def": "try in this order: structured data in the HTML (JSON-LD, microdata, Open Graph), a feed or sitemap, a plain HTTP fetch, an API call found in the network tab, and a browser last. This matches the \"ladder\" idea in your crawler",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Contract and risk",
+      "def": "a stable official API or a data feed agreed with the site owner is more reliable than scraping. For key sources, ask for a feed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Monitor yield",
+      "def": "pages per hour, extraction success rate, and cost per useful record per source. Move a source to a higher (more expensive) step only when the numbers show it is needed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "robots.txt and terms of service",
+      "def": "robots.txt is a technical convention, not a law, but ignoring it is a clear sign of bad faith. Terms of service can limit automated access and reuse. Some sites offer a licence or a feed instead",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Polite behaviour",
+      "def": "a clear User-Agent with a contact URL, per-domain rate limits, backoff on 429 and 5xx , and an easy way for a site owner to ask you to stop. This avoids blocks and conflicts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Personal data (GDPR)",
+      "def": "pages contain names, emails, profiles. Collecting and storing them needs a legal basis and a purpose. Design: filter personal fields at extraction if you do not need them, keep the source URL and date for deletion, and set a retention period",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Copyright and database rights (EU)",
+      "def": "copying content for your own product, or for AI training or retrieval, is a legal question. The EU has text-and-data-mining rules with an opt-out that machine-readable signals can express. Keep provenance (source, time, licence if known) with every document…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Access control",
+      "def": "do not bypass logins, paywalls or CAPTCHAs. Do not use someone's credentials. These steps can cross a legal line",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What is in the output",
+      "def": "in a RAG product, show citations and links to the source. It is more honest, and it sends traffic back to the site",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Persistent frontier",
+      "def": "URLs and their state ( new, leased, done, failed , next-attempt time, attempt count) live in a database or a durable queue, not in memory. After a restart it continues",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Leases",
+      "def": "a worker takes a URL with a visibility timeout . If it does not finish in time (crash), the URL becomes available again. That means at-least-once , so the processing must be idempotent: the page ID is a stable hash of the normalised URL, and results are wri…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Spider traps",
+      "def": "infinite calendars, session IDs in URLs, endless filters ( ?page=1,2,3... , ?sort=...&color=... ). Defences: a maximum depth, a maximum number of URLs per host and per pattern, normalisation (remove tracking and session parameters, sort query parameters), a…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Poison pages",
+      "def": "a page that always crashes the parser or never finishes (huge file, endless redirect, decompression bomb). Limits: maximum size, maximum redirects, time limit per fetch and per parse. After N failures move it to a dead list with the error, and continue",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Backoff per domain",
+      "def": "a failing site gets slower retries (and a circuit breaker), so you do not hammer it and do not waste workers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fair scheduling",
+      "def": "one huge site must not use all workers. Use per-domain queues and a weighted scheduler",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Reprocessing",
+      "def": "keep the raw response (compressed) for a time, so you can run a new parser version without crawling again",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "DNS",
+      "def": "resolve the host name (slow and a source of failures at scale: cache it, respect TTL, use a fast resolver). TCP connect + TLS handshake: several round-trips. So reuse connections (keep-alive, a pool per host) and prefer HTTP/2 (many requests on one connecti…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Request headers",
+      "def": "User-Agent (honest, with contact), Accept-Encoding (gzip, br), Accept-Language , and conditional headers If-None-Match and If-Modified-Since (a 304 saves bandwidth and parsing)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Redirects",
+      "def": "limit the count (for example 5), detect loops, and keep the final URL as the canonical source while remembering the chain. Watch for redirects to a login page (\"soft 404\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Response handling",
+      "def": "a size limit and a decompressed size limit (compression bombs), a timeout for connect, for the first byte, and for the full body, and stream to disk instead of loading huge files in memory",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Character encoding",
+      "def": "the order is HTTP header, byte order mark, <meta charset> , then detection. Wrong guesses give broken text, which breaks chunking and embeddings later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Status handling",
+      "def": "429 and 503 with Retry-After mean slow down. 404 / 410 mean gone (mark and stop). 403 may be a block, so do not retry in a tight loop",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "robots.txt",
+      "def": "fetch per host, cache it (often for up to a day), follow the RFC 9309 rules: a missing file ( 4xx ) means no restrictions, an unreachable server ( 5xx ) means treat the site as disallowed for now",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Better than rendering",
+      "def": "look in the network panel for the JSON call that fills the page, and call that endpoint directly (if allowed)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decision questions",
+      "def": "How many sites and pages? How often do they change? Static or JavaScript? Do you need per-tenant rules? What is the skill of the team? Who is on call? What is the cost per 1,000 pages for each option, including engineers' time?",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Common architecture",
+      "def": "use a framework (Scrapy or Crawlee) for fetching, and your own layer for scheduling, per-domain policy, deduplication, extraction ladder and storage . Keep the fetcher replaceable behind an interface",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Proxies and blocks",
+      "def": "most \"block\" problems are caused by behaviour (too fast, no cache headers, a bad user agent). Fix politeness first. Do not build an arms race by default, and keep within legal and ethical limits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "The frontier is the queue of URLs still to crawl. A simple global queue would send 500 requests in a row to one small site. So the frontier groups URLs by domain and releases them at a polite speed.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Politeness: for example 1 to 2 requests per second per domain unless the site allows more.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Rate: 10,000,000 / 86,400 s is about 116 pages per second.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Plain HTTP path: if 90 percent of pages take 0.5 s, that is about 104 pages/s, so roughly 52 requests in flight. Easy.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Browser path: 10 percent is about 12 pages/s at 4 s each, so about 48 browser pages open at once. If each needs several hundred MB, that is tens of GB of RAM and many worker nodes.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "This is why the ladder matters: if 50 percent of pages used the browser, you would need five times that fleet.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Make it cheaper: block images, fonts, media, and trackers with request interception; limit parallel pages by memory (a page can use 100 to 500 MB); restart the browser every N pages.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    },
+    {
+      "claim": "Decision questions: How many sites and pages? How often do they change? Static or JavaScript? Do you need per-tenant rules? What is the skill of the team? Who is on call? What is the cost per 1,000 pages for each option, including engineers' time?",
+      "ref": null,
+      "kind": "extracted",
+      "source": "crawl"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use sitemaps for discovery and change detection, then fetch only the changed URLs. It saves most of the crawl budget.",
+      "source": "crawl"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use conditional requests (If-None-Match with ETag, If-Modified-Since): a 304 costs almost nothing.",
+      "source": "crawl"
+    }
+  ],
+  "pitfalls": [],
+  "counts": {
+    "questions": 13,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 48,
+    "numbers": 8,
+    "pitfalls": 0,
+    "drills": 2
+  },
+  "words": 2791
+}

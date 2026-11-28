@@ -1,0 +1,732 @@
+{
+  "id": "arch",
+  "quizTopic": "arch",
+  "name": "Patterns and clean architecture",
+  "title": "Design patterns and clean architecture",
+  "stage": "shape",
+  "role": "Keeps the code inside each service easy to change.",
+  "cv": "In Spring, JPA and microservices. Patterns are a shared vocabulary, and architecture is about the direction of dependencies.",
+  "introHtml": "<p>Two common interview traps: <b>naming a pattern and stopping</b>, and <b>using a pattern everywhere</b>. A good answer says which problem the pattern solves, where you already see it in Spring, and when it is too much. The picture below is the base for the architecture questions: the <b>dependency rule</b> says that source code dependencies point <b>inwards</b>, to the business rules.</p>",
+  "figures": [
+    {
+      "caption": "Hexagonal = Ports and Adapters. Clean and Onion architecture follow the same dependency rule with different names.",
+      "label": "Hexagonal architecture: inbound adapters call input ports, the application core holds use cases and domain, and output ports are implemented by outbound adapters such as JPA, REST clients and message brokers",
+      "svg": "<svg viewBox=\"0 0 760 300\" role=\"img\" aria-label=\"Hexagonal architecture: inbound adapters call input ports, the application core holds use cases and domain, and output ports are implemented by outbound adapters such as JPA, REST clients and message brokers\">\n<rect x=\"11\" y=\"40\" width=\"170\" height=\"180\" rx=\"6\" class=\"bx\"></rect><text x=\"96\" y=\"62\" class=\"tx\" text-anchor=\"middle\">Inbound adapters</text>\n<text x=\"96\" y=\"92\" class=\"tm\" text-anchor=\"middle\">REST controller</text><text x=\"96\" y=\"114\" class=\"tm\" text-anchor=\"middle\">Kafka listener</text><text x=\"96\" y=\"136\" class=\"tm\" text-anchor=\"middle\">scheduled job</text><text x=\"96\" y=\"158\" class=\"tm\" text-anchor=\"middle\">CLI / tests</text>\n<rect x=\"215\" y=\"20\" width=\"330\" height=\"220\" rx=\"10\" class=\"bx ac\"></rect><text x=\"380\" y=\"44\" class=\"tx\" text-anchor=\"middle\">Application core</text>\n<rect x=\"235\" y=\"60\" width=\"130\" height=\"50\" rx=\"6\" class=\"bx\"></rect><text x=\"300\" y=\"90\" class=\"tm\" text-anchor=\"middle\">input port (use case)</text>\n<rect x=\"395\" y=\"60\" width=\"130\" height=\"50\" rx=\"6\" class=\"bx\"></rect><text x=\"460\" y=\"90\" class=\"tm\" text-anchor=\"middle\">output port</text>\n<rect x=\"235\" y=\"140\" width=\"290\" height=\"80\" rx=\"6\" class=\"bx\"></rect><text x=\"380\" y=\"166\" class=\"tx\" text-anchor=\"middle\">Domain model</text><text x=\"380\" y=\"186\" class=\"tm\" text-anchor=\"middle\">entities, value objects, rules</text><text x=\"380\" y=\"204\" class=\"tm\" text-anchor=\"middle\">no Spring, no JPA, no HTTP</text>\n<rect x=\"579\" y=\"40\" width=\"170\" height=\"180\" rx=\"6\" class=\"bx\"></rect><text x=\"664\" y=\"62\" class=\"tx\" text-anchor=\"middle\">Outbound adapters</text>\n<text x=\"664\" y=\"92\" class=\"tm\" text-anchor=\"middle\">JPA / SQL repository</text><text x=\"664\" y=\"114\" class=\"tm\" text-anchor=\"middle\">REST client (Feign)</text><text x=\"664\" y=\"136\" class=\"tm\" text-anchor=\"middle\">Kafka producer, outbox</text><text x=\"664\" y=\"158\" class=\"tm\" text-anchor=\"middle\">email, payment SDK</text>\n<path d=\"M181 85H233\" class=\"ar\"></path><path d=\"M577 85H527\" class=\"ar\"></path>\n<text x=\"11\" y=\"262\" class=\"tm\">The core defines the ports (interfaces). Adapters live outside and depend on the core, never the other way.</text>\n<text x=\"11\" y=\"280\" class=\"tm\">Replace the database, the broker or the web layer without touching the rules. Test the core with plain unit tests.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "patterns you already use in Spring",
+      "caption": "PatternWhere in Spring / JPAProblem it solves",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Pattern</th><th>Where in Spring / JPA</th><th>Problem it solves</th></tr>\n<tr><td>Singleton (scope)</td><td>Default bean scope</td><td>One shared instance per container (not the classic static singleton)</td></tr>\n<tr><td>Factory / Factory method</td><td><code>BeanFactory</code>, <code>@Bean</code> methods, <code>EntityManagerFactory</code></td><td>Hide how objects are created</td></tr>\n<tr><td>Proxy</td><td><code>@Transactional</code>, <code>@Cacheable</code>, lazy entities</td><td>Add behaviour around a call without changing the class</td></tr>\n<tr><td>Template method</td><td><code>JdbcTemplate</code>, <code>RestTemplate</code>, <code>TransactionTemplate</code></td><td>Fixed skeleton (open, execute, close), you supply the variable part</td></tr>\n<tr><td>Strategy</td><td><code>PasswordEncoder</code>, <code>HttpMessageConverter</code>, <code>AuthenticationProvider</code></td><td>Swap an algorithm</td></tr>\n<tr><td>Observer</td><td><code>ApplicationEvent</code>, <code>@EventListener</code></td><td>Tell others without knowing them</td></tr>\n<tr><td>Front controller</td><td><code>DispatcherServlet</code></td><td>One entry for all web requests</td></tr>\n<tr><td>Chain of responsibility</td><td>Servlet filters, Spring Security filter chain</td><td>Pass a request through steps, each can stop it</td></tr>\n<tr><td>Adapter</td><td><code>HandlerAdapter</code>, JPA vendor adapter</td><td>Make an incompatible interface fit</td></tr>\n<tr><td>Identity map, Unit of Work, Data Mapper</td><td>Hibernate persistence context</td><td>One object per row, batch the changes, map objects to tables</td></tr>\n<tr><td>Builder</td><td><code>UriComponentsBuilder</code>, <code>ProblemDetail</code>, <code>WebClient.builder()</code></td><td>Create complex objects step by step</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "pa1",
+      "topic": "arch",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are design patterns, and why can they be bad? What are the three families?",
+      "answerHtml": "<div class=\"ans\">\n<p>A pattern is a <b>named, proven solution to a problem that comes back</b> in a given context. The value is the <b>shared vocabulary</b> (&quot;use a strategy here&quot;) and the known trade-offs. A pattern is not a piece of code to copy.</p>\n<ul><li><b>Creational</b> (how objects are made): Factory method, Abstract factory, Builder, Singleton, Prototype.</li><li><b>Structural</b> (how objects are combined): Adapter, Decorator, Proxy, Facade, Composite.</li><li><b>Behavioural</b> (how objects talk): Strategy, Observer, Template method, Command, Chain of responsibility, State.</li></ul>\n<p><b>Why they can be bad:</b></p>\n<ul><li><b>Over-engineering <c>[gold-plating]</c>:</b> a factory for one class, an interface with one implementation &quot;for the future&quot;, five layers for a simple CRUD. The cost is more code to read and to change.</li><li><b>Wrong pattern:</b> forcing a pattern on a problem it does not fit.</li><li><b>Pattern as a goal:</b> &quot;we must use CQRS&quot;. Start from the problem. The rule of three and YAGNI (&quot;you aren't going to need it&quot;) help: wait until the variation is real.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I use a pattern when I can name the pain it removes. If I cannot name the pain, I do not add the pattern.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I use a pattern when I can name the pain it removes. If I cannot name the pain, I do not add the pattern.</div>",
+      "example": "",
+      "words": 178
+    },
+    {
+      "id": "pa2",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Strategy vs Template Method vs State. They look similar. How do you tell them apart?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Strategy</th><th>Template method</th><th>State</th></tr>\n<tr><td>Technique</td><td><b>Composition</b>: inject an algorithm object</td><td><b>Inheritance</b>: the base class fixes the steps, the subclass fills hooks</td><td>Composition: the object holds a current state object</td></tr>\n<tr><td>Who chooses?</td><td>The caller or the configuration</td><td>The subclass is chosen at creation</td><td>The object <b>changes itself</b> when events happen</td></tr>\n<tr><td>Change at runtime</td><td>Yes</td><td>No</td><td>Yes, by transitions</td></tr>\n<tr><td>Spring example</td><td><code>PasswordEncoder</code></td><td><code>JdbcTemplate</code> + callbacks, <code>AbstractRoutingDataSource</code></td><td>Order status machine, Spring State Machine</td></tr>\n</table></div>\n<ul><li><b>Prefer strategy</b> over template method in most cases: it is easier to test and has no inheritance coupling. Even <code>JdbcTemplate</code> uses callbacks (a strategy-like lambda) rather than subclassing.</li><li><b>State for workflows:</b> instead of <code>if (status == X)</code> in ten methods, each state class says which actions are allowed and which state comes next. For an order this can also be a simple enum with a table of allowed transitions, which is often enough.</li><li><b>Always test the transitions</b> that must be forbidden (a shipped order cannot be cancelled).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 141
+    },
+    {
+      "id": "pa3",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Proxy vs Decorator vs Adapter vs Facade. What is the intent of each?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Pattern</th><th>Interface</th><th>Intent</th><th>Example</th></tr>\n<tr><td><b>Proxy</b></td><td>Same as the target</td><td><b>Control access</b> or add technical behaviour (lazy load, security, transaction)</td><td><code>@Transactional</code> proxy, Hibernate lazy proxy</td></tr>\n<tr><td><b>Decorator</b></td><td>Same as the target</td><td><b>Add business behaviour</b>, can be stacked</td><td><code>CachingPriceService</code> wraps <code>PriceService</code>; retry or metrics wrapper</td></tr>\n<tr><td><b>Adapter</b></td><td><b>Different</b>: converts one interface to another</td><td>Make code fit what the client expects</td><td>A class that turns a vendor SDK into your <code>PaymentGateway</code> port</td></tr>\n<tr><td><b>Facade</b></td><td>New, simpler</td><td>Hide a complex subsystem behind one easy entry</td><td>An application service that calls five internal parts</td></tr>\n</table></div>\n<ul><li>Proxy and decorator have the same shape. The difference is the <b>intent</b>: technical control vs added feature.</li><li><b>Resilience as decorators:</b> the circuit breaker, retry and rate limiter of Resilience4j are decorators around the call. Order matters: for example <code>Retry( CircuitBreaker( RateLimiter( call )))</code> gives different behaviour than the reverse.</li><li><b>Anti-corruption layer (ACL)</b> is an adapter (plus translation) at the border of a bounded context, so a foreign model does not leak into yours.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 142
+    },
+    {
+      "id": "pa4",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Builder, static factory, constructor: how do you create objects safely? What goes wrong with Lombok @Builder and @Data on entities?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Static factory</b> (<code>Money.of(10, EUR)</code>, <code>Order.create(customer, lines)</code>): has a name, can return a cached or a subtype instance, and can <b>validate</b> and enforce invariants. Good for domain objects.</li><li><b>Builder:</b> for objects with many optional fields (a request, a config, a test fixture). It makes the call readable and avoids parameter lists with <code>null, null, true</code>. Call <code>build()</code> only after validation.</li><li><b>Constructor / record:</b> simple objects with few required fields.</li><li><b>Test data builders</b> (<code>anOrder().withLine(...).paid().build()</code>) make tests short and readable.</li></ul>\n<p><b>Lombok traps with JPA:</b></p>\n<ul><li><code>@Data</code> or <code>@EqualsAndHashCode</code> on an entity: uses all fields, so it can trigger lazy loading, loop in bidirectional links (<code>StackOverflowError</code>), and change the hash code after persist.</li><li><code>@ToString</code> on an entity with lazy collections fires queries or throws <code>LazyInitializationException</code> in logs. Exclude relations.</li><li><code>@Builder</code> on an entity bypasses your invariants (anyone can build an invalid state), and needs <code>@NoArgsConstructor(access = PROTECTED)</code> for Hibernate. It also resets default field values unless you use <code>@Builder.Default</code>.</li><li><code>@Setter</code> on everything opens all state to change.</li></ul>\n<p>A sensible rule: Lombok for DTO-like classes and logging (<code>@Slf4j</code>), and explicit code for entities.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 171
+    },
+    {
+      "id": "pa5",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Observer in Spring: ApplicationEvent vs @TransactionalEventListener vs a message broker. Which one for which job?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Plain <code>@EventListener</code></th><th><code>@TransactionalEventListener</code></th><th>Broker (Kafka, RabbitMQ)</th></tr>\n<tr><td>Where</td><td>Same JVM</td><td>Same JVM</td><td>Across services and pods</td></tr>\n<tr><td>Thread</td><td><b>Same thread</b>, synchronous by default</td><td>Same thread, after a transaction phase</td><td>Other process</td></tr>\n<tr><td>Failure in listener</td><td>Breaks the publisher and its transaction</td><td>Phase <code>AFTER_COMMIT</code>: the data is already saved, an error is only logged</td><td>Retried, dead-lettered</td></tr>\n<tr><td>Survives a crash?</td><td>No</td><td>No</td><td>Yes (durable)</td></tr>\n<tr><td>Use for</td><td>Decoupling inside one module</td><td>Side effects that must happen only if the commit worked (cache evict, search index update in the same app)</td><td>Integration between services, important side effects</td></tr>\n</table></div>\n<ul><li><b>Trap:</b> a plain listener that sends an email runs <b>before the commit</b>. If the commit fails, the email is already gone. Use <code>AFTER_COMMIT</code>.</li><li><b>Trap:</b> with <code>AFTER_COMMIT</code> a database write in the listener needs <code>REQUIRES_NEW</code> because the original transaction is finished.</li><li><b>Trap:</b> <code>@Async</code> on listeners moves work to another thread, and the event can be lost on a crash and loses the security and trace context.</li><li><b>Important events</b> (an order was placed) go through the <b>outbox</b> to a broker, so they are not lost. In-process events are for &quot;nice&quot; reactions.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 159
+    },
+    {
+      "id": "pa6",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Repository vs DAO vs Active Record vs Spring Data. Should you hide Spring Data behind your own interface?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>DAO</th><th>Repository (DDD)</th><th>Active Record</th></tr>\n<tr><td>Thinks in</td><td>Tables and rows (technical)</td><td>A <b>collection of aggregates</b> (domain words)</td><td>The object saves itself (<code>user.save()</code>)</td></tr>\n<tr><td>Method style</td><td><code>insert</code>, <code>updateRow</code></td><td><code>add</code>, <code>findById</code>, <code>findOverdueInvoices</code></td><td><code>save</code>, <code>find</code> on the model</td></tr>\n<tr><td>Typical in</td><td>JDBC code</td><td>Domain-driven design</td><td>Rails, Django. Not JPA.</td></tr>\n</table></div>\n<p><b>JPA uses Data Mapper:</b> entities do not save themselves. <code>EntityManager</code> does it with a Unit of Work. A Spring Data interface is already a repository.</p>\n<p><b>Should you wrap it in your own interface?</b> It depends:</p>\n<ul><li><b>Simple CRUD service:</b> use Spring Data directly. A wrapper adds only boilerplate.</li><li><b>Hexagonal / complex domain:</b> the domain defines an <b>output port</b> in domain words (<code>OrderRepository</code> with <code>save(Order)</code> and <code>findOverdue()</code>). An adapter implements it by using a Spring Data interface inside. The domain has no import of Spring or JPA, and the port can be faked in memory for fast tests.</li><li><b>Middle way:</b> let the domain interface <b>be</b> the Spring Data interface, if the entity is also your domain object. Accept the coupling consciously.</li></ul>\n<p>The deciding question: <i>&quot;Will we ever need to test or change this without the database?&quot;</i> If yes, a port pays for itself.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 172
+    },
+    {
+      "id": "pa7",
+      "topic": "arch",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Layered vs Hexagonal vs Clean vs Onion architecture. What is the same, and what is different?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Classic layered</th><th>Hexagonal (Ports and Adapters)</th><th>Clean / Onion</th></tr>\n<tr><td>Dependency direction</td><td>Top to bottom: controller → service → repository → DB</td><td>Always <b>towards the core</b></td><td>Always <b>towards the core</b> (rings)</td></tr>\n<tr><td>Business code depends on the database?</td><td>Yes, through the data layer</td><td>No, only on a port interface</td><td>No</td></tr>\n<tr><td>Main idea</td><td>Separate responsibilities</td><td>The core talks to the outside only through ports</td><td>Rings: entities → use cases → adapters → frameworks</td></tr>\n<tr><td>Cost</td><td>Low</td><td>Medium: ports, adapters, mapping</td><td>Medium to high</td></tr>\n<tr><td>Fits</td><td>CRUD, small systems</td><td>Rich domain, many integrations</td><td>Same as hexagonal; more vocabulary</td></tr>\n</table></div>\n<ul><li><b>Same core idea:</b> the <b>dependency rule</b>. Business rules know nothing about the web, the database, the broker or the framework. These are details at the edge.</li><li><b>Layered weakness:</b> the service layer depends on the persistence layer, so everything depends on the database model. Layers also tend to become &quot;pass-through&quot; code that adds nothing.</li><li><b>Benefit you can show:</b> tests of the core are fast plain Java; replacing Kafka with RabbitMQ or a REST call changes only one adapter; framework upgrades are less scary.</li><li><b>Honest cost:</b> more classes and <b>mapping</b> between web DTO ↔ domain ↔ JPA entity. For a thin CRUD service this is waste.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I draw the dependency arrows. If they all point to the domain, I call it clean. The names of the layers matter less.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I draw the dependency arrows. If they all point to the domain, I call it clean. The names of the layers matter less.</div>",
+      "example": "",
+      "words": 202
+    },
+    {
+      "id": "pa8",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Show a package structure for hexagonal architecture in a Spring Boot service, and how you enforce it with ArchUnit.",
+      "answerHtml": "<div class=\"ans\">\n<pre><code>com.acme.orders\n ├─ domain            // pure Java: Order, OrderLine, Money, domain events, domain exceptions\n ├─ application       // use cases + ports\n │   ├─ port.in       //   PlaceOrderUseCase (interface)\n │   ├─ port.out      //   OrderRepository, PaymentGateway, EventPublisher (interfaces)\n │   └─ service       //   PlaceOrderService implements PlaceOrderUseCase   (@Transactional)\n └─ adapter\n     ├─ in.web        //   OrderController, request/response DTOs, mappers\n     ├─ in.messaging  //   Kafka listener\n     ├─ out.persistence // JPA entities, Spring Data interfaces, OrderRepositoryAdapter\n     └─ out.payment   //   REST client adapter for the payment provider</code></pre>\n<ul><li><b>domain</b> imports nothing from Spring, JPA, Jackson. <b>application</b> imports only domain. <b>adapter</b> may import both.</li><li><b>Where does <code>@Transactional</code> go?</b> On the application service (the use case), because a use case is the unit of a business transaction. Not on the controller, not on the domain.</li><li><b>Mapping:</b> the web adapter maps request DTO → command object. The persistence adapter maps entity ↔ domain object (MapStruct helps). If domain and entity are the same class, accept it for simple cases.</li></ul>\n<p><b>Enforce with a test</b> so the rule does not rot:</p>\n<pre><code>@AnalyzeClasses(packages = &quot;com.acme.orders&quot;)\nclass ArchitectureTest {\n    @ArchTest static final ArchRule domain_is_pure =\n        noClasses().that().resideInAPackage(&quot;..domain..&quot;)\n            .should().dependOnClassesThat().resideInAnyPackage(\n                &quot;org.springframework..&quot;, &quot;jakarta.persistence..&quot;, &quot;..adapter..&quot;);\n\n    @ArchTest static final ArchRule layers = layeredArchitecture().consideringOnlyDependenciesInLayers()\n        .layer(&quot;Domain&quot;).definedBy(&quot;..domain..&quot;)\n        .layer(&quot;Application&quot;).definedBy(&quot;..application..&quot;)\n        .layer(&quot;Adapter&quot;).definedBy(&quot;..adapter..&quot;)\n        .whereLayer(&quot;Adapter&quot;).mayNotBeAccessedByAnyLayer()\n        .whereLayer(&quot;Application&quot;).mayOnlyBeAccessedByLayers(&quot;Adapter&quot;);\n}</code></pre>\n<p>This kind of test is an <b>architecture fitness function</b>: an automatic check that a design goal is still true on every build.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 213
+    },
+    {
+      "id": "pa9",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Use case, application service, domain service, controller: what belongs where? Where do validation and mapping go?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Controller (inbound adapter):</b> HTTP only. Parse the request, <b>validate the shape</b> (<code>@Valid</code>: required, size, format), map to a command, call the use case, map the result to a response. No business rules, no transaction, no repository calls.</li><li><b>Application service (use case):</b> one business operation from start to finish. It loads aggregates through ports, calls domain methods, saves, publishes events. It is <b>thin</b>: it coordinates, it does not hold the rules. It owns the <b>transaction</b>, and the permission check (&quot;may this user do this?&quot;).</li><li><b>Domain model (entities, value objects):</b> the rules about one aggregate (<code>order.pay()</code>, an invariant on the total).</li><li><b>Domain service:</b> a rule that does not fit in one entity, for example transfer money between two accounts, or price calculation using several aggregates. It has no infrastructure and no state.</li></ul>\n<p><b>Two kinds of validation:</b> <b>input validation</b> (is the JSON well-formed, is the email format valid?) at the edge, and <b>business validation</b> (is there enough stock, is the user over the credit limit?) in the domain or the use case. Do not mix them: an <code>@NotNull</code> on an entity does not replace a business rule.</p>\n<p><b>Smell:</b> a &quot;service&quot; with only <code>repository.save(mapper.toEntity(dto))</code>. In that case the layer adds nothing, and it is fine to keep it simple. Also: a use case that grows to 300 lines usually hides domain rules that should move into the model.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 221
+    },
+    {
+      "id": "pa10",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "DDD tactical design with JPA: entity, value object, aggregate, aggregate root. Why \"one transaction, one aggregate\", and how do aggregates refer to each other?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Entity:</b> has an identity that stays the same over time (<code>Order #123</code>). <b>Value object:</b> no identity, immutable, compared by value (<code>Money</code>, <code>Address</code>). Map it with <code>@Embeddable</code>.</li><li><b>Aggregate:</b> a group of objects that must be <b>consistent together</b>, treated as one unit. <b>Aggregate root:</b> the only entry point. Outside code holds a reference only to the root, and changes children through the root (<code>order.addLine()</code>), so the root can protect the invariants (for example &quot;total equals the sum of lines&quot;).</li><li><b>Repository per aggregate root</b>, not per table. There is no <code>OrderLineRepository</code>.</li></ul>\n<p><b>Why one transaction changes one aggregate:</b></p>\n<ul><li>The aggregate is the <b>consistency boundary</b>: inside it, rules are always true after commit. A transaction that locks and changes many aggregates holds locks longer, collides with other users, and does not scale. It also does not work when the aggregates are later split into different services.</li><li>Changes across aggregates are <b>eventually consistent</b>, through domain events (<code>OrderPlaced</code> → reserve stock in another transaction).</li></ul>\n<p><b>References between aggregates:</b> by <b>ID</b>, not by object. <code>Order</code> holds <code>CustomerId customerId</code>, not <code>@ManyToOne Customer</code>. This avoids loading a huge graph, avoids accidental lazy loading, and makes it natural to move an aggregate to another service. If you need customer data for a screen, use a read model or a query.</p>\n<p><b>Keep aggregates small.</b> An order with 5000 lines loaded on each change is slow. Decide what really needs to be consistent in one moment (the invariants), and let the rest be separate aggregates.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 238
+    },
+    {
+      "id": "pa11",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you protect your domain from an external API or a legacy model in a microservice? Explain the Anti-Corruption Layer and a \"gateway\" adapter.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Problem:</b> another team's model (or a vendor API, or a legacy system) uses different words and shapes: <code>cust_nr</code>, status codes <code>&quot;07&quot;</code>, a field that means two things. If you use their classes inside your core, their changes and their naming spread into your code.</p>\n<p><b>ACL (Anti-Corruption Layer):</b> a layer at the border that <b>translates</b> between their model and yours, in both directions.</p>\n<ul><li><b>Output port</b> in domain words: <code>interface ShippingQuotes { Quote quoteFor(Parcel p); }</code>.</li><li><b>Adapter:</b> calls the foreign API with its DTOs, maps the result to your <code>Quote</code>, and <b>hides</b> their codes, formats, and errors. All foreign DTOs live in the adapter package and never leave it.</li><li><b>Failure handling lives here too:</b> timeouts, retry, circuit breaker, a fallback, and a translation of vendor errors into your domain exceptions.</li><li><b>Caching and rate limits</b> of the vendor are an adapter concern.</li></ul>\n<p><b>Benefits:</b> you can switch vendor by writing a new adapter; tests use a fake of the port; a vendor change affects one package. <b>Cost:</b> mapping code that must be kept up to date, plus contract tests (or recorded responses) to detect changes of the foreign API.</p>\n<p><b>In event-driven systems</b> the same idea applies to incoming events: a consumer maps the external event into an internal command at the border and does not let the foreign schema into the core.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 215
+    },
+    {
+      "id": "pa12",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Modular monolith vs microservices. How do package-by-feature and Spring Modulith fit? When do you split?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Modular monolith</th><th>Microservices</th></tr>\n<tr><td>Deployment</td><td>One unit</td><td>Many independent units</td></tr>\n<tr><td>Module call</td><td>In-process method call (fast, same transaction possible)</td><td>Network call (slow, can fail)</td></tr>\n<tr><td>Data</td><td>One database, separate schemas or tables per module</td><td>Database per service</td></tr>\n<tr><td>Team independence</td><td>Medium (shared release)</td><td>High (if boundaries are right)</td></tr>\n<tr><td>Operations cost</td><td>Low</td><td>High: observability, networking, deploy pipeline each</td></tr>\n</table></div>\n<ul><li><b>Package by layer</b> (<code>controller/</code>, <code>service/</code>, <code>repository/</code>) spreads one feature across many folders and makes everything public. <b>Package by feature</b> (<code>orders/</code>, <code>billing/</code>, <code>catalog/</code>) keeps a feature together, and allows package-private classes that hide internals.</li><li><b>Spring Modulith:</b> treats each top-level package as a module, <b>verifies</b> that modules only use each other's public API (a test fails on a forbidden dependency or a cycle), supports <b>application events</b> between modules (with an event publication log that survives a crash), and can generate module documentation. It gives monolith discipline without network cost.</li><li><b>Rules for a good module border:</b> no shared tables between modules, communication by API or events, and no JPA relations across modules (use IDs). If you follow these, a module can later become a service with small effort.</li><li><b>When to split</b> into a service: a different <b>scaling</b> need (CPU heavy, bursty), a different <b>release rhythm</b> or team, a different <b>technology</b> or security zone, or fault isolation for a risky part. Not because &quot;microservices are modern&quot;.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Start with a modular monolith with clear borders. Split a module out when a real reason appears, and the borders are already there.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Start with a modular monolith with clear borders. Split a module out when a real reason appears, and the borders are already there.</div>",
+      "example": "",
+      "words": 228
+    },
+    {
+      "id": "pa13",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Microservice patterns as design patterns: map Strangler Fig, Sidecar, BFF, API Gateway, Saga, Outbox, CQRS and Bulkhead to the problem each one solves.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Pattern</th><th>Problem</th><th>Idea in one line</th><th>OO cousin</th></tr>\n<tr><td>Strangler Fig</td><td>Replace a legacy system without a big bang</td><td>A router sends one feature at a time to the new code, until the old one is empty</td><td>Facade / Proxy</td></tr>\n<tr><td>API Gateway</td><td>Many clients, many services</td><td>One entry: routing, auth, rate limit</td><td>Facade, Front controller</td></tr>\n<tr><td>BFF (backend for frontend)</td><td>Web and mobile need different data shapes</td><td>One backend per client type</td><td>Adapter</td></tr>\n<tr><td>Sidecar</td><td>Same technical needs in every service (TLS, logs, proxy)</td><td>A helper process next to each service</td><td>Decorator, Proxy</td></tr>\n<tr><td>Saga</td><td>Business transaction over many services</td><td>Local transactions + compensations</td><td>Command, State</td></tr>\n<tr><td>Outbox</td><td>Save and publish, without losing either</td><td>Event in the same DB transaction, relay later</td><td>Unit of Work</td></tr>\n<tr><td>CQRS</td><td>Reads and writes need different models</td><td>Separate write model and read models</td><td>Interface segregation</td></tr>\n<tr><td>Circuit breaker, Bulkhead, Retry</td><td>A failing dependency drags everything down</td><td>Stop calls, isolate resources, retry with care</td><td>Decorator, State</td></tr>\n<tr><td>Anti-corruption layer</td><td>A foreign model leaks into yours</td><td>Translate at the border</td><td>Adapter</td></tr>\n</table></div>\n<p>Notice that many &quot;new&quot; distributed patterns are old object patterns at a larger scale. In an interview this connection shows depth: &quot;A circuit breaker is a state machine wrapped around a call, a decorator.&quot;</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 171
+    },
+    {
+      "id": "pa14",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "When is clean architecture over-engineering? How do you judge the cost of mapping layers, and what do you do for a simple CRUD service?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>The honest cost</b> of ports and adapters:</p>\n<ul><li>Three models for one concept (request DTO, domain object, JPA entity) and two mappers. Every new field touches 4 or 5 files.</li><li>Interfaces with a single implementation, and indirection that makes &quot;go to definition&quot; lead to an interface.</li><li>Onboarding time: new people must learn the structure.</li></ul>\n<p><b>The benefit appears when:</b> the domain rules are <b>complex and valuable</b>, the system lives for years, there are many integrations that change, or the team is large and needs strict borders. Then the core stays clean and tests are fast.</p>\n<p><b>Over-engineering signs:</b> a use case class that only calls <code>repository.findById()</code>; &quot;domain&quot; classes that are just copies of the entity; ten packages for a service with four endpoints; a mapper for each field.</p>\n<p><b>For a simple CRUD or data service:</b></p>\n<ul><li>A thin layered design: controller → service → Spring Data. Entities can be returned as DTO records through a <b>projection</b>, no extra domain model.</li><li>Keep a few cheap rules: DTOs at the API border (do not expose entities), <code>open-in-view=false</code>, constructor injection, business rules in one place, and an ArchUnit rule against controllers using repositories if you want one.</li><li><b>Grow later:</b> when a rule becomes complex, extract a domain class for that part only. Architecture can be <b>per feature</b>: a rich core for billing, plain CRUD for the admin settings.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Architecture is a cost. I pay it where the business rules are valuable, and I keep it cheap where they are not.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Architecture is a cost. I pay it where the business rules are valuable, and I keep it cheap where they are not.</div>",
+      "example": "",
+      "words": 242
+    },
+    {
+      "id": "pa15",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Walk through \"place an order\" end to end in a clean design with Spring, JPA, outbox and events. Show where each pattern and principle appears.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>1. Inbound adapter:</b> <code>POST /orders</code> with an <code>Idempotency-Key</code>. The controller validates the shape (<code>@Valid</code>), maps the request to a <code>PlaceOrderCommand</code>. Thin. <i>(SRP, adapter)</i></li><li><b>2. Use case:</b> <code>PlaceOrderService</code> (input port implementation), <code>@Transactional</code>. It checks the idempotency key, loads the <code>Customer</code> reference by ID through <code>CustomerDirectory</code> (an output port). <i>(DIP, ISP, one transaction)</i></li><li><b>3. Domain:</b> <code>Order.create(customerId, lines, pricingPolicy)</code> is a static factory. It checks invariants and calculates the total using a <code>PricingPolicy</code> strategy chosen by customer type. It records an <code>OrderPlaced</code> domain event. <i>(Rich model, factory, strategy, value objects like <code>Money</code>)</i></li><li><b>4. Output port to persistence:</b> <code>OrderRepository.save(order)</code>; the JPA adapter maps to an entity, with <code>@Version</code> for optimistic locking. Hibernate's persistence context acts as the Unit of Work. <i>(Repository, Data Mapper)</i></li><li><b>5. Outbox:</b> in the <b>same transaction</b>, a row <code>(eventId, type, payload, key)</code> is written to the outbox table. <i>(Outbox)</i></li><li><b>6. Relay or CDC</b> publishes to Kafka with the order ID as key (ordering). <i>(Observer across services)</i></li><li><b>7. Other services</b> consume the event with an inbox table (idempotent), reserve stock, and publish their result; a saga or choreography goes on. A decorator-based circuit breaker protects calls to the payment provider through an ACL adapter. <i>(Saga, ACL, decorator)</i></li><li><b>8. Failure paths:</b> a duplicate request returns the stored response; a lost event is impossible because of the outbox; a poison message goes to a dead-letter topic; a failing step runs a compensation.</li><li><b>9. Guard rails:</b> ArchUnit tests for the dependency rule, contract tests for the event schema, Testcontainers for the persistence adapter, a plain unit test for <code>Order</code>.</li></ul>\n<p>The same story can be told in 2 minutes in an interview: <i>boundary → use case → domain → persistence → event → failure → tests.</i></p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 272
+    },
+    {
+      "id": "sr-ar1",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Layered vs hexagonal vs vertical slice architecture. When does organising code by feature (slices) beat organising by layer?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Layered (by technical layer)</th><th>Hexagonal / clean</th><th>Vertical slice (by use case)</th></tr>\n<tr><td>Unit of organisation</td><td>Controller, service, repository packages</td><td>Domain, application, adapters</td><td>One folder per <b>feature</b> (for example &quot;place order&quot;) with everything it needs</td></tr>\n<tr><td>A change touches</td><td>Many packages</td><td>Several places (port, adapter, DTO)</td><td><b>One folder</b></td></tr>\n<tr><td>Sharing</td><td>Through shared services</td><td>Through the domain model</td><td>Features share little; extract common code when needed</td></tr>\n<tr><td>Architecture per feature</td><td>Same for all</td><td>Same for all</td><td><b>Different for each slice</b>: simple CRUD in one, rich domain in another</td></tr>\n<tr><td>Risk</td><td>Anemic services, layers that only pass data</td><td>Ceremony and mapping</td><td>Duplication; needs discipline to share the right things</td></tr>\n</table></div>\n<ul><li><b>Vertical slices</b> (a style popular with the mediator pattern in .NET, and easy in Spring with package-by-feature) group request, handler, validation, and persistence of one use case. Reading and changing a feature is easy, and teams working on different features rarely collide.</li><li><b>Mix with hexagonal ideas:</b> inside a feature keep the dependency rule (domain without framework), but only add ports and adapters where the feature has real complexity or an integration to protect.</li><li><b>Layered by technical layer</b> fits small apps and teams who know it well. It scales badly when the service grows, because everything is public and connected.</li><li><b>With Spring:</b> top-level packages per feature (<code>orders</code>, <code>billing</code>), package-private classes inside, a small public API per feature, and Spring Modulith or ArchUnit to enforce the borders.</li><li><b>Choose by</b> the size of the codebase, the number of teams, the complexity variation between features, and how often features change independently.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 228
+    },
+    {
+      "id": "sr-ar2",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why write Architecture Decision Records (ADRs), and how do fitness functions keep an architecture honest over time?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>The problem:</b> architecture knowledge lives in people's heads. After two years nobody remembers <b>why</b> the team chose Kafka, a schema per tenant, or a modular monolith. New people either repeat old debates or undo decisions without knowing the reasons.</li><li><b>ADR:</b> a short document (one page) in the repository for each significant decision: <b>context</b> (forces, constraints), <b>options</b> considered, <b>decision</b>, <b>consequences</b> (good and bad), <b>status</b> (proposed, accepted, superseded by ADR-xx), date and owners. Keep them in Git next to the code, reviewed by pull request.</li><li><b>Why they work:</b> they force you to write down the trade-offs and the alternatives, which improves the decision itself. They make decisions reviewable and reversible (&quot;superseded&quot; instead of deleted). They save onboarding time, and they show a hiring manager that you decide in a structured way.</li><li><b>Keep them light:</b> write one only for decisions that are costly to reverse or that affect other teams. Do not write ten pages. A template and 20 minutes are enough.</li><li><b>Fitness functions</b> (from &quot;evolutionary architecture&quot;): <b>automatic checks</b> that an important quality still holds. Examples: ArchUnit tests for dependency rules; a test that fails when a module has a cycle; a build step that checks the p95 latency of a key endpoint in a performance test; a check that no service exposes an entity class in its API; a size budget for the container image; a scan that finds secrets; a rule that every topic has an owner tag.</li><li><b>Link them:</b> an ADR states the rule (&quot;domain must not depend on Spring&quot;), and a fitness function enforces it in CI. Without the check, the rule slowly decays.</li><li><b>Governance without a gatekeeper:</b> instead of an architecture board that approves everything, teams make decisions inside agreed guard rails, and use an &quot;advice process&quot; (consult the affected people and experts, then decide, and write the ADR). This scales better and keeps ownership with the team.</li><li><b>Review periodically:</b> list ADRs that are old or whose assumptions changed (traffic grew 10 times, a new regulation), and decide again on purpose.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 326
+    },
+    {
+      "id": "dd-ar1",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does Spring really build your beans? Explain BeanDefinition, BeanPostProcessor, proxies (JDK vs CGLIB), why self-invocation skips @Transactional, and how circular dependencies and auto-configuration work.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Container life:</b> Spring first reads your classes and creates <b>BeanDefinitions</b> (a recipe: class, scope, dependencies). Then it can change recipes with a <b>BeanFactoryPostProcessor</b> (for example, resolving <code>${...}</code> placeholders). Only then it creates the objects: constructor → inject dependencies → <code>Aware</code> callbacks → <b>BeanPostProcessor.before</b> → <code>@PostConstruct</code> / <code>afterPropertiesSet</code> → <b>BeanPostProcessor.after</b> (<b>here the proxy is created</b>) → ready. On shutdown: <code>@PreDestroy</code>.</li><li><b>Where AOP lives:</b> <code>@Transactional</code>, <code>@Async</code>, <code>@Cacheable</code>, <code>@Retryable</code> and method security work through a <b>BeanPostProcessor</b> that wraps your bean in a <b>proxy</b>. The proxy runs advice (open a transaction, check the cache), calls your real object, then runs the end advice (commit or rollback).</li><li><b>JDK proxy vs CGLIB:</b> a JDK proxy implements the <b>interfaces</b> of your class. CGLIB creates a <b>subclass</b> at runtime. Spring Boot uses CGLIB by default (<code>proxyTargetClass=true</code>). CGLIB cannot proxy <code>final</code> classes or override <code>final</code>/<code>private</code> methods. The bean you inject by class type is the proxy, not your class (so <code>getClass()</code> shows <code>$$SpringCGLIB$$</code>).</li><li><b>Self-invocation trap:</b> inside the same class, <code>this.otherMethod()</code> calls the <b>real object</b>, not the proxy, so advice is skipped. A <code>@Transactional</code> method called from another method of the same class has no transaction. Fixes: move the method to another bean (best, and often a better design), or inject a self-reference (works, but it is a smell), or use AspectJ weaving. The same applies to <code>@Async</code>, <code>@Cacheable</code>, <code>@Retryable</code>. Also, <code>@Transactional</code> on <code>private</code> or <code>protected</code>-style methods in proxy mode is not applied by default.</li><li><b>Rollback rule:</b> by default only <b>unchecked</b> exceptions (<code>RuntimeException</code>, <code>Error</code>) roll back. A checked exception commits unless you set <code>rollbackFor</code>. If you catch the exception inside the method, the proxy never sees it and commits.</li><li><b>Circular dependencies:</b> with constructor injection, A needs B and B needs A: Spring cannot build either and fails at start. Setter or field injection used to hide the problem with early references. Spring Boot 2.6+ <b>forbids</b> circular references by default. The right fix is to <b>redesign</b>: extract a third class, use an event, or invert one dependency. <code>@Lazy</code> is a workaround.</li><li><b>Scopes:</b> a <b>singleton</b> bean is shared, so it must be thread-safe and hold no per-request state. Injecting a request-scoped bean into a singleton needs a scoped proxy (or <code>ObjectProvider</code>).</li><li><b>Auto-configuration:</b> Boot reads the list of auto-configuration classes (from <code>META-INF/spring/...AutoConfiguration.imports</code>). Each class is guarded by conditions: <code>@ConditionalOnClass</code> (the library is on the classpath), <code>@ConditionalOnMissingBean</code> (back off if you defined your own), <code>@ConditionalOnProperty</code>. So &quot;adding a dependency changes behaviour&quot;. See what was applied and why with <code>--debug</code> or the conditions report in Actuator.</li><li><b>Startup time and native:</b> component scanning, reflection and proxies cost time and memory. GraalVM native images and AOT processing move this work to build time, with limits on reflection and dynamic proxies (hints are needed).</li></ul>\n<p><b>Interview line:</b> &quot;When something Spring-related behaves strangely, I ask first: is this call going through the proxy?&quot;</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 455
+    },
+    {
+      "id": "dd-ar2",
+      "topic": "arch",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "How do you choose an architecture style for a new product? Compare layered, hexagonal, modular monolith, microservices, and serverless with a decision method and an ADR.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Do not pick a style first. Start with forces</b> (things that push the design):</p>\n<ul><li><b>Team:</b> size, skills, number of teams, how they are split.</li><li><b>Change:</b> which parts change fast and which are stable; need for independent releases.</li><li><b>Load and shape:</b> average and peak traffic, spikes, data volume, latency goals.</li><li><b>Quality needs:</b> availability, consistency, security, compliance (GDPR, on-premise for the public sector).</li><li><b>Constraints:</b> budget, time to market, existing systems, vendor rules, operations maturity.</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Style</th><th>Choose when</th><th>Main risk</th></tr>\n<tr><td><b>Simple layered monolith</b></td><td>Small team, simple domain, CRUD-like, early product</td><td>Layers leak; big ball of mud if no rules</td></tr>\n<tr><td><b>Hexagonal inside a monolith</b></td><td>Rich domain logic, many integrations, need testability</td><td>More classes and mapping; over-engineering for CRUD</td></tr>\n<tr><td><b>Modular monolith</b></td><td>Several domains, one or few teams, want clear borders without network cost</td><td>Needs discipline: module borders must be enforced (tests, build rules)</td></tr>\n<tr><td><b>Microservices</b></td><td>Many teams, independent release and scale needs, mature platform and operations</td><td>Distributed complexity: data consistency, debugging, cost</td></tr>\n<tr><td><b>Serverless / functions</b></td><td>Spiky or low traffic, event-driven glue, small independent tasks</td><td>Cold starts, limits, vendor lock-in, hard local testing</td></tr>\n</table></div>\n<p><b>Default advice:</b> start with a <b>modular monolith</b> with hexagonal borders where the domain is rich. Extract a service only when you have a <b>concrete reason</b>: a different scaling profile, a different release rhythm, a separate team, a different security zone, or a different technology need. Because the borders already exist, extraction is cheap.</p>\n<p><b>Make the decision visible with an ADR (architecture decision record):</b></p>\n<pre><code>Title: Use a modular monolith for the billing platform\nStatus: accepted (2026-11)\nContext: 6 developers, 1 team, domain still changing, on-premise delivery\nOptions: (A) microservices  (B) modular monolith  (C) layered monolith\nDecision: B, with module APIs and an architecture test per module\nConsequences: + one deployment, simple transactions\n              - one scaling unit; revisit if a module needs own scale\nRevisit when: more than 3 teams, or one module needs 10x the others' load</code></pre>\n<p>A good ADR records the <b>context, the options you rejected, and the trigger to revisit</b>. In one year nobody remembers why, and the ADR saves a long argument.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A start-up plans 12 microservices on day one for a team of five. The senior engineer proposes a modular monolith with six modules, separate database schemas per module, and an architecture test that blocks cross-module table access. They ship in half the time. After a year, only the search module is extracted, because it needs different hardware.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A start-up plans 12 microservices on day one for a team of five. The senior engineer proposes a modular monolith with six modules, separate database schemas per module, and an architecture test that blocks cross-module table access. They ship in half the time. After a year, only the search module is extracted, because it needs different hardware.</div>",
+      "words": 384
+    }
+  ],
+  "quiz": [
+    {
+      "id": "arch-1",
+      "topic": "arch",
+      "multi": false,
+      "question": "What does the dependency rule in clean or hexagonal architecture say?",
+      "options": [
+        "Source code dependencies point inwards, towards the business rules",
+        "The domain must call the database directly",
+        "Controllers must depend on repositories",
+        "All layers depend on the framework"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The core defines ports (interfaces). Adapters for web, database and broker depend on the core."
+    },
+    {
+      "id": "arch-2",
+      "topic": "arch",
+      "multi": false,
+      "question": "Where should @Transactional normally be placed in a hexagonal Spring service?",
+      "options": [
+        "On the application service (the use case)",
+        "On the controller",
+        "On the domain entity",
+        "On the JPA entity class"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A use case is the unit of a business transaction. The controller handles only HTTP."
+    },
+    {
+      "id": "arch-3",
+      "topic": "arch",
+      "multi": true,
+      "question": "Which statements about Proxy and Decorator are true?",
+      "options": [
+        "Both have the same interface as the target",
+        "Proxy mainly controls access or adds technical behaviour",
+        "Decorator adds business behaviour and can be stacked",
+        "Adapter and Decorator are the same pattern"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Adapter converts one interface to another. The intent separates these patterns."
+    },
+    {
+      "id": "arch-4",
+      "topic": "arch",
+      "multi": false,
+      "question": "Why should aggregates refer to each other by id instead of by object?",
+      "options": [
+        "It avoids loading large graphs and makes it easier to split aggregates or services later",
+        "It makes queries faster in all cases",
+        "JPA does not allow object references",
+        "It removes the need for transactions"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "One transaction should change one aggregate. Other aggregates are updated eventually through events."
+    },
+    {
+      "id": "arch-5",
+      "topic": "arch",
+      "multi": false,
+      "question": "A plain @EventListener sends an email, and the transaction later rolls back. What is the problem and the fix?",
+      "options": [
+        "The email was sent before the commit; use @TransactionalEventListener with AFTER_COMMIT (or an outbox)",
+        "Nothing, emails can be recalled",
+        "Listeners cannot send emails",
+        "Use a bigger transaction timeout"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "For important side effects across services use the outbox pattern, so they survive a crash."
+    },
+    {
+      "id": "arch-6",
+      "topic": "arch",
+      "multi": false,
+      "question": "A simple CRUD service has four endpoints and no complex rules. What is a sensible architecture?",
+      "options": [
+        "A thin layered design with DTOs at the border and Spring Data, and add structure only where rules grow",
+        "Full hexagonal with three models and many ports",
+        "Event sourcing with CQRS",
+        "One huge controller class"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Architecture is a cost. Pay it where the business rules are valuable."
+    },
+    {
+      "id": "arch-7",
+      "topic": "arch",
+      "multi": true,
+      "question": "Which tools or practices help to keep an architecture from slowly breaking?",
+      "options": [
+        "ArchUnit tests for package dependencies",
+        "Spring Modulith module verification",
+        "Contract tests between services",
+        "Letting every team import any package"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "These are 'fitness functions': automatic checks that run on every build."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Wrong pattern",
+      "def": "forcing a pattern on a problem it does not fit",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pattern as a goal",
+      "def": "\"we must use CQRS\". Start from the problem. The rule of three and YAGNI (\"you aren't going to need it\") help: wait until the variation is real",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "State for workflows",
+      "def": "instead of if (status == X) in ten methods, each state class says which actions are allowed and which state comes next. For an order this can also be a simple enum with a table of allowed transitions, which is often enough",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Resilience as decorators",
+      "def": "the circuit breaker, retry and rate limiter of Resilience4j are decorators around the call. Order matters: for example Retry( CircuitBreaker( RateLimiter( call ))) gives different behaviour than the reverse",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Builder",
+      "def": "for objects with many optional fields (a request, a config, a test fixture). It makes the call readable and avoids parameter lists with null, null, true . Call build() only after validation",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Constructor / record",
+      "def": "simple objects with few required fields",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trap",
+      "def": "a plain listener that sends an email runs before the commit . If the commit fails, the email is already gone. Use AFTER_COMMIT ",
+      "why": "",
+      "occ": 3,
+      "kind": "extracted"
+    },
+    {
+      "term": "Simple CRUD service",
+      "def": "use Spring Data directly. A wrapper adds only boilerplate",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hexagonal / complex domain",
+      "def": "the domain defines an output port in domain words ( OrderRepository with save(Order) and findOverdue() ). An adapter implements it by using a Spring Data interface inside. The domain has no import of Spring or JPA, and the port can be faked in memory for fa…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Middle way",
+      "def": "let the domain interface be the Spring Data interface, if the entity is also your domain object. Accept the coupling consciously",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Same core idea",
+      "def": "the dependency rule . Business rules know nothing about the web, the database, the broker or the framework. These are details at the edge",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Layered weakness",
+      "def": "the service layer depends on the persistence layer, so everything depends on the database model. Layers also tend to become \"pass-through\" code that adds nothing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Benefit you can show",
+      "def": "tests of the core are fast plain Java; replacing Kafka with RabbitMQ or a REST call changes only one adapter; framework upgrades are less scary",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Honest cost",
+      "def": "more classes and mapping between web DTO ↔ domain ↔ JPA entity. For a thin CRUD service this is waste",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mapping",
+      "def": "the web adapter maps request DTO → command object. The persistence adapter maps entity ↔ domain object (MapStruct helps). If domain and entity are the same class, accept it for simple cases",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Controller (inbound adapter)",
+      "def": "HTTP only. Parse the request, validate the shape ( @Valid : required, size, format), map to a command, call the use case, map the result to a response. No business rules, no transaction, no repository calls",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Application service (use case)",
+      "def": "one business operation from start to finish. It loads aggregates through ports, calls domain methods, saves, publishes events. It is thin : it coordinates, it does not hold the rules. It owns the transaction , and the permission check (\"may this user do thi…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Domain model (entities, value objects)",
+      "def": "the rules about one aggregate ( order.pay() , an invariant on the total)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Domain service",
+      "def": "a rule that does not fit in one entity, for example transfer money between two accounts, or price calculation using several aggregates. It has no infrastructure and no state",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Entity",
+      "def": "has an identity that stays the same over time ( Order #123 ). Value object: no identity, immutable, compared by value ( Money , Address ). Map it with @Embeddable ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Aggregate",
+      "def": "a group of objects that must be consistent together , treated as one unit. Aggregate root: the only entry point. Outside code holds a reference only to the root, and changes children through the root ( order.addLine() ), so the root can protect the invarian…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Adapter",
+      "def": "calls the foreign API with its DTOs, maps the result to your Quote , and hides their codes, formats, and errors. All foreign DTOs live in the adapter package and never leave it",
+      "why": "",
+      "occ": 3,
+      "kind": "extracted"
+    },
+    {
+      "term": "Failure handling lives here too",
+      "def": "timeouts, retry, circuit breaker, a fallback, and a translation of vendor errors into your domain exceptions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Spring Modulith",
+      "def": "treats each top-level package as a module, verifies that modules only use each other's public API (a test fails on a forbidden dependency or a cycle), supports application events between modules (with an event publication log that survives a crash), and can…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rules for a good module border",
+      "def": "no shared tables between modules, communication by API or events, and no JPA relations across modules (use IDs). If you follow these, a module can later become a service with small effort",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Grow later",
+      "def": "when a rule becomes complex, extract a domain class for that part only. Architecture can be per feature : a rich core for billing, plain CRUD for the admin settings",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mix with hexagonal ideas",
+      "def": "inside a feature keep the dependency rule (domain without framework), but only add ports and adapters where the feature has real complexity or an integration to protect",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "With Spring",
+      "def": "top-level packages per feature ( orders , billing ), package-private classes inside, a small public API per feature, and Spring Modulith or ArchUnit to enforce the borders",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "The problem",
+      "def": "architecture knowledge lives in people's heads. After two years nobody remembers why the team chose Kafka, a schema per tenant, or a modular monolith. New people either repeat old debates or undo decisions without knowing the reasons",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "ADR",
+      "def": "a short document (one page) in the repository for each significant decision: context (forces, constraints), options considered, decision , consequences (good and bad), status (proposed, accepted, superseded by ADR-xx), date and owners. Keep them in Git next…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why they work",
+      "def": "they force you to write down the trade-offs and the alternatives, which improves the decision itself. They make decisions reviewable and reversible (\"superseded\" instead of deleted). They save onboarding time, and they show a hiring manager that you decide …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Link them",
+      "def": "an ADR states the rule (\"domain must not depend on Spring\"), and a fitness function enforces it in CI. Without the check, the rule slowly decays",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Governance without a gatekeeper",
+      "def": "instead of an architecture board that approves everything, teams make decisions inside agreed guard rails, and use an \"advice process\" (consult the affected people and experts, then decide, and write the ADR). This scales better and keeps ownership with the…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Review periodically",
+      "def": "list ADRs that are old or whose assumptions changed (traffic grew 10 times, a new regulation), and decide again on purpose",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Where AOP lives",
+      "def": "@Transactional , @Async , @Cacheable , @Retryable and method security work through a BeanPostProcessor that wraps your bean in a proxy . The proxy runs advice (open a transaction, check the cache), calls your real object, then runs the end advice (commit or…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rollback rule",
+      "def": "by default only unchecked exceptions ( RuntimeException , Error ) roll back. A checked exception commits unless you set rollbackFor . If you catch the exception inside the method, the proxy never sees it and commits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Circular dependencies",
+      "def": "with constructor injection, A needs B and B needs A: Spring cannot build either and fails at start. Setter or field injection used to hide the problem with early references. Spring Boot 2.6+ forbids circular references by default. The right fix is to redesi…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scopes",
+      "def": "a singleton bean is shared, so it must be thread-safe and hold no per-request state. Injecting a request-scoped bean into a singleton needs a scoped proxy (or ObjectProvider )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Startup time and native",
+      "def": "component scanning, reflection and proxies cost time and memory. GraalVM native images and AOT processing move this work to build time, with limits on reflection and dynamic proxies (hints are needed)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Team",
+      "def": "size, skills, number of teams, how they are split",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Change",
+      "def": "which parts change fast and which are stable; need for independent releases",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Load and shape",
+      "def": "average and peak traffic, spikes, data volume, latency goals",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quality needs",
+      "def": "availability, consistency, security, compliance (GDPR, on-premise for the public sector)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Constraints",
+      "def": "budget, time to market, existing systems, vendor rules, operations maturity",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "The same story can be told in 2 minutes in an interview: boundary → use case → domain → persistence → event → failure → tests.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "arch"
+    },
+    {
+      "claim": "Keep them light: write one only for decisions that are costly to reverse or that affect other teams. Do not write ten pages. A template and 20 minutes are enough.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "arch"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Test data builders (anOrder().withLine(...).paid().build()) make tests short and readable.",
+      "source": "arch"
+    },
+    {
+      "kind": "extracted",
+      "body": "Keep them light: write one only for decisions that are costly to reverse or that affect other teams. Do not write ten pages. A template and 20 minutes are enough.",
+      "source": "arch"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Always test the transitions that must be forbidden (a shipped order cannot be cancelled).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "pa2",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 19,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 7,
+    "glossary": 44,
+    "numbers": 2,
+    "pitfalls": 1,
+    "drills": 2
+  },
+  "words": 5056
+}

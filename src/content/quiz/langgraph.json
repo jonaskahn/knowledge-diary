@@ -1,0 +1,68 @@
+[
+  {
+    "id": "langgraph-1",
+    "topic": "langgraph",
+    "multi": true,
+    "question": "What does a checkpointer give you in LangGraph?",
+    "options": [
+      "Conversation memory across requests",
+      "Resume after a pod restart",
+      "Pause for human approval and continue later",
+      "Lower token cost per request"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "A checkpointer saves state after each step. It does not reduce tokens. Use a shared store (Postgres or Redis) and key it by tenant and thread."
+  },
+  {
+    "id": "langgraph-2",
+    "topic": "langgraph",
+    "multi": false,
+    "question": "Why choose a supervisor design over a swarm for an enterprise advisory chatbot?",
+    "options": [
+      "One routing decision point is easy to log, test and audit",
+      "It always has lower latency",
+      "It needs no limits on steps",
+      "It removes the need for specialist agents"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A supervisor adds a hop, but you can explain every route. A swarm has fewer hops but less predictable paths."
+  },
+  {
+    "id": "langgraph-3",
+    "topic": "langgraph",
+    "multi": false,
+    "question": "An agent keeps calling the same tool again and again. What is the best control?",
+    "options": [
+      "A maximum step count with a safe fallback answer",
+      "A longer prompt",
+      "A bigger model",
+      "Turn off logging"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Each LLM decision needs a budget and a fallback. Add loop detection and a maximum number of steps."
+  },
+  {
+    "id": "langgraph-4",
+    "topic": "langgraph",
+    "multi": false,
+    "question": "When should you NOT use an agent?",
+    "options": [
+      "When the steps are known in advance and can be written as a fixed workflow",
+      "When the task involves language",
+      "When you use more than one tool",
+      "When the user is a customer"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Agents are slower, cost more and are harder to test. Give the model the least freedom that still solves the problem."
+  }
+]

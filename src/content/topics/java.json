@@ -1,0 +1,698 @@
+{
+  "id": "java",
+  "quizTopic": "java",
+  "name": "Java and Spring Boot",
+  "title": "Java and Spring Boot",
+  "stage": "build",
+  "role": "The JVM and Spring basics.",
+  "cv": "On your CV: Java back-end work at Viettel, HIPT, AxonActive, MDO and ILM",
+  "introHtml": "<p>Even if your recent work is Python, a Java interview is likely for Principal or Solution Architect roles. Interviewers check three things: do you understand the <b>JVM</b>, do you understand what <b>Spring does behind the scenes</b> (proxies, auto-configuration), and can you run it in production.</p>",
+  "figures": [
+    {
+      "caption": "Spring wraps your beans in proxies to add features like transactions and security. The proxy only sees calls that come from outside the bean.",
+      "label": "Spring MVC request path from client through filters, dispatcher, controller, a transactional proxy around the service, repository and database",
+      "svg": "<svg viewBox=\"0 0 760 236\" role=\"img\" aria-label=\"Spring MVC request path from client through filters, dispatcher, controller, a transactional proxy around the service, repository and database\">\n<rect x=\"20\" y=\"50\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Client</text><text x=\"70\" y=\"90\" class=\"tm\" text-anchor=\"middle\">HTTP request</text>\n<rect x=\"144\" y=\"50\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"194\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Filters</text><text x=\"194\" y=\"90\" class=\"tm\" text-anchor=\"middle\">security, tenant</text>\n<rect x=\"268\" y=\"50\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"318\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Dispatcher</text><text x=\"318\" y=\"90\" class=\"tm\" text-anchor=\"middle\">finds handler</text>\n<rect x=\"392\" y=\"50\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"442\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Controller</text><text x=\"442\" y=\"90\" class=\"tm\" text-anchor=\"middle\">validate, DTO</text>\n<rect x=\"506\" y=\"34\" width=\"124\" height=\"84\" rx=\"6\" class=\"bx wn\"></rect>\n<rect x=\"516\" y=\"50\" width=\"104\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"568\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Service</text><text x=\"568\" y=\"90\" class=\"tm\" text-anchor=\"middle\">business rules</text>\n<text x=\"568\" y=\"132\" class=\"tm\" text-anchor=\"middle\">proxy opens and ends the transaction</text>\n<rect x=\"644\" y=\"50\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"694\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Repository</text><text x=\"694\" y=\"90\" class=\"tm\" text-anchor=\"middle\">JPA / JDBC</text>\n<rect x=\"644\" y=\"160\" width=\"100\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"694\" y=\"187\" class=\"tx\" text-anchor=\"middle\">Database</text>\n<path d=\"M120 76H142\" class=\"ar\"></path><path d=\"M244 76H266\" class=\"ar\"></path><path d=\"M368 76H390\" class=\"ar\"></path><path d=\"M492 76H514\" class=\"ar\"></path><path d=\"M630 76H642\" class=\"ar\"></path><path d=\"M694 102V158\" class=\"ar\"></path>\n<text x=\"20\" y=\"190\" class=\"tm\">Call from Controller to Service goes through the proxy, so @Transactional works.</text>\n<text x=\"20\" y=\"208\" class=\"tm\">A call from one Service method to another method of the same class skips the proxy. No transaction starts.</text>\n<text x=\"20\" y=\"226\" class=\"tm\">This single fact explains many &quot;my @Transactional does nothing&quot; bugs.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "three ways to handle many requests in Spring",
+      "caption": "ModelHow it worksCode styleGood forWatch out for",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Model</th><th>How it works</th><th>Code style</th><th>Good for</th><th>Watch out for</th></tr>\n<tr><td>Spring MVC (platform threads)</td><td>One thread per request, blocks on I/O</td><td>Simple, imperative</td><td>Most CRUD APIs, small to medium load</td><td>Thread pool runs out when many calls wait on slow services</td></tr>\n<tr><td>Spring MVC + virtual threads (Java 21+)</td><td>One cheap virtual thread per request, blocking is fine</td><td>Same simple style</td><td>Many concurrent I/O-bound requests</td><td>No gain for CPU-bound work. Limit database connections yourself.</td></tr>\n<tr><td>WebFlux (reactive)</td><td>Few threads, non-blocking pipeline</td><td>Reactive (Mono/Flux), harder to read and debug</td><td>Streaming, very high concurrency, fully non-blocking stack</td><td>One blocking call in the chain hurts everything. Steep learning curve.</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "jv1",
+      "topic": "java",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What does Spring Boot add on top of Spring? Why did it become the default?",
+      "answerHtml": "<div class=\"ans\">\n<p>Spring is a framework (dependency injection, MVC, data access, security). Spring Boot makes it fast to start and easy to run:</p>\n<ul><li><b>Starters:</b> one dependency like <code>spring-boot-starter-web</code> brings a tested set of libraries with compatible versions.</li><li><b>Auto-configuration:</b> Boot sets up beans for you based on what is on the classpath (see the question about how it works).</li><li><b>Embedded server:</b> the app is a normal <code>java -jar</code> with Tomcat inside. No separate application server to install.</li><li><b>Production features:</b> Actuator for health and metrics, externalised config, graceful shutdown.</li></ul>\n<p>It became the default because it fits containers and the &quot;one service, one jar&quot; style of microservices.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 99
+    },
+    {
+      "id": "jv2",
+      "topic": "java",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is constructor injection better than field injection (@Autowired on a field)?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Required dependencies are clear:</b> the object cannot be created without them, so you never get a half-built object.</li><li><b>Immutability:</b> fields can be <code>final</code>.</li><li><b>Easy tests:</b> you pass mocks with <code>new MyService(mockRepo)</code>. No Spring context or reflection needed.</li><li><b>Visible design smell:</b> if the constructor has 9 parameters, the class does too much. Field injection hides this.</li><li><b>Circular dependencies fail early</b> instead of being silently patched.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Constructor injection makes the class honest about what it needs, and a plain unit test can build it without Spring.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Constructor injection makes the class honest about what it needs, and a plain unit test can build it without Spring.</div>",
+      "example": "",
+      "words": 83
+    },
+    {
+      "id": "jv3",
+      "topic": "java",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "JDK vs JRE vs JVM. Heap vs stack. What does the garbage collector do?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>JVM:</b> runs bytecode. <b>JRE:</b> JVM plus standard libraries. <b>JDK:</b> JRE plus tools to build and diagnose (javac, jcmd, jfr). Modern distributions mostly ship the JDK.</li><li><b>Stack:</b> one per thread. Holds method calls and local variables. Cleaned automatically when a method returns. Too deep recursion gives <code>StackOverflowError</code>.</li><li><b>Heap:</b> shared by all threads. Holds objects. The garbage collector (GC) finds objects nobody can reach any more and frees them. Running out gives <code>OutOfMemoryError</code>.</li></ul>\n<p>Key idea: a &quot;memory leak&quot; in Java means objects are still <i>reachable</i> by mistake (for example a static map that only grows), so GC is not allowed to remove them.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 99
+    },
+    {
+      "id": "jv4",
+      "topic": "java",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why must you override equals and hashCode together?",
+      "answerHtml": "<div class=\"ans\">\n<p>The contract says: if two objects are equal, they must have the same hash code. Hash-based collections (<code>HashMap</code>, <code>HashSet</code>) first use the hash code to pick a bucket, then <code>equals</code> to find the exact key.</p>\n<p>If you override only <code>equals</code>, two &quot;equal&quot; keys can land in different buckets. Then <code>map.get(key)</code> returns <code>null</code> even though an equal key is in the map. If you override only <code>hashCode</code>, equal-looking keys are never found as equal.</p>\n<ul><li>Use fields that do not change for hash codes. Mutating a key after inserting it loses the entry.</li><li>For JPA entities, be careful: using a generated database ID in <code>hashCode</code> changes it after saving. Many teams use a business key or a fixed constant.</li><li>Java records generate both methods correctly for you.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 123
+    },
+    {
+      "id": "jv5",
+      "topic": "java",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "HashMap vs ConcurrentHashMap vs Collections.synchronizedMap vs Hashtable.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Type</th><th>Thread-safe?</th><th>How</th><th>Notes</th></tr>\n<tr><td>HashMap</td><td>No</td><td>No locking</td><td>Fastest. Concurrent writes can corrupt it or lose data.</td></tr>\n<tr><td>Hashtable</td><td>Yes</td><td>One lock for the whole map</td><td>Legacy. Slow under contention. Avoid.</td></tr>\n<tr><td>synchronizedMap</td><td>Yes</td><td>One lock for the whole map</td><td>You must lock manually while iterating.</td></tr>\n<tr><td>ConcurrentHashMap</td><td>Yes</td><td>Fine-grained locking and CAS (compare-and-swap)</td><td>Many threads read and write at once. No null keys or values. Use <code>computeIfAbsent</code>, <code>merge</code> for atomic updates.</td></tr>\n</table></div>\n<p>Trap: even with <code>ConcurrentHashMap</code>, the sequence &quot;check with <code>get</code>, then <code>put</code>&quot; is <b>not</b> atomic. Use <code>putIfAbsent</code> or <code>computeIfAbsent</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 72
+    },
+    {
+      "id": "jv6",
+      "topic": "java",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why does @Transactional sometimes not work? Name at least four causes.",
+      "answerHtml": "<div class=\"ans\">\n<p>Spring implements it with a <b>proxy</b> around the bean. If the call does not go through the proxy, or the rules do not match, nothing happens.</p>\n<ul><li><b>Self-invocation:</b> <code>this.otherMethod()</code> inside the same class bypasses the proxy. Fix: move the method to another bean, or restructure.</li><li><b>Not public / final / private methods:</b> proxies cannot intercept them (private is the usual case).</li><li><b>Checked exceptions:</b> by default only <code>RuntimeException</code> and <code>Error</code> cause rollback. Use <code>rollbackFor = Exception.class</code> if you need it.</li><li><b>Swallowed exception:</b> a <code>catch</code> block that does not rethrow means Spring never sees the failure.</li><li><b>Object not a Spring bean:</b> created with <code>new</code>, so no proxy exists.</li><li><b>Wrong thread:</b> a new thread or async task does not share the caller's transaction.</li></ul>\n<p>Also know <b>propagation</b>: <code>REQUIRED</code> (join existing or start new, the default) vs <code>REQUIRES_NEW</code> (suspend and start a separate one, useful for audit logs that must be saved even if the main work rolls back).</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 148
+    },
+    {
+      "id": "jv7",
+      "topic": "java",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does Spring Boot auto-configuration work? Why can you override it so easily?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li>At startup, Boot reads a list of auto-configuration classes (from <code>META-INF/spring/…AutoConfiguration.imports</code> inside the starters).</li><li>Each class has <b>conditions</b>: <code>@ConditionalOnClass</code> (is this library on the classpath?), <code>@ConditionalOnProperty</code> (is it enabled?), <code>@ConditionalOnMissingBean</code> (has the user not defined their own?).</li><li>If the conditions match, its beans are created.</li></ul>\n<p>It is easy to override because of <code>@ConditionalOnMissingBean</code>: if you define your own <code>DataSource</code> bean, Boot's default backs off. For debugging, run with <code>--debug</code> or use the Actuator <code>conditions</code> endpoint to see what matched and why.</p>\n<div class=\"say\"><b>Say it like this</b>Auto-configuration is just ordinary Spring configuration with &quot;only if&quot; rules. It is not magic, so I can read it, debug it, and replace it.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Auto-configuration is just ordinary Spring configuration with &quot;only if&quot; rules. It is not magic, so I can read it, debug it, and replace it.</div>",
+      "example": "",
+      "words": 106
+    },
+    {
+      "id": "jv8",
+      "topic": "java",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is the N+1 query problem in JPA, why does it happen, and how do you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<p>You load 100 orders with one query. Each order has a lazy <code>customer</code> relation. When your code or the JSON serializer touches <code>order.getCustomer()</code>, JPA runs one more query for each order. That is 1 + 100 queries. It is invisible in dev with 5 rows and a disaster in production with 10,000.</p>\n<ul><li><b>Detect it:</b> turn on SQL logging in tests, count queries (for example with Hibernate statistics or a datasource proxy), and assert a maximum.</li><li><b>Fix 1, fetch join:</b> <code>select o from Order o join fetch o.customer</code>.</li><li><b>Fix 2, entity graph:</b> <code>@EntityGraph</code> on the repository method.</li><li><b>Fix 3, DTO projection:</b> select only the fields you need into a DTO. Often the best for read APIs.</li><li><b>Fix 4, batch fetching:</b> <code>@BatchSize</code> loads related rows in groups.</li></ul>\n<p>Warnings: do not &quot;fix&quot; it by switching everything to <code>EAGER</code> (it loads too much everywhere). Fetch-joining two collections together creates a huge cartesian result. Return DTOs, not entities, from controllers, so lazy loading does not happen during serialization.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 159
+    },
+    {
+      "id": "jv9",
+      "topic": "java",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Virtual threads vs WebFlux. Why are virtual threads attractive, and when do they not help?",
+      "answerHtml": "<div class=\"ans\">\n<p>A platform thread is expensive (about 1 MB of stack, managed by the OS), so a pool of 200 threads limits concurrency. A virtual thread is cheap and managed by the JVM. When it blocks on I/O, the JVM parks it and reuses the carrier thread. You can have hundreds of thousands.</p>\n<ul><li><b>Why attractive:</b> you keep simple blocking code (easy to read, debug, and trace in a stack trace) and still get high concurrency. WebFlux gets similar scale, but you must write everything in a reactive style, and every library in the chain must be non-blocking.</li><li><b>Spring Boot 3.2+:</b> enable with <code>spring.threads.virtual.enabled=true</code>.</li><li><b>When it does not help:</b> CPU-bound work (you are limited by cores, not waiting). Also, the bottleneck often moves to a downstream resource, such as the <b>database connection pool</b>. Ten thousand virtual threads still wait for 20 connections.</li><li><b>Pinning:</b> in Java 21 to 23, a virtual thread inside a <code>synchronized</code> block that blocks can pin its carrier thread. Newer JDKs reduce this, and <code>ReentrantLock</code> avoids it. Check the JDK version you run.</li><li><b>ThreadLocal:</b> works, but creating huge numbers of virtual threads with heavy thread-locals wastes memory.</li></ul>\n<div class=\"say\"><b>Say it like this</b>For a typical I/O-bound service I would try virtual threads first, because it keeps the code simple. I would choose WebFlux for streaming or when the whole stack is already reactive.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>For a typical I/O-bound service I would try virtual threads first, because it keeps the code simple. I would choose WebFlux for streaming or when the whole stack is already reactive.</div>",
+      "example": "",
+      "words": 218
+    },
+    {
+      "id": "jv10",
+      "topic": "java",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "G1 vs ZGC vs Parallel GC. How do you choose, and what do you measure?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Collector</th><th>Goal</th><th>Pauses</th><th>Pick when</th></tr>\n<tr><td>Parallel</td><td>Highest throughput</td><td>Longer stop-the-world pauses</td><td>Batch jobs where total time matters, not a single pause</td></tr>\n<tr><td>G1 (default in modern JDKs)</td><td>Balance of throughput and pause goals</td><td>Short and tunable (for example target 200 ms)</td><td>Most services, heaps up to tens of GB</td></tr>\n<tr><td>ZGC</td><td>Very low latency</td><td>Sub-millisecond, almost independent of heap size</td><td>Latency-sensitive APIs, very large heaps. Uses a bit more CPU and memory.</td></tr>\n</table></div>\n<p><b>Measure first:</b> turn on GC logs (<code>-Xlog:gc*</code>), look at pause times, allocation rate, and heap after GC. Do not change collectors by guessing. In containers, set <code>-XX:MaxRAMPercentage</code> so the JVM sizes the heap from the container limit, and leave room for off-heap memory (threads, metaspace, buffers), or Kubernetes will OOM-kill the pod.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 110
+    },
+    {
+      "id": "jv11",
+      "topic": "java",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "A Spring Boot service gets slow after a few hours. How do you investigate?",
+      "answerHtml": "<div class=\"ans\">\n<p>Slow after hours usually means a <b>resource that slowly fills up</b>. Work from symptoms to evidence.</p>\n<ul><li><b>1. Metrics (Actuator + Micrometer):</b> heap after GC, GC pause time, thread count, connection pool usage, request latency by endpoint.</li><li><b>2. Heap climbing after every GC?</b> Likely a leak. Take a heap dump (<code>jcmd &lt;pid&gt; GC.heap_dump</code>) and open it in Eclipse MAT. Look at the dominator tree for a growing cache, listener list, or static map.</li><li><b>3. Threads stuck?</b> Take 3 thread dumps (<code>jcmd &lt;pid&gt; Thread.print</code>) 10 seconds apart. Threads waiting on the same lock or on the connection pool show a bottleneck.</li><li><b>4. Pool exhausted?</b> A connection not returned (missing close, long transaction, slow external call inside a transaction).</li><li><b>5. CPU or allocation hot spots:</b> Java Flight Recorder (JFR) has low overhead and can run in production.</li></ul>\n<p>Prevention: alerts on pool usage and GC time, a load test before release, and a bounded cache (size and TTL) everywhere you cache.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 153
+    },
+    {
+      "id": "jv12",
+      "topic": "java",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Normal JVM vs GraalVM native image for a microservice. Why not use native everywhere?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>JVM</th><th>Native image</th></tr>\n<tr><td>Startup</td><td>Seconds</td><td>Tens of milliseconds</td></tr>\n<tr><td>Memory at idle</td><td>Higher</td><td>Much lower</td></tr>\n<tr><td>Peak throughput</td><td>Excellent after warm-up (JIT optimises hot code)</td><td>Often lower or equal, no runtime JIT</td></tr>\n<tr><td>Build</td><td>Fast</td><td>Slow and memory-hungry</td></tr>\n<tr><td>Dynamic features</td><td>Reflection, proxies, dynamic loading all work</td><td>Must be known at build time. Some libraries need extra hints.</td></tr>\n<tr><td>Debugging and tools</td><td>Rich (JFR, heap dumps, agents)</td><td>More limited</td></tr>\n</table></div>\n<p>Native image shines for scale-to-zero, serverless, and CLI tools. For a long-running service with steady traffic, startup time matters little and the JVM's peak performance and tooling are usually worth more. Cheaper options to improve JVM startup first: lazy initialisation, Class Data Sharing (CDS), layered jars, and trimming unused auto-configuration.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 101
+    },
+    {
+      "id": "sr-jv1",
+      "topic": "java",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "synchronized vs ReentrantLock vs volatile vs atomics vs concurrent collections. What does the Java Memory Model guarantee?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Tool</th><th>Gives you</th><th>Use for</th><th>Not for</th></tr>\n<tr><td><code>volatile</code></td><td><b>Visibility</b> and ordering of one variable. No atomicity for compound actions.</td><td>A stop flag, publishing an immutable object</td><td><code>count++</code> (read, add, write are 3 steps)</td></tr>\n<tr><td><code>synchronized</code></td><td>Mutual exclusion + visibility (happens-before on unlock/lock)</td><td>Simple critical sections</td><td>When you need timeouts, try-lock, fairness, or several conditions</td></tr>\n<tr><td><code>ReentrantLock</code></td><td>The same, plus <code>tryLock</code>, timeouts, interruptible, fair mode, multiple <code>Condition</code>s</td><td>Complex locking, avoiding deadlock with timeouts</td><td>Simple cases (more code, you must <code>unlock</code> in <code>finally</code>)</td></tr>\n<tr><td><code>AtomicInteger/Long</code>, <code>LongAdder</code></td><td>Lock-free atomic updates (compare-and-set). <code>LongAdder</code> is better under high contention.</td><td>Counters, sequence numbers</td><td>Invariants across several variables</td></tr>\n<tr><td><code>ConcurrentHashMap</code> and friends</td><td>Thread-safe operations, atomic <code>compute</code>/<code>merge</code></td><td>Shared caches and maps</td><td>&quot;check then act&quot; done with separate calls</td></tr>\n</table></div>\n<ul><li><b>Java Memory Model:</b> without synchronisation, one thread may <b>never see</b> another thread's write (CPU caches and compiler reordering). A <b>happens-before</b> relation (unlock → lock, volatile write → read, thread start and join, final fields) makes a write visible and ordered.</li><li><b>Check-then-act bug:</b> <code>if (!map.containsKey(k)) map.put(k, v)</code> is not atomic, even in a <code>ConcurrentHashMap</code>. Use <code>putIfAbsent</code> or <code>computeIfAbsent</code> (and keep the lambda short and free of other map updates).</li><li><b>Best strategy:</b> avoid shared mutable state: <b>immutable objects</b>, thread confinement, message passing. Use locks only where sharing is real.</li><li><b>Virtual threads:</b> blocking inside <code>synchronized</code> could pin the carrier thread in older versions (fixed in JDK 24). Prefer <code>ReentrantLock</code> in code that blocks for a long time, on older JDKs.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 212
+    },
+    {
+      "id": "sr-jv2",
+      "topic": "java",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why can a thread pool deadlock or starve? What is wrong with the common pool in CompletableFuture?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Thread starvation deadlock:</b> a pool of 10 threads runs 10 tasks. Each task submits a sub-task to the <b>same pool</b> and waits for it (<code>future.get()</code>). All 10 threads wait for sub-tasks that cannot start because no thread is free. Nothing moves, and there is no error message. A thread dump shows all threads <code>WAITING</code> on futures.</li><li><b>Rule:</b> never block on a task that needs the same limited pool. Use separate pools for different kinds of work (a bulkhead), or non-blocking composition (<code>thenCompose</code>), or bigger pools with a clear limit.</li><li><b>Common ForkJoinPool problem:</b> <code>CompletableFuture.supplyAsync(...)</code> without an executor uses <code>ForkJoinPool.commonPool()</code>, which has about <code>cores − 1</code> threads and is <b>shared by the whole JVM</b> (parallel streams too). One blocking call (HTTP, JDBC) can use all threads and stop unrelated code. Always pass your own executor for blocking work.</li><li><b>Unbounded queues:</b> <code>Executors.newFixedThreadPool</code> uses an unbounded queue. Under load it fills memory instead of rejecting work. Build a <code>ThreadPoolExecutor</code> with a bounded queue and a <b>rejection policy</b> (for example caller-runs, which slows the producer: natural back-pressure).</li><li><b>Sizing:</b> CPU-bound ≈ number of cores. I/O-bound ≈ cores × (1 + wait time ÷ compute time), then test. With virtual threads you do not need to size a pool for blocking I/O, but you still must limit access to scarce resources (database connections) with a semaphore or a pool.</li><li><b>Lost errors and context:</b> an exception in an async task is stored in the future and nobody sees it unless you handle it (<code>exceptionally</code>, <code>handle</code>). MDC, security and transaction context do not move to the new thread.</li><li><b>Diagnose:</b> <code>jstack</code> or <code>jcmd Thread.print</code> (look at what pools are waiting for), thread-pool metrics (active, queue size, rejected), and an alert on queue growth.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 277
+    },
+    {
+      "id": "dd-jv1",
+      "topic": "java",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does the JVM run your code? Explain class loading, tiered JIT compilation, warm-up, escape analysis, generics erasure, and object layout.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Class loading:</b> classes are loaded <b>lazily</b>, the first time they are used, by class loaders that delegate to their parent first (so <code>java.lang.String</code> cannot be replaced). A class is loaded, <b>verified</b>, prepared, and initialised (static initialisers run once, and are thread-safe by the JVM). Class loader leaks (in app servers or hot reload) are a source of metaspace growth.</li><li><b>Execution and JIT:</b> code starts in the <b>interpreter</b>. The JVM counts invocations and loops. Hot methods are compiled by <b>C1</b> (fast compile, light optimisation, with profiling) and the hottest by <b>C2</b> (slow compile, heavy optimisation: inlining, loop unrolling, <b>escape analysis</b>, devirtualisation based on observed types). This is <b>tiered compilation</b>.</li><li><b>Consequences:</b> <b>warm-up</b>: a fresh JVM is slow for the first seconds or minutes. A cold pod with full traffic gives bad latency. Benchmarks without warm-up are wrong (use JMH). <b>Deoptimisation</b>: if an assumption breaks (a new class appears at a call site), the JIT code is thrown away and recompiled, which can create latency spikes.</li><li><b>Escape analysis:</b> if an object never leaves a method, the JIT can avoid allocating it on the heap (<b>scalar replacement</b>). So short-lived small objects are often cheaper than you think, and &quot;optimising&quot; them by hand can be useless.</li><li><b>Generics erasure:</b> generic type information exists only at compile time. At runtime <code>List&lt;String&gt;</code> and <code>List&lt;Integer&gt;</code> are both <code>List</code>. So you cannot do <code>new T()</code>, <code>new T[n]</code> or <code>instanceof List&lt;String&gt;</code>. The compiler inserts casts and <b>bridge methods</b>. Heap pollution can cause a <code>ClassCastException</code> far from the cause. Use <b>PECS</b> (&quot;producer extends, consumer super&quot;) for wildcards. Frameworks recover types with a &quot;type token&quot; (Jackson <code>TypeReference</code>, Spring <code>ParameterizedTypeReference</code>) because of erasure.</li><li><b>Object layout:</b> an object has a header (about 12 bytes with compressed class pointers), fields, and alignment padding to 8 bytes. An <code>Integer</code> costs about 16 bytes, an <code>int</code> 4 bytes. A <code>List&lt;Integer&gt;</code> of a million elements costs far more than an <code>int[]</code>. With a heap below about 32 GB, the JVM uses <b>compressed oops</b> (32-bit references), so a bigger heap can use more memory per object.</li><li><b>Strings:</b> immutable; literals are interned in a pool; compact strings use one byte per character for Latin-1 text.</li><li><b>Tools:</b> JFR (Java Flight Recorder) and async-profiler for low-overhead profiling in production, <code>jcmd</code>, heap dumps, GC logs (<code>-Xlog:gc*</code>).</li><li><b>Startup improvements:</b> AppCDS (class data sharing) for faster start, CRaC (checkpoint and restore) where available, and GraalVM native image for the fastest start but with limits (see the earlier question).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 394
+    },
+    {
+      "id": "dd-jv2",
+      "topic": "java",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "How do you choose a Java version, a framework (Spring Boot, Quarkus, Micronaut) and a language (Java, Kotlin, Go, Node) for a real project? How do you plan an upgrade?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Java version:</b> use a <b>long-term support (LTS)</b> release (17, 21 or 25) unless you have a clear reason. Check that your vendor build (Temurin, Corretto, Zulu and others) gets updates, and that your framework version supports it. Newer LTS versions give better GC, virtual threads, pattern matching, records, and faster startup.</p>\n<div class=\"tw\"><table>\n<tr><th></th><th>Spring Boot</th><th>Quarkus</th><th>Micronaut</th></tr>\n<tr><td>Strength</td><td><b>Biggest ecosystem</b>, hiring, libraries, docs; Spring Data, Security, Cloud</td><td>Fast start and low memory with native image; developer experience (dev mode)</td><td>Compile-time DI, low memory, fast start</td></tr>\n<tr><td>Weak</td><td>Heavier start and memory (improving with AOT, CDS, virtual threads)</td><td>Smaller ecosystem; some Spring libraries have no equivalent</td><td>Smaller ecosystem and community</td></tr>\n<tr><td>Pick when</td><td>Default for business systems and teams that know Spring</td><td>Many small services, serverless, cost sensitive, scale-to-zero</td><td>Similar to Quarkus, if the team prefers its style</td></tr>\n</table></div>\n<p><b>Java vs other languages (real criteria):</b></p>\n<ul><li><b>Java (or Kotlin):</b> complex business domains, long-lived systems, strong typing, great tooling, big teams, high throughput with a mature ecosystem. Kotlin reduces boilerplate and adds null-safety, and runs on the same ecosystem.</li><li><b>Go:</b> small, fast-starting network services and infrastructure tools, simple deployment (one binary), low memory, simple concurrency. Less expressive for complex domain models.</li><li><b>Node.js / TypeScript:</b> I/O-heavy APIs, BFFs, real-time features, and when the team is full-stack JavaScript and shares types with the frontend.</li><li><b>Python:</b> data and ML, scripting, glue. Not the first pick for high-throughput services, but fine when the work is in libraries.</li><li><b>Decide by:</b> team skills and hiring market, existing systems, performance and latency needs, domain complexity, operational model, and the library you cannot live without (for AI work often Python).</li><li><b>Avoid</b> a different language for every service. Each language adds tooling, security patching, on-call knowledge and hiring needs. A small &quot;approved list&quot; is healthy.</li></ul>\n<p><b>Upgrade plan (for example Java 11 + Spring Boot 2 to Java 21 + Spring Boot 3):</b></p>\n<ul><li><b>1. Inventory:</b> libraries, frameworks, build tools, Docker images; run <code>jdeps</code> and <code>jdeprscan</code> to find removed or internal APIs.</li><li><b>2. Make tests strong first</b> (see characterisation tests). Add a CI job that builds on the new JDK in parallel.</li><li><b>3. Step by step:</b> upgrade to the latest minor of the current line, then the framework (Spring Boot 3 needs Jakarta EE: <code>javax.*</code> becomes <code>jakarta.*</code>; use OpenRewrite recipes to automate), then the JDK, then adopt new features.</li><li><b>4. Watch for:</b> removed modules, stronger encapsulation (<code>--add-opens</code> needs), changed defaults (GC, TLS, time zone data), and libraries that use bytecode tricks (old agents, proxies).</li><li><b>5. Roll out gradually:</b> canary one service, compare latency, memory, GC and error rates, then the rest. Keep a rollback.</li><li><b>6. Make it routine:</b> upgrade every 6 months in small steps instead of every 5 years in one risky project.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 424
+    }
+  ],
+  "quiz": [
+    {
+      "id": "java-1",
+      "topic": "java",
+      "multi": false,
+      "question": "You override equals but not hashCode, and use the object as a HashMap key. What can happen?",
+      "options": [
+        "Lookups fail because equal keys land in different buckets",
+        "Nothing, it works fine",
+        "The map sorts the keys",
+        "A compile error"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Equal objects must have the same hash code. Java records generate both methods correctly."
+    },
+    {
+      "id": "java-2",
+      "topic": "java",
+      "multi": true,
+      "question": "When will @Transactional not take effect?",
+      "options": [
+        "A method calls another method of the same class (self-invocation)",
+        "The method is private",
+        "The code catches the exception and does not rethrow it",
+        "A public method is called from another Spring bean"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Spring uses a proxy, so only calls from outside the bean pass through it. The last case is the normal, working case."
+    },
+    {
+      "id": "java-3",
+      "topic": "java",
+      "multi": false,
+      "question": "You load 100 orders, and touching each order's lazy customer runs 100 more queries. Which is a good fix?",
+      "options": [
+        "A fetch join, an entity graph, or a DTO projection",
+        "Make every relation EAGER",
+        "Add more RAM",
+        "Increase the connection pool"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "This is the N+1 problem. EAGER everywhere loads too much data in every query."
+    },
+    {
+      "id": "java-4",
+      "topic": "java",
+      "multi": false,
+      "question": "Virtual threads help the most when your service is:",
+      "options": [
+        "I/O-bound, with many requests waiting on databases or other services",
+        "CPU-bound with heavy calculations",
+        "Limited by a tiny database connection pool",
+        "Serving only one request at a time"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "They make blocking cheap. They do not add CPU cores, and a small connection pool can still be the bottleneck."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Starters",
+      "def": "one dependency like spring-boot-starter-web brings a tested set of libraries with compatible versions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Auto-configuration",
+      "def": "Boot sets up beans for you based on what is on the classpath (see the question about how it works)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Embedded server",
+      "def": "the app is a normal java -jar with Tomcat inside. No separate application server to install",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Production features",
+      "def": "Actuator for health and metrics, externalised config, graceful shutdown",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Required dependencies are clear",
+      "def": "the object cannot be created without them, so you never get a half-built object",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Immutability",
+      "def": "fields can be final ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Easy tests",
+      "def": "you pass mocks with new MyService(mockRepo) . No Spring context or reflection needed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Visible design smell",
+      "def": "if the constructor has 9 parameters, the class does too much. Field injection hides this",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "JVM",
+      "def": "runs bytecode. JRE: JVM plus standard libraries. JDK: JRE plus tools to build and diagnose (javac, jcmd, jfr). Modern distributions mostly ship the JDK",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stack",
+      "def": "one per thread. Holds method calls and local variables. Cleaned automatically when a method returns. Too deep recursion gives StackOverflowError ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Heap",
+      "def": "shared by all threads. Holds objects. The garbage collector (GC) finds objects nobody can reach any more and frees them. Running out gives OutOfMemoryError ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Self-invocation",
+      "def": "this.otherMethod() inside the same class bypasses the proxy. Fix: move the method to another bean, or restructure",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Checked exceptions",
+      "def": "by default only RuntimeException and Error cause rollback. Use rollbackFor = Exception.class if you need it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Swallowed exception",
+      "def": "a catch block that does not rethrow means Spring never sees the failure",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Object not a Spring bean",
+      "def": "created with new , so no proxy exists",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrong thread",
+      "def": "a new thread or async task does not share the caller's transaction",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Detect it",
+      "def": "turn on SQL logging in tests, count queries (for example with Hibernate statistics or a datasource proxy), and assert a maximum",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix 1, fetch join",
+      "def": "select o from Order o join fetch o.customer ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix 2, entity graph",
+      "def": "@EntityGraph on the repository method",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix 3, DTO projection",
+      "def": "select only the fields you need into a DTO. Often the best for read APIs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix 4, batch fetching",
+      "def": "@BatchSize loads related rows in groups",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why attractive",
+      "def": "you keep simple blocking code (easy to read, debug, and trace in a stack trace) and still get high concurrency. WebFlux gets similar scale, but you must write everything in a reactive style, and every library in the chain must be non-blocking",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Spring Boot 3.2+",
+      "def": "enable with spring.threads.virtual.enabled=true ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When it does not help",
+      "def": "CPU-bound work (you are limited by cores, not waiting). Also, the bottleneck often moves to a downstream resource, such as the database connection pool . Ten thousand virtual threads still wait for 20 connections",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pinning",
+      "def": "in Java 21 to 23, a virtual thread inside a synchronized block that blocks can pin its carrier thread. Newer JDKs reduce this, and ReentrantLock avoids it. Check the JDK version you run",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "ThreadLocal",
+      "def": "works, but creating huge numbers of virtual threads with heavy thread-locals wastes memory",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Java Memory Model",
+      "def": "without synchronisation, one thread may never see another thread's write (CPU caches and compiler reordering). A happens-before relation (unlock → lock, volatile write → read, thread start and join, final fields) makes a write visible and ordered",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Check-then-act bug",
+      "def": "if (!map.containsKey(k)) map.put(k, v) is not atomic, even in a ConcurrentHashMap . Use putIfAbsent or computeIfAbsent (and keep the lambda short and free of other map updates)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Best strategy",
+      "def": "avoid shared mutable state: immutable objects , thread confinement, message passing. Use locks only where sharing is real",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Virtual threads",
+      "def": "blocking inside synchronized could pin the carrier thread in older versions (fixed in JDK 24). Prefer ReentrantLock in code that blocks for a long time, on older JDKs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Thread starvation deadlock",
+      "def": "a pool of 10 threads runs 10 tasks. Each task submits a sub-task to the same pool and waits for it ( future.get() ). All 10 threads wait for sub-tasks that cannot start because no thread is free. Nothing moves, and there is no error message. A thread dump s…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Common ForkJoinPool problem",
+      "def": "CompletableFuture.supplyAsync(...) without an executor uses ForkJoinPool.commonPool() , which has about cores − 1 threads and is shared by the whole JVM (parallel streams too). One blocking call (HTTP, JDBC) can use all threads and stop unrelated code. Alwa…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unbounded queues",
+      "def": "Executors.newFixedThreadPool uses an unbounded queue. Under load it fills memory instead of rejecting work. Build a ThreadPoolExecutor with a bounded queue and a rejection policy (for example caller-runs, which slows the producer: natural back-pressure)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Sizing",
+      "def": "CPU-bound ≈ number of cores. I/O-bound ≈ cores × (1 + wait time ÷ compute time), then test. With virtual threads you do not need to size a pool for blocking I/O, but you still must limit access to scarce resources (database connections) with a semaphore or …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lost errors and context",
+      "def": "an exception in an async task is stored in the future and nobody sees it unless you handle it ( exceptionally , handle ). MDC, security and transaction context do not move to the new thread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Diagnose",
+      "def": "jstack or jcmd Thread.print (look at what pools are waiting for), thread-pool metrics (active, queue size, rejected), and an alert on queue growth",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Class loading",
+      "def": "classes are loaded lazily , the first time they are used, by class loaders that delegate to their parent first (so java.lang.String cannot be replaced). A class is loaded, verified , prepared, and initialised (static initialisers run once, and are thread-sa…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Execution and JIT",
+      "def": "code starts in the interpreter . The JVM counts invocations and loops. Hot methods are compiled by C1 (fast compile, light optimisation, with profiling) and the hottest by C2 (slow compile, heavy optimisation: inlining, loop unrolling, escape analysis , dev…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consequences",
+      "def": "warm-up : a fresh JVM is slow for the first seconds or minutes. A cold pod with full traffic gives bad latency. Benchmarks without warm-up are wrong (use JMH). Deoptimisation : if an assumption breaks (a new class appears at a call site), the JIT code is th…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Escape analysis",
+      "def": "if an object never leaves a method, the JIT can avoid allocating it on the heap ( scalar replacement ). So short-lived small objects are often cheaper than you think, and \"optimising\" them by hand can be useless",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Strings",
+      "def": "immutable; literals are interned in a pool; compact strings use one byte per character for Latin-1 text",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tools",
+      "def": "JFR (Java Flight Recorder) and async-profiler for low-overhead profiling in production, jcmd , heap dumps, GC logs ( -Xlog:gc* )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Startup improvements",
+      "def": "AppCDS (class data sharing) for faster start, CRaC (checkpoint and restore) where available, and GraalVM native image for the fastest start but with limits (see the earlier question)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Java (or Kotlin)",
+      "def": "complex business domains, long-lived systems, strong typing, great tooling, big teams, high throughput with a mature ecosystem. Kotlin reduces boilerplate and adds null-safety, and runs on the same ecosystem",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Node.js / TypeScript",
+      "def": "I/O-heavy APIs, BFFs, real-time features, and when the team is full-stack JavaScript and shares types with the frontend",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Python",
+      "def": "data and ML, scripting, glue. Not the first pick for high-throughput services, but fine when the work is in libraries",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decide by",
+      "def": "team skills and hiring market, existing systems, performance and latency needs, domain complexity, operational model, and the library you cannot live without (for AI work often Python)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "You load 100 orders with one query. Each order has a lazy customer relation. When your code or the JSON serializer touches order.getCustomer(), JPA runs one more query for each order. That is 1 + 100 queries. It is invisible in dev with 5 rows and a disaster in production with 10,000.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "java"
+    },
+    {
+      "claim": "A platform thread is expensive (about 1 MB of stack, managed by the OS), so a pool of 200 threads limits concurrency. A virtual thread is cheap and managed by the JVM. When it blocks on I/O, the JVM parks it and reuses the carrier thread. You can have hundreds of thousands.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "java"
+    },
+    {
+      "claim": "3. Threads stuck? Take 3 thread dumps (jcmd <pid> Thread.print) 10 seconds apart. Threads waiting on the same lock or on the connection pool show a bottleneck.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "java"
+    },
+    {
+      "claim": "6. Make it routine: upgrade every 6 months in small steps instead of every 5 years in one risky project.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "java"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use fields that do not change for hash codes. Mutating a key after inserting it loses the entry.",
+      "source": "java"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Circular dependencies fail early instead of being silently patched.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "jv2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Use fields that do not change for hash codes. Mutating a key after inserting it loses the entry.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "jv4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "4. Pool exhausted? A connection not returned (missing close, long transaction, slow external call inside a transaction).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "jv11",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Avoid a different language for every service. Each language adds tooling, security patching, on-call knowledge and hiring needs. A small &quot;approved list&quot; is healthy.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-jv2",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 16,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 47,
+    "numbers": 4,
+    "pitfalls": 4,
+    "drills": 1
+  },
+  "words": 3285
+}

@@ -1,0 +1,87 @@
+{
+  "primer": "A vector index answers one question very fast: which stored vectors point in roughly the same direction as this query vector? Everything practical about it is a consequence of that approximation. The graph is built once with a fixed link count, so recall is bounded by construction and can only be recovered at query time by searching wider. And because the index is a copy of your data, filters (tenant, language, date) must be part of the search, not a tidy-up afterwards.",
+  "pitch60": "I treat Qdrant as an index, never as a system of record. Chunks are embedded, filtered by tenant at search time and stored with metadata for citations. I size memory from vectors × dimensions × bytes and pick quantisation to fit, then verify recall on a golden set rather than trusting defaults. Embedding model changes are a new collection plus a backfill, never an in-place upgrade, because vectors from two models live in different spaces.",
+  "prereqs": ["db"],
+  "explainer": "vector.hnsw",
+  "probes": [
+    {
+      "q": "Why does raising ef help recall but not fix a wrong embedding model?",
+      "why": "Separates an approximation knob from a representation error; a great search cannot rescue bad vectors."
+    },
+    {
+      "q": "What happens to your memory budget when the embedding dimension doubles?",
+      "why": "Linear growth in vector storage plus slower distance computation; you must reason about it, not guess."
+    },
+    {
+      "q": "How do you run a tenant filter without starving the results?",
+      "why": "Filter-inside-search plus payload index is the only answer that survives a strict filter."
+    }
+  ],
+  "refs": [
+    {
+      "id": "hnsw",
+      "title": "Efficient and robust approximate nearest neighbor search using HNSW graphs (Malkov, Yashunin)",
+      "url": "https://arxiv.org/abs/1603.09320",
+      "as_of": "2016"
+    },
+    {
+      "id": "qdrant-filtering",
+      "title": "Qdrant: filtering and payload indexes",
+      "url": "https://qdrant.tech/documentation/concepts/filtering/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "qdrant-quantization",
+      "title": "Qdrant: quantization (scalar, binary, product)",
+      "url": "https://qdrant.tech/documentation/guides/quantization/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "measure",
+      "body": "Take fifty queries with known correct chunk ids. Measure recall@5 at three ef values. If recall barely moves, your bottleneck is chunking or the embedding model, not the search width.",
+      "source": "vector"
+    },
+    {
+      "kind": "lab",
+      "body": "Delete one tenant's points and re-run a query with that tenant filter. If results are empty rather than wrong, filter-during-search is working; if you get another tenant's chunk, isolation is broken.",
+      "source": "vector"
+    },
+    {
+      "kind": "predict",
+      "body": "Before switching embedding models, write down the migration: new collection name, backfill job, alias switch, rollback. If it needs a downtime window, the design is not finished.",
+      "source": "vector"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Filtration returns very few or no results even though matching documents exist.",
+      "cause": "The filter was applied to the top-k after the search, so a strict predicate (one tenant, one language) eliminates almost everything the graph returned.",
+      "detect": "Compare hit counts with and without the filter for the same query; a collapse points at post-filtering.",
+      "fix": "Filter inside the traversal, index the filtered payload fields, and raise the candidate pool when the filter is very selective.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Search quality drops after an embedding model upgrade.",
+      "cause": "New query vectors are compared against old document vectors from a different embedding space.",
+      "detect": "Sample nearest neighbours; results look random rather than wrong, which is the signature of mismatched spaces.",
+      "fix": "Build a new collection, re-embed every document, evaluate on the golden set, then switch an alias and keep the old collection for rollback.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The vector store no longer fits in memory and latency spikes.",
+      "cause": "Full-precision vectors for a large corpus with default settings; the process starts swapping or reading from disk on every query.",
+      "detect": "Watch resident memory against the theoretical size of vectors × dimensions × 4 bytes × 1.5 for graph overhead.",
+      "fix": "Quantise (scalar or binary) with rescoring, keep full vectors on disk, and re-measure recall after compressing.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "KnowledgeHub chatbot",
+      "claim": "Tenant-filtered vector search with a measured recall target.",
+      "star": "Situation: thousands of documents across tenants. Task: accurate retrieval without leaks. Action: filter-inside-search with payload indexes, quantisation to fit memory, recall@5 gate in CI. Result: answers cite the right page and no cross-tenant hit was observed in testing."
+    }
+  ]
+}

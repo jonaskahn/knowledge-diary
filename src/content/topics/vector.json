@@ -1,0 +1,532 @@
+{
+  "id": "vector",
+  "quizTopic": "vector",
+  "name": "Vector search with Qdrant",
+  "title": "Vector search with Qdrant",
+  "stage": "find",
+  "role": "Finds text by meaning.",
+  "cv": "On your CV: DTP4a loads data into Qdrant for retrieval",
+  "introHtml": "<p>You do not need to know the maths of every index. You need to explain <b>why</b> search is approximate, what the settings trade, and how you keep tenants apart and memory under control.</p>",
+  "figures": [
+    {
+      "caption": "HNSW is like a motorway, a main road, then a street. You get close quickly, then look around locally.",
+      "label": "HNSW search: start on a sparse top layer, jump close, then go down to the dense bottom layer",
+      "svg": "<svg viewBox=\"0 0 760 250\" role=\"img\" aria-label=\"HNSW search: start on a sparse top layer, jump close, then go down to the dense bottom layer\">\n<text x=\"20\" y=\"24\" class=\"tl\">LAYER 2 · FEW NODES, LONG JUMPS</text>\n<text x=\"20\" y=\"94\" class=\"tl\">LAYER 1 · MORE NODES, MEDIUM JUMPS</text>\n<text x=\"20\" y=\"164\" class=\"tl\">LAYER 0 · ALL VECTORS, SHORT STEPS</text>\n<circle cx=\"120\" cy=\"50\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"250\" cy=\"50\" r=\"12\" class=\"bx\"></circle><circle cx=\"400\" cy=\"50\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"640\" cy=\"50\" r=\"12\" class=\"bx\"></circle>\n<circle cx=\"120\" cy=\"120\" r=\"12\" class=\"bx\"></circle><circle cx=\"250\" cy=\"120\" r=\"12\" class=\"bx\"></circle><circle cx=\"400\" cy=\"120\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"520\" cy=\"120\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"640\" cy=\"120\" r=\"12\" class=\"bx\"></circle><circle cx=\"710\" cy=\"120\" r=\"12\" class=\"bx\"></circle>\n<circle cx=\"60\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"120\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"190\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"250\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"320\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"400\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"460\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"520\" cy=\"190\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"580\" cy=\"190\" r=\"12\" class=\"bx ac\"></circle><circle cx=\"640\" cy=\"190\" r=\"12\" class=\"bx\"></circle><circle cx=\"710\" cy=\"190\" r=\"12\" class=\"bx\"></circle>\n<path d=\"M132 50H386\" class=\"ar\"></path><path d=\"M400 62V106\" class=\"ar\"></path><path d=\"M412 120H506\" class=\"ar\"></path><path d=\"M520 132V176\" class=\"ar\"></path><path d=\"M532 190H566\" class=\"ar\"></path>\n<text x=\"580\" y=\"226\" class=\"tx\" text-anchor=\"middle\">nearest match</text>\n<text x=\"20\" y=\"240\" class=\"tm\">The search takes a few big jumps, then small steps. It never checks every vector, so it is fast but may miss the true best one.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "three ways to handle many tenants",
+      "caption": "StrategyIsolationCost per tenantOperationsPick it when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Strategy</th><th>Isolation</th><th>Cost per tenant</th><th>Operations</th><th>Pick it when</th></tr>\n<tr><td>One collection, payload filter by tenant</td><td>Logical (a filter)</td><td>Very low</td><td>Simple, one index to manage</td><td>Many small tenants. Index the tenant field.</td></tr>\n<tr><td>Custom shard key per tenant</td><td>Physical routing</td><td>Low to medium</td><td>Medium, you manage shard keys</td><td>Some big tenants that need to be moved or isolated</td></tr>\n<tr><td>Collection per tenant</td><td>Strong</td><td>High (each has its own index and overhead)</td><td>Hard at hundreds of tenants</td><td>Few tenants, strict contract or different embedding models</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "vs1",
+      "topic": "vector",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is an embedding? Why do we compare vectors with cosine similarity?",
+      "answerHtml": "<div class=\"ans\">\n<p>An embedding is a list of numbers (for example 1024 of them) that represents the <i>meaning</i> of a text. A model is trained so that similar meanings get similar lists. Search then becomes geometry: find the vectors closest to the question vector.</p>\n<p><b>Cosine similarity</b> measures the <i>angle</i> between two vectors, not their length. We use it because the direction carries the meaning, while the length can change with text length. If vectors are normalised (length 1), cosine and dot product give the same ranking, and dot product is faster.</p>\n<div class=\"say\"><b>Say it like this</b>Use the distance metric the embedding model was trained with. The model card tells you which one.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Use the distance metric the embedding model was trained with. The model card tells you which one.</div>",
+      "example": "",
+      "words": 109
+    },
+    {
+      "id": "vs2",
+      "topic": "vector",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do vector databases use approximate search instead of exact search?",
+      "answerHtml": "<div class=\"ans\">\n<p>Exact search compares the question with <b>every</b> vector. With 50 million vectors of 1024 numbers, that is far too slow for a live chatbot. Approximate nearest neighbour (ANN) search builds an index so it only checks a small part of the data, and returns the correct answer most of the time (for example 95 to 99 percent recall).</p>\n<ul><li><b>Gain:</b> milliseconds instead of seconds.</li><li><b>Cost:</b> it may miss the true best match. You tune how often with index settings.</li><li><b>Exception:</b> for a small set (a few thousand vectors) or after a strict filter, exact search can be fine.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 95
+    },
+    {
+      "id": "vs3",
+      "topic": "vector",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Explain HNSW. What do m, ef_construct, and ef change?",
+      "answerHtml": "<div class=\"ans\">\n<p>HNSW builds a layered graph (see the picture). Each vector links to its near neighbours. Search starts at the top layer, moves greedily toward the query, then drops down a layer and repeats until the bottom layer.</p>\n<div class=\"tw\"><table>\n<tr><th>Setting</th><th>Meaning</th><th>Higher value gives</th><th>But costs</th></tr>\n<tr><td><code>m</code></td><td>Links per node</td><td>Better recall</td><td>More memory</td></tr>\n<tr><td><code>ef_construct</code></td><td>Search width while building</td><td>Better graph quality</td><td>Slower indexing</td></tr>\n<tr><td><code>ef</code> (query time)</td><td>Search width per query</td><td>Better recall</td><td>Higher latency</td></tr>\n</table></div>\n<p>The <code>ef</code> setting is the easiest to tune in production: it needs no rebuild, so you can trade speed for recall per request.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 84
+    },
+    {
+      "id": "vs4",
+      "topic": "vector",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is filtering inside the vector search better than filtering the results afterwards?",
+      "answerHtml": "<div class=\"ans\">\n<p>Imagine you ask for the top 10 and the tenant filter removes 9 of them after the search. You now have 1 result, even though thousands of good ones exist. This is <b>post-filtering</b>, and it breaks recall when the filter is strict (and a tenant filter is always strict).</p>\n<p>Qdrant applies the filter <i>during</i> graph traversal, so you still get 10 valid results. For this to be fast, create a <b>payload index</b> on every field you filter by (tenant, language, category). Without that index, the filter itself becomes slow.</p>\n<ul><li>Tenant ID filter is a security rule, so add it in server code, never trust the client to send it.</li><li>Check the real latency with your filter, not only with an empty one.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 121
+    },
+    {
+      "id": "vs5",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Collection per tenant vs one shared collection. How do you decide?",
+      "answerHtml": "<div class=\"ans\">\n<p>Use the table above as a start. The questions behind the decision:</p>\n<ul><li><b>How many tenants?</b> Hundreds of collections add memory and management overhead. A shared collection scales better.</li><li><b>How strict is isolation?</b> A contract that forbids shared infrastructure pushes you to separate collections (or even clusters). Otherwise a filter enforced in code is normal.</li><li><b>Do tenants differ in size?</b> One huge tenant in a shared index can slow others. Give it its own shard or collection.</li><li><b>Do they need different embedding models?</b> Vectors from different models cannot share a collection, so separate collections are needed.</li><li><b>Deletion:</b> deleting all of one tenant's data is trivial with a collection, and a filtered delete with a shared one (works, but test it).</li></ul>\n<div class=\"say\"><b>Say it like this</b>I start shared with a tenant index, and I move large or strict tenants out. That keeps the default cheap and the exception possible.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I start shared with a tenant index, and I move large or strict tenants out. That keeps the default cheap and the exception possible.</div>",
+      "example": "",
+      "words": 142
+    },
+    {
+      "id": "vs6",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Vectors do not fit in RAM. What do you do, and what is the trade-off?",
+      "answerHtml": "<div class=\"ans\">\n<p>Memory is the main cost of vector search, so you reduce it in steps and measure recall after each one.</p>\n<ul><li><b>Scalar quantization (int8):</b> about 4 times smaller, small recall loss. Usually the first step.</li><li><b>Binary quantization:</b> up to about 32 times smaller, works best with high-dimension models. Larger recall loss.</li><li><b>Product quantization:</b> larger savings, bigger accuracy loss, slower.</li><li><b>Rescoring with originals:</b> keep the compressed vectors in RAM for the fast search, keep the full vectors on disk, and rescore the top candidates. You recover most accuracy.</li><li><b>On-disk storage:</b> put original vectors or payloads on fast SSD, keep the graph in RAM.</li><li><b>Smaller dimension:</b> some models allow shorter vectors with little loss.</li></ul>\n<p>Always compare recall on your golden set before and after. A saving that hurts answers is not a saving.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 125
+    },
+    {
+      "id": "vs7",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "You want to change the embedding model. Why is this hard, and how do you do it without downtime?",
+      "answerHtml": "<div class=\"ans\">\n<p>Vectors from two models live in different spaces, so you cannot compare them. Changing the model means <b>re-embedding everything</b>.</p>\n<ul><li><b>1.</b> Create a new collection for the new model.</li><li><b>2.</b> Re-embed in the background from the source data (this is why the pipeline should keep the raw text, so you do not re-crawl).</li><li><b>3.</b> Run the golden set on both collections and compare recall.</li><li><b>4.</b> Switch traffic with a collection <b>alias</b>, per tenant if you want a slow rollout.</li><li><b>5.</b> Keep the old collection for a few days as a rollback, then delete it.</li></ul>\n<p>Store the model name and version in the payload or the collection name, so you always know what produced a vector.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 110
+    },
+    {
+      "id": "sr-vec1",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "HNSW vs IVF vs flat (brute force) vs disk-based indexes. When is each right?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Index</th><th>Idea</th><th>Good</th><th>Bad</th></tr>\n<tr><td><b>Flat</b> (exact)</td><td>Compare with every vector</td><td>100% recall, no build time, simple</td><td>Cost grows linearly. OK up to roughly tens of thousands, or with a strong filter that leaves few candidates.</td></tr>\n<tr><td><b>HNSW</b></td><td>Layered graph; walk towards the nearest neighbours</td><td>Fast, high recall, supports inserts</td><td>Needs RAM (graph + vectors), build is slow, deletes leave holes until a rebuild</td></tr>\n<tr><td><b>IVF</b> (clusters)</td><td>Group vectors into clusters, search the nearest few clusters</td><td>Smaller memory, fast to build, good with compression (PQ)</td><td>Recall depends on <code>nprobe</code>; needs training and re-training when data drifts</td></tr>\n<tr><td><b>Disk-based</b> (DiskANN-style, mmap with quantization)</td><td>Graph on SSD, compressed copy in RAM</td><td>Huge collections on cheap hardware</td><td>Higher latency; needs fast NVMe; tuning is harder</td></tr>\n</table></div>\n<ul><li><b>Small collections</b> (and filtered queries that leave few points): exact search can be both faster and perfectly accurate. Qdrant itself uses a full scan when a filter is very selective.</li><li><b>Most RAG systems</b> (up to some tens of millions of vectors) are fine with HNSW + scalar quantization.</li><li><b>Choose by constraints:</b> RAM budget, recall target (for example 95 percent at 50 ms), update rate, and the cost of a rebuild.</li><li><b>Always measure recall</b> against exact search on a sample of your real queries, and tune <code>ef</code> (query time) separately from <code>m</code> and <code>ef_construct</code> (build time).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 195
+    },
+    {
+      "id": "sr-vec2",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why can filtered vector search lose recall or become slow? What do payload indexes change?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>The problem:</b> an HNSW graph is built over <b>all</b> points. If you filter after the search (post-filtering), you may keep very few of the top results, or none. If you filter during the walk, a strict filter removes most nodes, the graph becomes <b>disconnected</b> for that query, and the search can stop early with poor recall or waste time visiting rejected nodes.</li><li><b>Selective filters</b> (a single tenant out of 10,000) are the worst case, and this is exactly the multi-tenant case.</li><li><b>What a database does:</b> Qdrant estimates the <b>cardinality</b> of the filter using payload indexes. If few points match, it skips HNSW and scans those points directly (exact). If many match, it walks the graph with the filter. For multi-tenant data it can also build <b>extra graph links inside a tenant</b> when you mark the tenant field as the tenant key (<code>is_tenant</code> index), so the walk stays inside one tenant.</li><li><b>Payload index:</b> without an index on the filter field, the database must read the payload of each candidate. Create indexes for every field that you filter on (keyword, integer, datetime, geo), and the right type.</li><li><b>Design choices:</b> partition by tenant (collection or shard key) for big tenants; use a payload filter for many small tenants; avoid filters with many <code>OR</code> values on huge sets.</li><li><b>Test:</b> measure recall and latency <b>with the real filters</b>, for small and large tenants, not only unfiltered. Check that results do not change between filtered and exact search.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 237
+    },
+    {
+      "id": "sr-vec3",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why can the \"best\" model on a leaderboard be the wrong embedding model for you? What do you test before you choose?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Leaderboards (MTEB and others) are averages</b> over many tasks and languages. Your data is one domain, in your languages (for example Vietnamese, German, English mixed), with your document lengths and your user phrasing. A model that is top on average can be mediocre on your data.</li><li><b>Practical factors:</b> <b>language coverage</b>, <b>max input length</b> (chunks longer than the limit are cut silently), <b>dimension</b> (memory = vectors × dimension × bytes; some models allow shorter vectors with little loss, called Matryoshka), <b>query vs document prefixes</b> (some models need &quot;query:&quot; and &quot;passage:&quot; instructions, and forgetting them lowers quality), <b>speed and cost</b>, and <b>license</b> and data residency (can the text go to a hosted API?).</li><li><b>Test on your own data:</b> build a small judged set (100 to 300 real questions with the right chunks marked). Compare candidates by <b>recall@k and MRR</b>, then also run the full pipeline with the reranker, because a better embedding sometimes adds nothing after reranking.</li><li><b>Hybrid and sparse:</b> check if BM25 or a sparse model adds more than a bigger dense model. Often it does for names, codes and numbers.</li><li><b>Total cost:</b> re-embedding the whole corpus when you change the model is slow and costly, so store the model name and version with every vector and plan a blue-green re-index (new collection, switch an alias).</li><li><b>Domain gaps:</b> if quality is still low, consider fine-tuning an embedding model on pairs from your domain. This is cheaper than fine-tuning an LLM, but needs data and an evaluation set.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 241
+    },
+    {
+      "id": "dd-vec1",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does an HNSW search work step by step, and how does a vector database like Qdrant store and index data (segments, WAL, quantization, memory-mapping)?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>HNSW search:</b></p>\n<ul><li>The index is a <b>multi-layer graph</b>. Each point is on layer 0, and a random few are also on higher layers (the chance falls exponentially). Higher layers are sparse &quot;highways&quot;, layer 0 has everything.</li><li><b>Search:</b> start at the entry point on the top layer, move greedily to the neighbour closest to the query until no neighbour is closer, then drop one layer and repeat. On layer 0 run a <b>best-first search with a candidate list of size <code>ef</code></b> and return the best k. A bigger <code>ef</code> gives better recall and more latency.</li><li><b>Insert:</b> choose a random top layer for the new point, find its nearest neighbours with a search of size <code>ef_construct</code>, and connect it to up to <code>m</code> neighbours (up to 2×<code>m</code> on layer 0), pruning links with a heuristic that keeps diverse neighbours. This is why building is slow and why a higher <code>ef_construct</code> gives a better graph.</li><li><b>Deletes</b> mark a point as removed. The graph links remain until the segment is rebuilt, so heavy delete traffic hurts quality until optimisation.</li></ul>\n<p><b>Qdrant storage model (the ideas that matter):</b></p>\n<ul><li>A collection is split into <b>shards</b>, and each shard into <b>segments</b>. A segment holds vectors, payload, and its own index. Small new segments are searched without an HNSW graph (by scan); a background <b>optimizer</b> merges them into bigger segments and builds HNSW once a segment passes an indexing threshold.</li><li><b>Write-ahead log (WAL):</b> every write is logged first, so a crash does not lose acknowledged data.</li><li><b>Quantization:</b> scalar (float32 → int8, 4× smaller), product (much smaller, lower accuracy), binary (32× smaller, good for some high-dimensional embeddings). Quantized vectors are kept in RAM for fast scoring, and the original vectors can stay on disk for <b>rescoring</b> the top candidates. This keeps recall high with less memory.</li><li><b>Memory-mapping and on-disk options:</b> vectors or the HNSW graph can live on disk (mmap), and the OS page cache holds the hot parts. Fast NVMe makes this practical, slow disks make it painful.</li><li><b>Payload indexes</b> (keyword, integer, datetime, geo, full-text) speed up filters and let the planner estimate how selective a filter is.</li></ul>\n<p><b>Consequence for operations:</b> after a big import, the optimizer works in the background. Search can be slower until it finishes. Monitor the number of segments, the indexed vector count, and the optimizer status.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 375
+    },
+    {
+      "id": "dd-vec2",
+      "topic": "vector",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "How do you size a vector database for 10 million documents? Do the memory maths. When would you choose pgvector, Qdrant, or Elasticsearch/OpenSearch?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Memory maths (example):</b> 10 million vectors, 1024 dimensions.</p>\n<ul><li><b>Raw float32:</b> 10,000,000 × 1024 × 4 bytes ≈ <b>41 GB</b>.</li><li><b>HNSW graph:</b> with <code>m = 16</code> layer 0 has up to 32 links of 4 bytes per point ≈ 128 bytes, so about <b>1.3 GB</b> plus small upper layers.</li><li><b>Payload and indexes:</b> depends on your metadata; 200 bytes per point is 2 GB. Payload indexes add more.</li><li><b>Total in RAM without quantization:</b> roughly 45 to 50 GB, and you need <b>headroom</b> (30 to 50 percent) for optimisation, segments merging and the OS. So plan for a 64 to 96 GB node, or shard.</li><li><b>With scalar quantization (int8):</b> quantized vectors ≈ 10 GB in RAM, originals on disk for rescoring. The RAM need drops to about 15 to 20 GB. Test the recall loss on your data.</li><li><b>With binary quantization or smaller embeddings</b> (shorter Matryoshka vectors) the need drops further.</li></ul>\n<p><b>Other limits to check:</b> query rate (QPS) and p95 latency target, insert rate and re-index time, replication (×2 or ×3 storage), backup and restore time, and the cost of a model change (re-embed 10 million documents).</p>\n<div class=\"tw\"><table>\n<tr><th></th><th>pgvector (PostgreSQL)</th><th>Qdrant / dedicated vector DB</th><th>Elasticsearch / OpenSearch</th></tr>\n<tr><td>Best when</td><td>Data is already in PostgreSQL; up to a few million vectors; you want joins and transactions</td><td>Vector search is a core feature; tens or hundreds of millions of vectors; heavy filtering and multi-tenancy; high QPS</td><td>You already run it for text search and want hybrid search in one system</td></tr>\n<tr><td>Strength</td><td>One system, ACID, SQL filters, simple operations</td><td>Purpose-built: quantization, filtered HNSW, sharding, payload indexes</td><td>BM25 + vectors + aggregations together</td></tr>\n<tr><td>Watch out</td><td>Index build and memory on one node; dimension limits for indexes (check version); HNSW + filter recall needs care</td><td>One more system; sync with the source of truth</td><td>Heavier to operate; vector features and tuning differ by version</td></tr>\n</table></div>\n<p><b>Decision rule:</b> start with what you already operate (pgvector or your search engine) if the scale and filters allow. Move to a dedicated vector database when measurements show a limit (recall with filters, latency, memory, build time), not before.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 329
+    }
+  ],
+  "quiz": [
+    {
+      "id": "vector-1",
+      "topic": "vector",
+      "multi": false,
+      "question": "Why is filtering during the vector search better than filtering the top results afterwards?",
+      "options": [
+        "A strict filter after the search can leave you with very few results",
+        "Post-filtering is always faster",
+        "Filters cannot be used inside HNSW",
+        "It removes the need for a payload index"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "If 9 of the top 10 fail the filter, you get 1 result even though many valid ones exist. Filter during the traversal and index the filter fields."
+    },
+    {
+      "id": "vector-2",
+      "topic": "vector",
+      "multi": true,
+      "question": "Which techniques reduce the memory used by vectors?",
+      "options": [
+        "Scalar quantization (int8)",
+        "Binary quantization",
+        "Keep full vectors on disk and rescore the top candidates",
+        "Raising ef at query time"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Raising ef only changes recall and latency, not memory. Always check recall on your golden set after compressing."
+    },
+    {
+      "id": "vector-3",
+      "topic": "vector",
+      "multi": false,
+      "question": "You switch to a new embedding model. What must you do?",
+      "options": [
+        "Re-embed everything into a new collection, test it, then switch an alias",
+        "Nothing, the vectors are compatible",
+        "Only re-embed the new documents",
+        "Change only the distance metric"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Vectors from different models live in different spaces and cannot be compared."
+    },
+    {
+      "id": "vector-4",
+      "topic": "vector",
+      "multi": false,
+      "question": "Which setting lets you trade recall for latency per request, without rebuilding the index?",
+      "options": [
+        "ef at search time",
+        "m",
+        "ef_construct",
+        "The collection name"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "m and ef_construct are used when the graph is built. ef is the search width and can change on each query."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Gain",
+      "def": "milliseconds instead of seconds",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Exception",
+      "def": "for a small set (a few thousand vectors) or after a strict filter, exact search can be fine",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deletion",
+      "def": "deleting all of one tenant's data is trivial with a collection, and a filtered delete with a shared one (works, but test it)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scalar quantization (int8)",
+      "def": "about 4 times smaller, small recall loss. Usually the first step",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Binary quantization",
+      "def": "up to about 32 times smaller, works best with high-dimension models. Larger recall loss",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Product quantization",
+      "def": "larger savings, bigger accuracy loss, slower",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rescoring with originals",
+      "def": "keep the compressed vectors in RAM for the fast search, keep the full vectors on disk, and rescore the top candidates. You recover most accuracy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "On-disk storage",
+      "def": "put original vectors or payloads on fast SSD, keep the graph in RAM",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Smaller dimension",
+      "def": "some models allow shorter vectors with little loss",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Choose by constraints",
+      "def": "RAM budget, recall target (for example 95 percent at 50 ms), update rate, and the cost of a rebuild",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "The problem",
+      "def": "an HNSW graph is built over all points. If you filter after the search (post-filtering), you may keep very few of the top results, or none. If you filter during the walk, a strict filter removes most nodes, the graph becomes disconnected for that query, and…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Payload index",
+      "def": "without an index on the filter field, the database must read the payload of each candidate. Create indexes for every field that you filter on (keyword, integer, datetime, geo), and the right type",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Design choices",
+      "def": "partition by tenant (collection or shard key) for big tenants; use a payload filter for many small tenants; avoid filters with many OR values on huge sets",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Test on your own data",
+      "def": "build a small judged set (100 to 300 real questions with the right chunks marked). Compare candidates by recall@k and MRR , then also run the full pipeline with the reranker, because a better embedding sometimes adds nothing after reranking",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hybrid and sparse",
+      "def": "check if BM25 or a sparse model adds more than a bigger dense model. Often it does for names, codes and numbers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Total cost",
+      "def": "re-embedding the whole corpus when you change the model is slow and costly, so store the model name and version with every vector and plan a blue-green re-index (new collection, switch an alias)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Domain gaps",
+      "def": "if quality is still low, consider fine-tuning an embedding model on pairs from your domain. This is cheaper than fine-tuning an LLM, but needs data and an evaluation set",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Search",
+      "def": "start at the entry point on the top layer, move greedily to the neighbour closest to the query until no neighbour is closer, then drop one layer and repeat. On layer 0 run a best-first search with a candidate list of size ef and return the best k. A bigger …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Insert",
+      "def": "choose a random top layer for the new point, find its nearest neighbours with a search of size ef_construct , and connect it to up to m neighbours (up to 2× m on layer 0), pruning links with a heuristic that keeps diverse neighbours. This is why building is…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Write-ahead log (WAL)",
+      "def": "every write is logged first, so a crash does not lose acknowledged data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quantization",
+      "def": "scalar (float32 → int8, 4× smaller), product (much smaller, lower accuracy), binary (32× smaller, good for some high-dimensional embeddings). Quantized vectors are kept in RAM for fast scoring, and the original vectors can stay on disk for rescoring the top…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Memory-mapping and on-disk options",
+      "def": "vectors or the HNSW graph can live on disk (mmap), and the OS page cache holds the hot parts. Fast NVMe makes this practical, slow disks make it painful",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Raw float32",
+      "def": "10,000,000 × 1024 × 4 bytes ≈ 41 GB ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "HNSW graph",
+      "def": "with m = 16 layer 0 has up to 32 links of 4 bytes per point ≈ 128 bytes, so about 1.3 GB plus small upper layers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Payload and indexes",
+      "def": "depends on your metadata; 200 bytes per point is 2 GB. Payload indexes add more",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Total in RAM without quantization",
+      "def": "roughly 45 to 50 GB, and you need headroom (30 to 50 percent) for optimisation, segments merging and the OS. So plan for a 64 to 96 GB node, or shard",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "With scalar quantization (int8)",
+      "def": "quantized vectors ≈ 10 GB in RAM, originals on disk for rescoring. The RAM need drops to about 15 to 20 GB. Test the recall loss on your data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Choose by constraints: RAM budget, recall target (for example 95 percent at 50 ms), update rate, and the cost of a rebuild.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    },
+    {
+      "claim": "Raw float32: 10,000,000 × 1024 × 4 bytes ≈ 41 GB.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    },
+    {
+      "claim": "HNSW graph: with m = 16 layer 0 has up to 32 links of 4 bytes per point ≈ 128 bytes, so about 1.3 GB plus small upper layers.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    },
+    {
+      "claim": "Payload and indexes: depends on your metadata; 200 bytes per point is 2 GB. Payload indexes add more.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    },
+    {
+      "claim": "Total in RAM without quantization: roughly 45 to 50 GB, and you need headroom (30 to 50 percent) for optimisation, segments merging and the OS. So plan for a 64 to 96 GB node, or shard.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    },
+    {
+      "claim": "With scalar quantization (int8): quantized vectors ≈ 10 GB in RAM, originals on disk for rescoring. The RAM need drops to about 15 to 20 GB. Test the recall loss on your data.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "vector"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Check the real latency with your filter, not only with an empty one.",
+      "source": "vector"
+    },
+    {
+      "kind": "extracted",
+      "body": "Test: measure recall and latency with the real filters, for small and large tenants, not only unfiltered. Check that results do not change between filtered and exact search.",
+      "source": "vector"
+    },
+    {
+      "kind": "extracted",
+      "body": "Write-ahead log (WAL): every write is logged first, so a crash does not lose acknowledged data.",
+      "source": "vector"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Tenant ID filter is a security rule, so add it in server code, never trust the client to send it.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "vs4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Do tenants differ in size? One huge tenant in a shared index can slow others. Give it its own shard or collection.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "vs5",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Do they need different embedding models? Vectors from different models cannot share a collection, so separate collections are needed.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "vs5",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "4. Switch traffic with a collection alias , per tenant if you want a slow rollout.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "vs7",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 12,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 27,
+    "numbers": 6,
+    "pitfalls": 4,
+    "drills": 3
+  },
+  "words": 2561
+}

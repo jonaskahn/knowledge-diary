@@ -1,0 +1,68 @@
+[
+  {
+    "id": "tenancy-1",
+    "topic": "tenancy",
+    "multi": false,
+    "question": "What is the main risk of the pool model, where all tenants share one app and one database?",
+    "options": [
+      "Isolation is only logical, so one missing filter can leak data, and heavy tenants affect others",
+      "It costs the most",
+      "It cannot scale",
+      "Upgrades are impossible"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Pool is the cheapest and the easiest to upgrade, but isolation depends on code, and noisy neighbours are possible."
+  },
+  {
+    "id": "tenancy-2",
+    "topic": "tenancy",
+    "multi": true,
+    "question": "Which controls reduce the noisy-neighbour problem?",
+    "options": [
+      "Per-tenant rate limits",
+      "Quotas for expensive resources such as LLM tokens",
+      "Separate queues or priorities per tenant tier",
+      "Buying one larger server and changing nothing else"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "A bigger server only delays the problem. Per-tenant metrics also help you see who uses what."
+  },
+  {
+    "id": "tenancy-3",
+    "topic": "tenancy",
+    "multi": false,
+    "question": "Which is a sign of a distributed monolith?",
+    "options": [
+      "Services must be deployed together or share one database",
+      "Each service owns its data",
+      "Services communicate through events",
+      "Each team deploys independently"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "You get the cost of network calls without the benefit of independent deployment."
+  },
+  {
+    "id": "tenancy-4",
+    "topic": "tenancy",
+    "multi": false,
+    "question": "How do you keep a plugin platform stable while tenants extend it?",
+    "options": [
+      "A small versioned contract, validation at load time, and failure isolation",
+      "Let plugins change core code",
+      "Turn off validation for speed",
+      "Release without compatibility tests"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The contract is the product. Test every plugin against each new platform version in CI."
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "infra-1",
+    "topic": "infra",
+    "multi": false,
+    "question": "Why is a liveness probe that checks the database dangerous?",
+    "options": [
+      "A short database problem restarts every pod and turns a small incident into an outage",
+      "Liveness probes cannot make network calls",
+      "It makes pods start slower",
+      "Kubernetes ignores failing probes"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Keep liveness simple. Put dependency checks in the readiness probe, which only removes the pod from the Service."
+  },
+  {
+    "id": "infra-2",
+    "topic": "infra",
+    "multi": true,
+    "question": "Which statements about resource requests and limits are true?",
+    "options": [
+      "A container that goes over its memory limit can be OOMKilled",
+      "A container over its CPU limit is throttled, not killed",
+      "The scheduler uses requests to place pods on nodes",
+      "A request is a hard maximum that the container can never exceed"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The limit is the maximum. The request is what the scheduler reserves."
+  },
+  {
+    "id": "infra-3",
+    "topic": "infra",
+    "multi": false,
+    "question": "Kubernetes Secrets are base64-encoded. What does that mean for security?",
+    "options": [
+      "It is encoding, not encryption, so you need access control and encryption at rest",
+      "They are strongly encrypted by default",
+      "Cluster admins cannot read them",
+      "They are safe to commit to Git"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Anyone with the right access can decode them. Vault adds policies, an audit log, rotation and dynamic secrets."
+  },
+  {
+    "id": "infra-4",
+    "topic": "infra",
+    "multi": false,
+    "question": "Which release strategy has the smallest blast radius when something is wrong?",
+    "options": [
+      "Canary: send a small share of traffic to the new version first",
+      "Replace all pods at once",
+      "Blue-green with an instant full switch",
+      "Edit the pods by hand"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A canary exposes only 1 to 5 percent of users while you watch the metrics. It needs good metrics and traffic control."
+  }
+]

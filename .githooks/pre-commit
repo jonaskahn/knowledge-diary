@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs before each commit: keep generated content, types and budgets honest.
+set -e
+
+echo "→ content in sync with the book"
+node scripts/extract-content.mjs >/dev/null
+node scripts/make-indexes.mjs >/dev/null
+node scripts/make-search-index.mjs >/dev/null
+git diff --quiet -- src/content public/search.json || {
+  echo "✗ generated content is stale. Run 'make data' and stage the result."
+  exit 1
+}
+
+echo "→ content invariants"
+node scripts/check-data.mjs
+
+echo "→ knowledge lint"
+node scripts/lint-knowledge.mjs
+
+echo "→ typecheck"
+pnpm check >/dev/null 2>&1 || {
+  echo "✗ svelte-check failed. Run 'pnpm check' to see the errors."
+  exit 1
+}
+
+echo "✓ pre-commit ok"

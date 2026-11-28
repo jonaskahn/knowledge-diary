@@ -1,0 +1,68 @@
+[
+  {
+    "id": "recsys-1",
+    "topic": "recsys",
+    "multi": false,
+    "question": "What is the best way to help a brand-new item that has no clicks yet?",
+    "options": [
+      "Use its content features or embedding, and give it a small exploration share",
+      "Hide it until it has clicks",
+      "Use only collaborative filtering",
+      "Copy the most popular item"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Collaborative filtering needs behaviour data. Content features place the item near similar items, and exploration collects the first clicks."
+  },
+  {
+    "id": "recsys-2",
+    "topic": "recsys",
+    "multi": true,
+    "question": "Which signals are usually stronger than a simple click?",
+    "options": [
+      "A save or bookmark",
+      "A return visit",
+      "A purchase or a successful outbound click",
+      "An impression (the item was only shown)"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "An impression is not interest. Log impressions for training, but do not count them as positive."
+  },
+  {
+    "id": "recsys-3",
+    "topic": "recsys",
+    "multi": false,
+    "question": "A model wins offline but loses in an A/B test. A common reason is:",
+    "options": [
+      "Offline data was produced by the old system, so it rewards copying it",
+      "A/B tests are always wrong",
+      "Offline metrics cannot be calculated",
+      "The test ran for too long"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Items the old system never showed have no clicks, so a better model can look worse offline. Use offline metrics as a filter and A/B tests for the decision."
+  },
+  {
+    "id": "recsys-4",
+    "topic": "recsys",
+    "multi": false,
+    "question": "A visitor has not given consent for tracking. What can you still do?",
+    "options": [
+      "Session-based recommendations from what they do in this visit",
+      "Build a long-term profile anyway",
+      "Match them to their email address",
+      "Store a hidden identifier"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Design the recommender to degrade gracefully: full personalisation with consent, session level without it."
+  }
+]

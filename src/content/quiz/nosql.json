@@ -1,0 +1,86 @@
+[
+  {
+    "id": "nosql-1",
+    "topic": "nosql",
+    "multi": false,
+    "question": "With N = 3 replicas, which setting gives strong reads through quorum overlap?",
+    "options": [
+      "W = 2 and R = 2",
+      "W = 1 and R = 1",
+      "W = 1 and R = 2",
+      "W = 0 and R = 3"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "R + W must be greater than N. 2 + 2 = 4 is greater than 3. W = 1 and R = 2 gives only 3. Sloppy quorums and clock skew can still cause surprises."
+  },
+  {
+    "id": "nosql-2",
+    "topic": "nosql",
+    "multi": true,
+    "question": "Which are traits of an LSM tree storage engine?",
+    "options": [
+      "Writes are sequential appends to a log and a memtable",
+      "Background compaction merges immutable files",
+      "Deletes create tombstones",
+      "Pages are updated in place on disk"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "In-place page updates are the B-tree style. An LSM tree trades read and write amplification for very fast writes."
+  },
+  {
+    "id": "nosql-3",
+    "topic": "nosql",
+    "multi": false,
+    "question": "What is wrong with node = hash(key) % N when you add a node?",
+    "options": [
+      "Most keys move to a different node",
+      "Nothing, it is ideal",
+      "It cannot hash strings",
+      "It always creates hot keys"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Consistent hashing moves only about 1/N of the keys. Virtual nodes even out the load."
+  },
+  {
+    "id": "nosql-4",
+    "topic": "nosql",
+    "multi": false,
+    "question": "A Cassandra table uses only room_id as the partition key, and some rooms grow forever. What is the usual fix?",
+    "options": [
+      "Add a time bucket (for example the month) to the partition key",
+      "Use ALLOW FILTERING",
+      "Add a secondary index on room_id",
+      "Store everything in one partition"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Unbounded partitions get huge and slow. A common guideline is to keep partitions well under about 100 MB."
+  },
+  {
+    "id": "nosql-5",
+    "topic": "nosql",
+    "multi": true,
+    "question": "Which measures help against cache stampede or avalanche?",
+    "options": [
+      "A per-key lock so only one request rebuilds the value",
+      "Random jitter on TTLs",
+      "Serving slightly stale data while refreshing in the background",
+      "Giving every key exactly the same TTL"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The same TTL on every key makes many keys expire together, which causes an avalanche."
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "es-1",
+    "topic": "es",
+    "multi": false,
+    "question": "A term query for \"Quick Brown\" returns nothing on a text field. Why?",
+    "options": [
+      "The field was analyzed into lowercase terms, and term queries are not analyzed",
+      "Elasticsearch cannot search text",
+      "The index is read-only",
+      "The query is too short"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use a match query on text fields, or a term query on a keyword field."
+  },
+  {
+    "id": "es-2",
+    "topic": "es",
+    "multi": true,
+    "question": "Which are true about filter context in a bool query?",
+    "options": [
+      "It does not calculate a relevance score",
+      "Its results can be cached",
+      "It suits yes/no conditions such as brand, price range or tenant",
+      "It calculates BM25 for every field"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Put free-text matching in must and yes/no conditions in filter."
+  },
+  {
+    "id": "es-3",
+    "topic": "es",
+    "multi": false,
+    "question": "Why is Elasticsearch called near real-time?",
+    "options": [
+      "A new document becomes searchable after a refresh creates a new segment, about every second by default",
+      "Documents are never written to disk",
+      "Searches always wait for a full merge",
+      "Replicas are updated once an hour"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Segments are immutable. Refresh makes new data searchable, flush commits to disk, and merges combine segments in the background."
+  },
+  {
+    "id": "es-4",
+    "topic": "es",
+    "multi": false,
+    "question": "What is the right way to page deeply through results in a user-facing API?",
+    "options": [
+      "search_after with a point in time and a unique sort",
+      "Raise max_result_window to a million",
+      "from and size with a huge from value",
+      "Scroll for every page view"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A deep from plus size makes every shard return many entries. search_after has a constant cost per page."
+  },
+  {
+    "id": "es-5",
+    "topic": "es",
+    "multi": false,
+    "question": "An Elasticsearch cluster status is yellow. What does it mean?",
+    "options": [
+      "All primaries are assigned, but some replicas are not",
+      "A primary shard is missing",
+      "The cluster is read-only",
+      "Master election failed"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Red means a primary is unassigned. Yellow often appears on a single-node cluster or after a node leaves."
+  }
+]

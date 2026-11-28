@@ -1,0 +1,593 @@
+{
+  "id": "infra",
+  "quizTopic": "infra",
+  "name": "Kubernetes, Vault and CI/CD",
+  "title": "Kubernetes, Docker, Nomad / Consul / Vault, CI/CD",
+  "stage": "run",
+  "role": "Where and how everything runs.",
+  "cv": "On your CV: Rancher to Kubernetes-native migration, MDO on Nomad + Consul + Vault, Jenkins, GitLab CI",
+  "introHtml": "<p>The best infrastructure answers connect a tool to a <b>problem</b>. Do not list features. Say what hurt, what you changed, and what got better.</p>",
+  "figures": [
+    {
+      "caption": "Top: how a request reaches your code. Bottom: how a code change and a secret reach the pods.",
+      "label": "Request path into pods, and how changes and secrets reach the cluster",
+      "svg": "<svg viewBox=\"0 0 760 264\" role=\"img\" aria-label=\"Request path into pods, and how changes and secrets reach the cluster\">\n<rect x=\"20\" y=\"50\" width=\"90\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"65\" y=\"79\" class=\"tx\" text-anchor=\"middle\">Client</text>\n<rect x=\"150\" y=\"50\" width=\"100\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"200\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Ingress</text><text x=\"200\" y=\"89\" class=\"tm\" text-anchor=\"middle\">HTTPS, routes</text>\n<rect x=\"290\" y=\"50\" width=\"100\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"340\" y=\"73\" class=\"tx\" text-anchor=\"middle\">Service</text><text x=\"340\" y=\"89\" class=\"tm\" text-anchor=\"middle\">stable address</text>\n<rect x=\"430\" y=\"22\" width=\"310\" height=\"104\" rx=\"6\" class=\"bx wn\"></rect><text x=\"446\" y=\"42\" class=\"tl\">DEPLOYMENT: 3 REPLICAS</text>\n<rect x=\"446\" y=\"58\" width=\"88\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"490\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Pod</text><text x=\"490\" y=\"96\" class=\"tm\" text-anchor=\"middle\">ready</text>\n<rect x=\"540\" y=\"58\" width=\"88\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"584\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Pod</text><text x=\"584\" y=\"96\" class=\"tm\" text-anchor=\"middle\">ready</text>\n<rect x=\"634\" y=\"58\" width=\"88\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"678\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Pod</text><text x=\"678\" y=\"96\" class=\"tm\" text-anchor=\"middle\">ready</text>\n<path d=\"M110 74H148\" class=\"ar\"></path><path d=\"M250 74H288\" class=\"ar\"></path><path d=\"M390 74H428\" class=\"ar\"></path>\n<rect x=\"20\" y=\"170\" width=\"90\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"65\" y=\"199\" class=\"tx\" text-anchor=\"middle\">Git</text>\n<rect x=\"150\" y=\"170\" width=\"120\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"210\" y=\"191\" class=\"tx\" text-anchor=\"middle\">CI pipeline</text><text x=\"210\" y=\"207\" class=\"tm\" text-anchor=\"middle\">test, build image</text>\n<rect x=\"310\" y=\"170\" width=\"110\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"365\" y=\"191\" class=\"tx\" text-anchor=\"middle\">GitOps agent</text><text x=\"365\" y=\"207\" class=\"tm\" text-anchor=\"middle\">pulls and applies</text>\n<rect x=\"600\" y=\"170\" width=\"140\" height=\"48\" rx=\"6\" class=\"bx ac\"></rect><text x=\"670\" y=\"191\" class=\"tx\" text-anchor=\"middle\">Vault</text><text x=\"670\" y=\"207\" class=\"tm\" text-anchor=\"middle\">secrets with a TTL</text>\n<path d=\"M110 194H148\" class=\"ar\"></path><path d=\"M270 194H308\" class=\"ar\"></path>\n<path d=\"M420 194H490V128\" class=\"ar d\"></path>\n<path d=\"M670 170V128\" class=\"ar d\"></path>\n<text x=\"20\" y=\"244\" class=\"tm\">Git is the source of truth. The cluster pulls changes, nobody runs kubectl by hand in production.</text>\n<text x=\"20\" y=\"260\" class=\"tm\">HPA adds pods when CPU or queue depth rises. Probes decide which pods receive traffic.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "where to run workloads",
+      "caption": "OptionComplexityEcosystemWorkload typesPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Option</th><th>Complexity</th><th>Ecosystem</th><th>Workload types</th><th>Pick when</th></tr>\n<tr><td>Kubernetes</td><td>High</td><td>Huge (operators, Helm, GitOps, managed services)</td><td>Containers</td><td>Many teams, many services, you want the standard platform and hiring pool</td></tr>\n<tr><td>Nomad (+ Consul, Vault)</td><td>Lower, one binary</td><td>Smaller, HashiCorp stack</td><td>Containers, VMs, plain binaries, batch</td><td>Small platform team, mixed workloads, want simple operations</td></tr>\n<tr><td>Docker Compose / single VM</td><td>Very low</td><td>Minimal</td><td>Containers on one host</td><td>Small product, dev environment, low availability needs</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "in1",
+      "topic": "infra",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Image vs container. What makes a good Dockerfile, and why?",
+      "answerHtml": "<div class=\"ans\">\n<p>An <b>image</b> is a read-only package (code, runtime, libraries). A <b>container</b> is a running copy of an image. One image can run as many containers.</p>\n<ul><li><b>Multi-stage build:</b> compile in a big image, copy only the result into a small one. Smaller image means faster deploys and fewer vulnerabilities.</li><li><b>Order layers by change speed:</b> install dependencies first, copy code last, so the cache is reused.</li><li><b>Run as non-root:</b> if someone breaks into the app, they have fewer rights.</li><li><b>Pin versions:</b> a tag like <code>latest</code> can change under you and break a build.</li><li><b>No secrets in the image:</b> anyone with the image can read them.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 99
+    },
+    {
+      "id": "in2",
+      "topic": "infra",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Pod, Deployment, Service, Ingress: why are there so many objects?",
+      "answerHtml": "<div class=\"ans\">\n<p>Each one solves one problem, so they can change independently.</p>\n<ul><li><b>Pod:</b> one or more containers that run together. Pods are temporary: they die and get new IP addresses.</li><li><b>Deployment:</b> keeps N pods running and handles rolling updates and rollbacks.</li><li><b>Service:</b> a stable name and address in front of changing pods, with load balancing.</li><li><b>Ingress:</b> the door from the internet: TLS, host and path routing to Services.</li></ul>\n<div class=\"say\"><b>Say it like this</b>Pods are cattle, not pets. The Service is the stable promise that hides the changing pods.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Pods are cattle, not pets. The Service is the stable promise that hides the changing pods.</div>",
+      "example": "",
+      "words": 82
+    },
+    {
+      "id": "in3",
+      "topic": "infra",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Readiness, liveness, and startup probes: what is the difference, and what can go wrong?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Readiness:</b> &quot;can I receive traffic now?&quot; If it fails, the pod is removed from the Service but not restarted. Use it while loading a model or waiting for the database.</li><li><b>Liveness:</b> &quot;am I stuck?&quot; If it fails, Kubernetes restarts the container.</li><li><b>Startup:</b> gives slow apps extra time before liveness starts.</li></ul>\n<p><b>Classic mistake:</b> a liveness probe that checks the database. The database has a short problem, every pod fails liveness, every pod restarts, and a small incident becomes a full outage. Keep liveness simple (is the process responsive?). Put dependency checks in readiness.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 90
+    },
+    {
+      "id": "in4",
+      "topic": "infra",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Requests vs limits. Why can wrong values slow your app or kill it?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Request:</b> what the scheduler reserves for the pod. It decides where the pod can be placed.</li><li><b>Limit:</b> the maximum the pod may use.</li></ul>\n<p><b>CPU limit too low:</b> the app is <i>throttled</i> (slowed down), so latency rises although the node is idle. <b>Memory limit too low:</b> the container is <i>OOMKilled</i> when it goes over. Memory cannot be throttled, so it is killed.</p>\n<p><b>Requests too high:</b> you waste money (nodes look full but are idle). <b>Requests too low:</b> too many pods on one node and noisy neighbours.</p>\n<p>Practice: measure real usage first, set the request near typical use, set a memory limit with margin, and be careful with CPU limits for latency-sensitive services. AI workers that load models need extra memory headroom.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 119
+    },
+    {
+      "id": "in5",
+      "topic": "infra",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Nomad vs Kubernetes. Why did a team choose Nomad, Consul, and Vault for a national digital-office system?",
+      "answerHtml": "<div class=\"ans\">\n<p>First explain each tool in one line: <b>Nomad</b> schedules jobs, <b>Consul</b> provides service discovery, health checks and key-value config, <b>Vault</b> stores and issues secrets. Together they form a small, consistent stack.</p>\n<ul><li><b>Why Nomad:</b> a single binary, simple to run and upgrade, and it can run non-container workloads such as legacy Java applications. That matters in government and enterprise environments with older systems.</li><li><b>Why not Kubernetes then:</b> a smaller team can operate Nomad with less effort. Kubernetes asks for more components and more knowledge.</li><li><b>What you give up:</b> a smaller ecosystem, fewer ready-made tools, fewer engineers who already know it.</li></ul>\n<div class=\"say\"><b>Say it like this</b>The right choice depended on the team and the workloads. Today, with a bigger ecosystem and a standard hiring pool, I would choose Kubernetes for a new multi-team platform, and I moved Plugilo that way.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The right choice depended on the team and the workloads. Today, with a bigger ecosystem and a standard hiring pool, I would choose Kubernetes for a new multi-team platform, and I moved Plugilo that way.</div>",
+      "example": "",
+      "words": 135
+    },
+    {
+      "id": "in6",
+      "topic": "infra",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why use Vault instead of Kubernetes Secrets or environment variables?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Kubernetes Secrets</b> are base64-encoded, which is not encryption. Anyone with access to the namespace or etcd can read them unless you add encryption at rest and strict access rules.</li><li><b>Vault</b> gives you central control: policies, audit log, rotation, and <b>dynamic secrets</b> (a database user created on demand that expires after a short time).</li></ul>\n<p><b>How an app gets a secret:</b> the pod proves its identity (Kubernetes service account, or a Nomad workload identity), Vault returns a short-lived token, and the app reads only the paths its policy allows. A leaked credential then dies in minutes.</p>\n<p><b>Operational points to mention:</b> Vault must be highly available (integrated Raft storage, several nodes), you need an unseal process (auto-unseal with a cloud KMS is common), and you need a plan for Vault being unavailable (cached leases, retries).</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 131
+    },
+    {
+      "id": "in7",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "You moved from Rancher-managed clusters to Kubernetes-native. Why, and how do you migrate safely?",
+      "answerHtml": "<div class=\"ans\">\n<p>Be honest about the real reasons you had. Typical good ones: remove a management layer you did not need, reduce lock-in and upgrade friction, use standard tooling (GitOps, native RBAC, standard ingress), lower cost, and give the team fewer things to learn. Prepare <b>your</b> true reasons and one or two numbers (cost, upgrade time, incidents).</p>\n<p><b>Safe migration pattern:</b></p>\n<ul><li><b>1. Inventory:</b> list workloads, storage, secrets, ingress, and anything that depends on Rancher features.</li><li><b>2. Everything as code:</b> manifests or Helm in Git, so the new cluster is built from files, not by copying.</li><li><b>3. Build the new cluster beside the old one</b> and test with non-production workloads first.</li><li><b>4. Move stateless services first,</b> then state (databases, volumes) with a tested backup and restore.</li><li><b>5. Shift traffic gradually</b> (DNS weights or load balancer), watch errors and latency.</li><li><b>6. Keep a rollback path</b> until the new cluster has run stably for a set period.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I want the migration to be boring: reversible at every step, with the old cluster still alive until the new one proved itself.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I want the migration to be boring: reversible at every step, with the old cluster still alive until the new one proved itself.</div>",
+      "example": "",
+      "words": 172
+    },
+    {
+      "id": "in8",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Push-based CI/CD vs GitOps, and rolling vs blue-green vs canary. How do you choose?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Push (Jenkins or GitLab CI runs <code>kubectl</code>/<code>helm</code>):</b> simple and familiar, but the CI system needs powerful cluster credentials, and the cluster can drift from what Git says.</p>\n<p><b>GitOps (agent in the cluster pulls from Git):</b> credentials stay inside, Git is the audit trail, drift is detected and corrected, and rollback is a Git revert. The cost is one more component and a learning step.</p>\n<div class=\"tw\"><table>\n<tr><th>Strategy</th><th>How</th><th>Risk</th><th>Cost</th></tr>\n<tr><td>Rolling</td><td>Replace pods a few at a time</td><td>Old and new versions run together</td><td>Low</td></tr>\n<tr><td>Blue-green</td><td>Full new copy, switch traffic at once</td><td>Fast rollback, but all users switch at once</td><td>Double resources briefly</td></tr>\n<tr><td>Canary</td><td>Send 1 to 5 percent of traffic to the new version, watch metrics, then increase</td><td>Lowest blast radius</td><td>Needs good metrics and traffic control</td></tr>\n</table></div>\n<p>Database changes need extra care: use <b>expand and contract</b> migrations (add the new column first, deploy code, remove the old column later) so old and new versions both work during the rollout.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 147
+    },
+    {
+      "id": "sr-inf1",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Helm vs Kustomize vs plain YAML vs an operator. And Argo CD vs Flux. How do you manage config for many environments?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>What it is</th><th>Good</th><th>Bad</th></tr>\n<tr><td>Plain YAML</td><td>Files in Git</td><td>No magic, easy to read</td><td>Copy and paste per environment</td></tr>\n<tr><td><b>Kustomize</b></td><td>Base + overlays that patch YAML</td><td>No templates, built into <code>kubectl</code>, clear diffs</td><td>Patches get hard to follow when many; no logic or packaging</td></tr>\n<tr><td><b>Helm</b></td><td>Templated charts with values</td><td>Package and share, versions, hooks, huge ecosystem of charts</td><td>Go templates are hard to debug; values files can hide big differences</td></tr>\n<tr><td><b>Operator / CRD</b></td><td>A controller that manages an app and its lifecycle (databases, brokers)</td><td>Encodes expert knowledge: backups, failover, upgrades</td><td>Another piece of software to trust and upgrade; quality varies</td></tr>\n</table></div>\n<ul><li><b>Typical practice:</b> use Helm to <b>install third-party software</b> (ingress, monitoring) and your own simple chart or Kustomize for your services. Keep environment differences small and visible (image tag, replicas, resources, hostnames, secrets references).</li><li><b>Never put secrets in Git in plain text.</b> Use External Secrets with Vault or a cloud store, or sealed or encrypted secrets (SOPS).</li><li><b>GitOps tools:</b> <b>Argo CD</b> has a rich UI, an app model and an easy-to-see diff and sync status. <b>Flux</b> is lighter, controller-based, and composes well with Kustomize and Helm. Both pull from Git, detect <b>drift</b> and self-heal. The pull model also means the CI system does not need cluster credentials.</li><li><b>Promotion:</b> a change goes dev → staging → production by a Git change (pull request) that bumps the image digest. This gives review, audit and easy rollback (revert the commit).</li><li><b>Avoid</b> one giant values file for everything, and &quot;copy the whole chart per team&quot;. Keep a small set of golden templates with clear defaults (probes, resources, security context).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 247
+    },
+    {
+      "id": "sr-inf2",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why can autoscaling fail? Compare HPA, KEDA, VPA and the cluster autoscaler, and what to scale on.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Scales</th><th>On</th><th>Watch out</th></tr>\n<tr><td><b>HPA</b></td><td>Number of pods</td><td>CPU, memory, or custom metrics</td><td>CPU is a bad signal for I/O-bound apps</td></tr>\n<tr><td><b>KEDA</b></td><td>Pods (also to and from zero)</td><td>Queue length or lag, Kafka lag, Prometheus query, cron</td><td>One more component; tune polling and cooldown</td></tr>\n<tr><td><b>VPA</b></td><td>Requests and limits of a pod</td><td>Observed usage</td><td>Restarts pods to apply; do not mix with an HPA on the same CPU metric</td></tr>\n<tr><td><b>Cluster autoscaler / Karpenter</b></td><td>Nodes</td><td>Pods that cannot be scheduled</td><td>Node start takes minutes</td></tr>\n</table></div>\n<p><b>Why autoscaling fails in real life:</b></p>\n<ul><li><b>Wrong signal:</b> a service that waits on a database has low CPU while it is already slow. Scale on <b>queue age, concurrency, or latency</b>, not CPU alone.</li><li><b>Slow reaction:</b> new nodes need 2 to 5 minutes and a JVM needs time to warm up. A traffic spike hurts before the new pods are ready. Fixes: keep some headroom, a higher minimum, pre-scale before known peaks, fast start (CDS, native image), and a readiness probe that tells the truth.</li><li><b>Wrong requests:</b> HPA percentages are relative to the <b>request</b>. If the request is too high or too low, the scaling is wrong. Set requests from real usage.</li><li><b>Downstream limits:</b> ten times more pods can overload the database, which then slows everything. Cap the maximum replicas and the total connections (pool size × pods).</li><li><b>Flapping:</b> use stabilisation windows (scale up fast, scale down slowly).</li><li><b>Disruption:</b> PodDisruptionBudgets, graceful shutdown and <code>topologySpreadConstraints</code> keep the service available while pods and nodes move.</li><li><b>Cost:</b> scale-to-zero saves money for rare jobs but adds a cold start. Decide per workload.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 239
+    },
+    {
+      "id": "sr-inf3",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why is the CI/CD pipeline a security target? What do you do about the software supply chain: images, dependencies, secrets and permissions?",
+      "answerHtml": "<div class=\"ans\">\n<p>If an attacker controls your pipeline, they control production. The pipeline has <b>secrets</b>, <b>write access</b> to registries and clusters, and it runs <b>code from many sources</b>.</p>\n<ul><li><b>Dependencies:</b> pin versions and use lock files; use an internal proxy or registry; scan for known vulnerabilities (SCA); review new dependencies; watch for typosquatting. Update on a schedule with automated pull requests, so you are not stuck on old versions.</li><li><b>Images:</b> small, minimal base images (distroless or slim), run as a non-root user, a read-only file system where possible, and no build tools in the final image (multi-stage build). Reference images by <b>digest</b>, not by a movable tag like <code>latest</code>.</li><li><b>Provenance:</b> generate an <b>SBOM</b> (list of components), <b>sign images</b> (for example Sigstore cosign), and make the cluster verify signatures with an admission policy (Kyverno, Gatekeeper). Then only images built by your pipeline can run.</li><li><b>Secrets:</b> never in the repository or in plain environment variables of the build. Use short-lived credentials (OIDC federation from the CI to the cloud or Vault) and scan commits for secrets. Rotate after any leak.</li><li><b>Permissions:</b> least privilege per pipeline and per job; separate &quot;build&quot; and &quot;deploy&quot; rights; protected branches; required reviews; no deployment keys with admin power. Pull-based GitOps means CI does not hold cluster credentials at all.</li><li><b>Untrusted code:</b> pull requests from forks must not get secrets. Pin third-party CI actions to a commit hash.</li><li><b>Runtime:</b> Pod Security Standards (restricted), network policies, resource limits, and no privileged containers.</li><li><b>Detect and respond:</b> audit logs for pipeline and cluster changes, an alert for new images from unknown sources, and a plan to rebuild and redeploy everything quickly after a vulnerability like Log4Shell.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 265
+    },
+    {
+      "id": "dd-inf1",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "What happens inside Kubernetes from kubectl apply until a user request reaches your pod? Name every component.",
+      "answerHtml": "<div class=\"ans\">\n<ol>\n<li><b>API server:</b> authenticates and authorises the request, runs <b>admission</b> (mutating, then validating webhooks and policies), validates the object, and stores it in <b>etcd</b> (the only database of the cluster, a Raft-based key-value store). Everything else only talks to the API server.</li>\n<li><b>Controllers (controller manager):</b> each controller <b>watches</b> objects and runs a <b>reconcile loop</b>: compare desired state with actual state and act. The Deployment controller creates a ReplicaSet; the ReplicaSet controller creates Pod objects. This is <b>level-triggered</b>: if an event is missed, the next loop still fixes the difference.</li>\n<li><b>Scheduler:</b> finds Pods without a node. It <b>filters</b> nodes (enough requested CPU and memory, taints and tolerations, node selectors, affinity) and then <b>scores</b> the rest (spreading, resource balance), and writes the chosen node into the Pod (a &quot;binding&quot;).</li>\n<li><b>kubelet</b> on that node sees the Pod, asks the container runtime (containerd or CRI-O, through the <b>CRI</b>) to pull images and start containers, sets up volumes, and calls the <b>CNI</b> plugin to give the Pod an IP. It runs the <b>probes</b> and reports status to the API server.</li>\n<li><b>Readiness:</b> when the readiness probe passes, the <b>EndpointSlice controller</b> adds the Pod IP to the Service's endpoints.</li>\n<li><b>Service routing:</b> <b>kube-proxy</b> (iptables or IPVS rules) or an eBPF data plane (for example Cilium) turns the virtual <b>ClusterIP</b> into one of the Pod IPs. Routing is per connection, not per request, which matters for long-lived HTTP/2 or gRPC connections (they stick to one Pod).</li>\n<li><b>Ingress / Gateway API:</b> an Ingress controller (NGINX, Envoy and others), usually behind a cloud load balancer, routes external HTTP by host and path to the Service.</li>\n<li><b>DNS:</b> CoreDNS resolves <code>svc.namespace.svc.cluster.local</code> to the ClusterIP.</li>\n</ol>\n<p><b>Why a senior should know this:</b></p>\n<ul><li><b>&quot;Pod is Pending&quot;:</b> the scheduler found no node (requests too high, taints, no capacity). <b>&quot;CrashLoopBackOff&quot;:</b> kubelet restarts a failing container with backoff. <b>&quot;Running but no traffic&quot;:</b> readiness failing or the Service selector does not match the labels.</li><li><b>Rolling update 502 errors:</b> the endpoint is removed asynchronously, so the Pod may get traffic while shutting down. This is why <code>preStop</code> sleep and graceful shutdown exist.</li><li><b>etcd is the weak point:</b> a slow disk or a huge number of objects slows the whole control plane. Use fast disks and avoid giant ConfigMaps or too many events.</li><li><b>Everything is an eventually consistent loop,</b> so changes take a few seconds. Design for that.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 382
+    },
+    {
+      "id": "dd-inf2",
+      "topic": "infra",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Kubernetes or not? Compare Kubernetes, a managed container service, Nomad, and plain VMs for a real team. When is Kubernetes too much?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Kubernetes (self-run or managed)</th><th>Managed containers (ECS/Fargate, Cloud Run, App Service)</th><th>Nomad (+ Consul, Vault)</th><th>VMs + systemd / Docker Compose</th></tr>\n<tr><td>Power and ecosystem</td><td><b>Highest</b>: operators, Helm, service mesh, policies</td><td>Medium, simple</td><td>Good, simpler model, runs non-container jobs too</td><td>Low</td></tr>\n<tr><td>Learning and ops cost</td><td>High</td><td><b>Low</b></td><td>Medium</td><td>Low at first, grows with scale</td></tr>\n<tr><td>Portability</td><td>High (same API anywhere)</td><td>Low to medium</td><td>High</td><td>High</td></tr>\n<tr><td>Good for</td><td>Many services, many teams, platform approach</td><td>A few services, small team, quick start</td><td>Mixed workloads, small ops team, on-premise</td><td>One or two apps, stable traffic</td></tr>\n</table></div>\n<p><b>Questions to ask:</b></p>\n<ul><li>How many services and deployments per week? How many teams? (Five services and one team rarely need Kubernetes.)</li><li>Do you need autoscaling, rolling updates, secrets, service discovery, and multi-tenant isolation? Can a managed service give them?</li><li>Who will run it at night? Is there a platform team, or is it &quot;someone's extra job&quot;?</li><li>On-premise or air-gapped requirement? Data location rules?</li><li>What is the cost of the control plane, nodes, load balancers, monitoring, and engineers' time?</li><li>Lock-in risk and exit plan.</li></ul>\n<p><b>Kubernetes is too much when:</b> the team is small and has no operations skills; the workload is a monolith with stable traffic; deployments are rare; or you spend more time on cluster upgrades and YAML than on the product. A managed container service or a few VMs with good automation is a respectable answer.</p>\n<p><b>Kubernetes pays off when:</b> many services and teams need a common, self-service platform; you need strong autoscaling and scheduling; you run a lot of stateless workloads; you want a common language for policy, security and tooling.</p>\n<p><b>If you choose it:</b> use a managed control plane when possible, standardise a few templates (probes, resources, security context), use GitOps, keep clusters few and big rather than many and small (unless isolation requires it), and plan upgrades twice a year.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A public-sector system runs on-premise with strict data rules and a small platform team. They choose a simpler scheduler with a secrets and discovery layer, because their workloads include non-container jobs and they cannot afford a large Kubernetes operations load. Later, as the number of teams grows, they plan a move to Kubernetes with a clear migration path. Both decisions were right for their stage.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A public-sector system runs on-premise with strict data rules and a small platform team. They choose a simpler scheduler with a secrets and discovery layer, because their workloads include non-container jobs and they cannot afford a large Kubernetes operations load. Later, as the number of teams grows, they plan a move to Kubernetes with a clear migration path. Both decisions were right for their stage.</div>",
+      "words": 348
+    }
+  ],
+  "quiz": [
+    {
+      "id": "infra-1",
+      "topic": "infra",
+      "multi": false,
+      "question": "Why is a liveness probe that checks the database dangerous?",
+      "options": [
+        "A short database problem restarts every pod and turns a small incident into an outage",
+        "Liveness probes cannot make network calls",
+        "It makes pods start slower",
+        "Kubernetes ignores failing probes"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Keep liveness simple. Put dependency checks in the readiness probe, which only removes the pod from the Service."
+    },
+    {
+      "id": "infra-2",
+      "topic": "infra",
+      "multi": true,
+      "question": "Which statements about resource requests and limits are true?",
+      "options": [
+        "A container that goes over its memory limit can be OOMKilled",
+        "A container over its CPU limit is throttled, not killed",
+        "The scheduler uses requests to place pods on nodes",
+        "A request is a hard maximum that the container can never exceed"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "The limit is the maximum. The request is what the scheduler reserves."
+    },
+    {
+      "id": "infra-3",
+      "topic": "infra",
+      "multi": false,
+      "question": "Kubernetes Secrets are base64-encoded. What does that mean for security?",
+      "options": [
+        "It is encoding, not encryption, so you need access control and encryption at rest",
+        "They are strongly encrypted by default",
+        "Cluster admins cannot read them",
+        "They are safe to commit to Git"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Anyone with the right access can decode them. Vault adds policies, an audit log, rotation and dynamic secrets."
+    },
+    {
+      "id": "infra-4",
+      "topic": "infra",
+      "multi": false,
+      "question": "Which release strategy has the smallest blast radius when something is wrong?",
+      "options": [
+        "Canary: send a small share of traffic to the new version first",
+        "Replace all pods at once",
+        "Blue-green with an instant full switch",
+        "Edit the pods by hand"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A canary exposes only 1 to 5 percent of users while you watch the metrics. It needs good metrics and traffic control."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Multi-stage build",
+      "def": "compile in a big image, copy only the result into a small one. Smaller image means faster deploys and fewer vulnerabilities",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Order layers by change speed",
+      "def": "install dependencies first, copy code last, so the cache is reused",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Run as non-root",
+      "def": "if someone breaks into the app, they have fewer rights",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pin versions",
+      "def": "a tag like latest can change under you and break a build",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "No secrets in the image",
+      "def": "anyone with the image can read them",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pod",
+      "def": "one or more containers that run together. Pods are temporary: they die and get new IP addresses",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deployment",
+      "def": "keeps N pods running and handles rolling updates and rollbacks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Service",
+      "def": "a stable name and address in front of changing pods, with load balancing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ingress",
+      "def": "the door from the internet: TLS, host and path routing to Services",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Readiness",
+      "def": "\"can I receive traffic now?\" If it fails, the pod is removed from the Service but not restarted. Use it while loading a model or waiting for the database",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Liveness",
+      "def": "\"am I stuck?\" If it fails, Kubernetes restarts the container",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Startup",
+      "def": "gives slow apps extra time before liveness starts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Request",
+      "def": "what the scheduler reserves for the pod. It decides where the pod can be placed",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why Nomad",
+      "def": "a single binary, simple to run and upgrade, and it can run non-container workloads such as legacy Java applications. That matters in government and enterprise environments with older systems",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why not Kubernetes then",
+      "def": "a smaller team can operate Nomad with less effort. Kubernetes asks for more components and more knowledge",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What you give up",
+      "def": "a smaller ecosystem, fewer ready-made tools, fewer engineers who already know it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Typical practice",
+      "def": "use Helm to install third-party software (ingress, monitoring) and your own simple chart or Kustomize for your services. Keep environment differences small and visible (image tag, replicas, resources, hostnames, secrets references)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "GitOps tools",
+      "def": "Argo CD has a rich UI, an app model and an easy-to-see diff and sync status. Flux is lighter, controller-based, and composes well with Kustomize and Helm. Both pull from Git, detect drift and self-heal. The pull model also means the CI system does not need …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Promotion",
+      "def": "a change goes dev → staging → production by a Git change (pull request) that bumps the image digest. This gives review, audit and easy rollback (revert the commit)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrong signal",
+      "def": "a service that waits on a database has low CPU while it is already slow. Scale on queue age, concurrency, or latency , not CPU alone",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Slow reaction",
+      "def": "new nodes need 2 to 5 minutes and a JVM needs time to warm up. A traffic spike hurts before the new pods are ready. Fixes: keep some headroom, a higher minimum, pre-scale before known peaks, fast start (CDS, native image), and a readiness probe that tells t…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrong requests",
+      "def": "HPA percentages are relative to the request . If the request is too high or too low, the scaling is wrong. Set requests from real usage",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Downstream limits",
+      "def": "ten times more pods can overload the database, which then slows everything. Cap the maximum replicas and the total connections (pool size × pods)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Flapping",
+      "def": "use stabilisation windows (scale up fast, scale down slowly)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Disruption",
+      "def": "PodDisruptionBudgets, graceful shutdown and topologySpreadConstraints keep the service available while pods and nodes move",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dependencies",
+      "def": "pin versions and use lock files; use an internal proxy or registry; scan for known vulnerabilities (SCA); review new dependencies; watch for typosquatting. Update on a schedule with automated pull requests, so you are not stuck on old versions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Images",
+      "def": "small, minimal base images (distroless or slim), run as a non-root user, a read-only file system where possible, and no build tools in the final image (multi-stage build). Reference images by digest , not by a movable tag like latest ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Provenance",
+      "def": "generate an SBOM (list of components), sign images (for example Sigstore cosign), and make the cluster verify signatures with an admission policy (Kyverno, Gatekeeper). Then only images built by your pipeline can run",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Secrets",
+      "def": "never in the repository or in plain environment variables of the build. Use short-lived credentials (OIDC federation from the CI to the cloud or Vault) and scan commits for secrets. Rotate after any leak",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Permissions",
+      "def": "least privilege per pipeline and per job; separate \"build\" and \"deploy\" rights; protected branches; required reviews; no deployment keys with admin power. Pull-based GitOps means CI does not hold cluster credentials at all",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Untrusted code",
+      "def": "pull requests from forks must not get secrets. Pin third-party CI actions to a commit hash",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Runtime",
+      "def": "Pod Security Standards (restricted), network policies, resource limits, and no privileged containers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Detect and respond",
+      "def": "audit logs for pipeline and cluster changes, an alert for new images from unknown sources, and a plan to rebuild and redeploy everything quickly after a vulnerability like Log4Shell",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "API server",
+      "def": "authenticates and authorises the request, runs admission (mutating, then validating webhooks and policies), validates the object, and stores it in etcd (the only database of the cluster, a Raft-based key-value store). Everything else only talks to the API s…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Controllers (controller manager)",
+      "def": "each controller watches objects and runs a reconcile loop : compare desired state with actual state and act. The Deployment controller creates a ReplicaSet; the ReplicaSet controller creates Pod objects. This is level-triggered : if an event is missed, the …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scheduler",
+      "def": "finds Pods without a node. It filters nodes (enough requested CPU and memory, taints and tolerations, node selectors, affinity) and then scores the rest (spreading, resource balance), and writes the chosen node into the Pod (a \"binding\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Service routing",
+      "def": "kube-proxy (iptables or IPVS rules) or an eBPF data plane (for example Cilium) turns the virtual ClusterIP into one of the Pod IPs. Routing is per connection, not per request, which matters for long-lived HTTP/2 or gRPC connections (they stick to one Pod)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ingress / Gateway API",
+      "def": "an Ingress controller (NGINX, Envoy and others), usually behind a cloud load balancer, routes external HTTP by host and path to the Service",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "DNS",
+      "def": "CoreDNS resolves svc.namespace.svc.cluster.local to the ClusterIP",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "\"Pod is Pending\"",
+      "def": "the scheduler found no node (requests too high, taints, no capacity). \"CrashLoopBackOff\": kubelet restarts a failing container with backoff. \"Running but no traffic\": readiness failing or the Service selector does not match the labels",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rolling update 502 errors",
+      "def": "the endpoint is removed asynchronously, so the Pod may get traffic while shutting down. This is why preStop sleep and graceful shutdown exist",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "etcd is the weak point",
+      "def": "a slow disk or a huge number of objects slows the whole control plane. Use fast disks and avoid giant ConfigMaps or too many events",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Slow reaction: new nodes need 2 to 5 minutes and a JVM needs time to warm up. A traffic spike hurts before the new pods are ready. Fixes: keep some headroom, a higher minimum, pre-scale before known peaks, fast start (CDS, native image), and a readiness probe that tells the truth.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "infra"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Run as non-root: if someone breaks into the app, they have fewer rights.",
+      "source": "infra"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Never put secrets in Git in plain text. Use External Secrets with Vault or a cloud store, or sealed or encrypted secrets (SOPS).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-inf1",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Avoid one giant values file for everything, and &quot;copy the whole chart per team&quot;. Keep a small set of golden templates with clear defaults (probes, resources, security context).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-inf1",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 13,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 42,
+    "numbers": 1,
+    "pitfalls": 2,
+    "drills": 1
+  },
+  "words": 2861
+}

@@ -1,0 +1,118 @@
+[
+  {
+    "id": "arch-1",
+    "topic": "arch",
+    "multi": false,
+    "question": "What does the dependency rule in clean or hexagonal architecture say?",
+    "options": [
+      "Source code dependencies point inwards, towards the business rules",
+      "The domain must call the database directly",
+      "Controllers must depend on repositories",
+      "All layers depend on the framework"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The core defines ports (interfaces). Adapters for web, database and broker depend on the core."
+  },
+  {
+    "id": "arch-2",
+    "topic": "arch",
+    "multi": false,
+    "question": "Where should @Transactional normally be placed in a hexagonal Spring service?",
+    "options": [
+      "On the application service (the use case)",
+      "On the controller",
+      "On the domain entity",
+      "On the JPA entity class"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A use case is the unit of a business transaction. The controller handles only HTTP."
+  },
+  {
+    "id": "arch-3",
+    "topic": "arch",
+    "multi": true,
+    "question": "Which statements about Proxy and Decorator are true?",
+    "options": [
+      "Both have the same interface as the target",
+      "Proxy mainly controls access or adds technical behaviour",
+      "Decorator adds business behaviour and can be stacked",
+      "Adapter and Decorator are the same pattern"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Adapter converts one interface to another. The intent separates these patterns."
+  },
+  {
+    "id": "arch-4",
+    "topic": "arch",
+    "multi": false,
+    "question": "Why should aggregates refer to each other by id instead of by object?",
+    "options": [
+      "It avoids loading large graphs and makes it easier to split aggregates or services later",
+      "It makes queries faster in all cases",
+      "JPA does not allow object references",
+      "It removes the need for transactions"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "One transaction should change one aggregate. Other aggregates are updated eventually through events."
+  },
+  {
+    "id": "arch-5",
+    "topic": "arch",
+    "multi": false,
+    "question": "A plain @EventListener sends an email, and the transaction later rolls back. What is the problem and the fix?",
+    "options": [
+      "The email was sent before the commit; use @TransactionalEventListener with AFTER_COMMIT (or an outbox)",
+      "Nothing, emails can be recalled",
+      "Listeners cannot send emails",
+      "Use a bigger transaction timeout"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "For important side effects across services use the outbox pattern, so they survive a crash."
+  },
+  {
+    "id": "arch-6",
+    "topic": "arch",
+    "multi": false,
+    "question": "A simple CRUD service has four endpoints and no complex rules. What is a sensible architecture?",
+    "options": [
+      "A thin layered design with DTOs at the border and Spring Data, and add structure only where rules grow",
+      "Full hexagonal with three models and many ports",
+      "Event sourcing with CQRS",
+      "One huge controller class"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Architecture is a cost. Pay it where the business rules are valuable."
+  },
+  {
+    "id": "arch-7",
+    "topic": "arch",
+    "multi": true,
+    "question": "Which tools or practices help to keep an architecture from slowly breaking?",
+    "options": [
+      "ArchUnit tests for package dependencies",
+      "Spring Modulith module verification",
+      "Contract tests between services",
+      "Letting every team import any package"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "These are 'fitness functions': automatic checks that run on every build."
+  }
+]

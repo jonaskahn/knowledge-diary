@@ -1,0 +1,92 @@
+{
+  "primer": "An agent is a graph with shared state, and the hard part is control, not prompts. A node reads state, does one job (call a model, a tool, a subgraph) and writes state; edges decide what runs next. A supervisor node is the cheapest way to keep that decision auditable: one place decides the route, so you can log it, test it and cap it. Everything else — checkpointers, retries, human approval — is durability around that loop.",
+  "pitch60": "I model the agent as an explicit graph and keep the state small and typed. A supervisor picks the next specialist and can finish; specialists report back to the same state. Every step is checkpointed by tenant and thread, so a pod restart resumes rather than loses the conversation, and a human can approve before a side effect. The controls that matter are a step budget, loop detection, a fallback answer, and per-tenant token limits. I only reach for an agent when the path is genuinely dynamic; if the steps are known, a fixed workflow is cheaper, faster and testable.",
+  "prereqs": ["rag"],
+  "explainer": "microdeep.saga",
+  "probes": [
+    {
+      "q": "Why a supervisor instead of agents handing off to each other?",
+      "why": "Predictability and auditability. One routing decision point you can log and test beats emergent paths you cannot explain."
+    },
+    {
+      "q": "What stops an agent from spending your budget?",
+      "why": "Step caps, loop detection, per-tenant token quotas and a deadline. Interviewers listen for the word budget."
+    },
+    {
+      "q": "How does a conversation survive a pod restart?",
+      "why": "Checkpointer in a shared store, keyed by tenant and thread id. Anything in memory is lost on a rollout."
+    }
+  ],
+  "refs": [
+    {
+      "id": "langgraph",
+      "title": "LangGraph documentation (graphs, state, checkpointers)",
+      "url": "https://langchain-ai.github.io/langgraph/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "anthropic-agents",
+      "title": "Building effective agents (Anthropic)",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "as_of": "2024-12"
+    },
+    {
+      "id": "temporal",
+      "title": "Temporal documentation: durable execution and workflows",
+      "url": "https://docs.temporal.io/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw your agent as a graph: nodes, edges, and every field in the shared state. If a field is written by two nodes, you have a race you cannot debug in production.",
+      "source": "langgraph"
+    },
+    {
+      "kind": "lab",
+      "body": "Kill the process mid-run and restart it. If the run resumes from the checkpoint, durability works; if it starts over, your checkpointer is decoration.",
+      "source": "langgraph"
+    },
+    {
+      "kind": "measure",
+      "body": "Log every routing decision with its reason. Then read twenty traces: how many routes would a rule have got right? That number tells you whether the LLM router earns its cost.",
+      "source": "langgraph"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "The agent calls the same tool over and over and the bill grows.",
+      "cause": "No step budget and no loop detection; the model re-decides from the same state because the tool result did not change state.",
+      "detect": "Count identical tool calls per thread in traces; more than twice is a loop.",
+      "fix": "Max steps, a seen-call set in state, a fallback answer when the budget is spent, and a tool result that visibly updates state.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A specialist's answer is lost and the supervisor asks the same specialist again.",
+      "cause": "Specialists return text that is not written into shared state, so the supervisor cannot see progress.",
+      "detect": "Inspect state snapshots between steps; a step that changes nothing is a no-op.",
+      "fix": "Every node writes a named field (findings, citations, verdict) that the router can read, and the router decides on that field, not on free text.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Two tenants see each other's thread history.",
+      "cause": "Thread id alone as the checkpointer key; tenant is not part of the identity.",
+      "detect": "Attempt to read a thread id from another tenant in staging; if it resolves, isolation is broken.",
+      "fix": "Composite key tenant_id + thread_id, enforced in the store adapter, plus a test that asserts cross-tenant reads return nothing.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Pluggy supervisor node",
+      "claim": "One routing point with named specialists and a step budget.",
+      "star": "Situation: advisory chatbot with several domains. Task: keep routes explainable and bounded. Action: supervisor node, typed state, checkpointer keyed by tenant and thread, step cap. Result: every answer traceable to a route, no runaway loops, conversations survive rollouts."
+    },
+    {
+      "project": "Cadence multi-tenant orchestrators",
+      "claim": "Durable orchestration with per-tenant fairness.",
+      "star": "Situation: long-running flows per tenant. Task: survive worker restarts without duplicate side effects. Action: durable workflow engine, idempotent activities, per-tenant queues. Result: no lost flows and no noisy-neighbour starvation."
+    }
+  ]
+}

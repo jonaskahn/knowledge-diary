@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      - name: content is in sync with the book
+        run: |
+          make data
+          git diff --exit-code -- src/content public/search.json \
+            || (echo "::error::content changed — run 'make data' and commit the result"; exit 1)
+
+      - name: content invariants
+        run: make check-data
+
+      - name: knowledge lint (cited claims only)
+        run: make knowledge
+
+      - name: typecheck
+        run: make typecheck
+
+      - name: unit tests
+        run: make test
+
+      - name: lint
+        run: make lint
+
+      - name: build
+        run: make build
+
+      - name: budgets
+        run: make budget
+
+      - name: end to end
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm build
+          pnpm exec playwright test
+
+      - name: upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+      - name: upload site
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7

@@ -1,0 +1,1060 @@
+{
+  "id": "evdeep",
+  "quizTopic": "evdeep",
+  "name": "Event-driven systems in depth",
+  "title": "Event-driven systems in depth",
+  "stage": "move",
+  "role": "Kafka, ordering, replay and schemas.",
+  "cv": "For developers who build with events: Kafka, RabbitMQ, event sourcing, streams, webhooks. The first events section gave the basics (duplicates, outbox, idempotency). This one goes under the hood.",
+  "introHtml": "<p>Event questions at senior level always have the same shape: <b>&quot;what exactly happens when X fails?&quot;</b> The broker restarts, a consumer is slow <c>[lagging]</c>, the same key is too hot, a schema changes, you need to replay a month of history. For each answer, name the <b>guarantee</b> (what is promised), the <b>setting</b> that creates it, and the <b>price</b> <c>[trade-off]</c>. The picture shows the Kafka model that many questions come back to.</p>",
+  "figures": [
+    {
+      "caption": "A broker with a log (Kafka) is different from a broker with queues (RabbitMQ): the first keeps history and consumers track a position, the second removes a message after it is acknowledged.",
+      "label": "Kafka topic with three partitions, a producer choosing the partition by key hash, and two consumer groups each with their own offsets",
+      "svg": "<svg viewBox=\"0 0 760 300\" role=\"img\" aria-label=\"Kafka topic with three partitions, a producer choosing the partition by key hash, and two consumer groups each with their own offsets\">\n<rect x=\"11\" y=\"100\" width=\"130\" height=\"60\" rx=\"6\" class=\"bx\"></rect><text x=\"76\" y=\"125\" class=\"tx\" text-anchor=\"middle\">Producer</text><text x=\"76\" y=\"143\" class=\"tm\" text-anchor=\"middle\">key = orderId</text>\n<rect x=\"215\" y=\"20\" width=\"300\" height=\"196\" rx=\"8\" class=\"bx ac\"></rect><text x=\"365\" y=\"42\" class=\"tx\" text-anchor=\"middle\">Topic &quot;orders&quot; (3 partitions)</text>\n<rect x=\"231\" y=\"56\" width=\"268\" height=\"40\" rx=\"4\" class=\"bx\"></rect><text x=\"245\" y=\"80\" class=\"tm\">P0:  0  1  2  3  4  5 ...</text>\n<rect x=\"231\" y=\"106\" width=\"268\" height=\"40\" rx=\"4\" class=\"bx\"></rect><text x=\"245\" y=\"130\" class=\"tm\">P1:  0  1  2  3  4 ...</text>\n<rect x=\"231\" y=\"156\" width=\"268\" height=\"40\" rx=\"4\" class=\"bx\"></rect><text x=\"245\" y=\"180\" class=\"tm\">P2:  0  1  2  3  4  5  6 ...</text>\n<rect x=\"590\" y=\"30\" width=\"159\" height=\"100\" rx=\"6\" class=\"bx\"></rect><text x=\"669\" y=\"52\" class=\"tx\" text-anchor=\"middle\">Group &quot;billing&quot;</text><text x=\"669\" y=\"74\" class=\"tm\" text-anchor=\"middle\">consumer A: P0, P1</text><text x=\"669\" y=\"92\" class=\"tm\" text-anchor=\"middle\">consumer B: P2</text><text x=\"669\" y=\"114\" class=\"tm\" text-anchor=\"middle\">offsets kept per group</text>\n<rect x=\"590\" y=\"146\" width=\"159\" height=\"70\" rx=\"6\" class=\"bx\"></rect><text x=\"669\" y=\"168\" class=\"tx\" text-anchor=\"middle\">Group &quot;search&quot;</text><text x=\"669\" y=\"190\" class=\"tm\" text-anchor=\"middle\">reads the same log</text><text x=\"669\" y=\"205\" class=\"tm\" text-anchor=\"middle\">at its own speed</text>\n<path d=\"M141 130H213\" class=\"ar\"></path><path d=\"M515 80H588\" class=\"ar\"></path><path d=\"M515 180H588\" class=\"ar\"></path>\n<text x=\"11\" y=\"246\" class=\"tm\">hash(key) % partitions chooses the partition, so one order always lands in one partition, in order.</text>\n<text x=\"11\" y=\"264\" class=\"tm\">The log is not deleted when read. Retention (time or size) or compaction removes old data.</text>\n<text x=\"11\" y=\"282\" class=\"tm\">One partition goes to one consumer in a group, so the partition count is the limit of parallelism.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "Kafka vs RabbitMQ vs a database table as a queue",
+      "caption": "Kafka (log)RabbitMQ (queues)Database table + SKIP LOCKED",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>Kafka (log)</th><th>RabbitMQ (queues)</th><th>Database table + <code>SKIP LOCKED</code></th></tr>\n<tr><td>Model</td><td>Partitioned append-only log, consumers keep offsets</td><td>Exchange routes to queues, broker tracks acks</td><td>Rows you claim and delete</td></tr>\n<tr><td>Replay old data</td><td><b>Yes</b> (until retention ends)</td><td>No for classic queues. Yes with <b>streams</b>.</td><td>Only if you keep rows</td></tr>\n<tr><td>Ordering</td><td>Per partition</td><td>Per queue, with one consumer (breaks with competing consumers or redelivery)</td><td>You define it with <code>ORDER BY</code></td></tr>\n<tr><td>Routing</td><td>Topic + key. Filtering is done by consumers.</td><td><b>Rich</b>: direct, topic, fanout, headers exchanges</td><td>SQL, anything</td></tr>\n<tr><td>Throughput</td><td>Very high (disk-sequential, batching)</td><td>High, lower than Kafka for huge volumes</td><td>Medium (database load)</td></tr>\n<tr><td>Per-message delay, priority, TTL</td><td>Not built in</td><td>Built in (TTL + dead letter, plugins)</td><td>Easy with a column</td></tr>\n<tr><td>Best for</td><td>Event log, streaming, many consumers, replay</td><td>Task queues, routing, request/reply, work distribution</td><td>Small scale, no extra broker, the transaction is shared with business data</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "evd1",
+      "topic": "evdeep",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Event, command and message: what is the difference? Why do names like OrderPlaced and PlaceOrder matter?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Command</th><th>Event</th></tr>\n<tr><td>Meaning</td><td>&quot;Please do this&quot; (a request, can be refused)</td><td>&quot;This happened&quot; (a fact, cannot be refused)</td></tr>\n<tr><td>Name</td><td>Imperative: <code>PlaceOrder</code>, <code>ChargeCard</code></td><td>Past tense: <code>OrderPlaced</code>, <code>CardCharged</code></td></tr>\n<tr><td>Receivers</td><td><b>One</b> known handler</td><td><b>Zero or many</b>, the sender does not know them</td></tr>\n<tr><td>Coupling</td><td>Sender knows the receiver's job</td><td>Sender knows nothing about listeners</td></tr>\n</table></div>\n<p><b>Message</b> is just the envelope: both commands and events travel as messages.</p>\n<p><b>Why names matter:</b> if you publish <code>SendWelcomeEmail</code> as an &quot;event&quot;, you have a command in disguise. You now depend on one consumer, and you must know if it works. A real event, <code>UserRegistered</code>, lets the email service, the analytics service and the CRM each decide what to do. The publisher stays simple, and you can add a new consumer without changing it.</p>\n<p><b>Three meanings of &quot;event-driven&quot;</b> (Martin Fowler): <b>event notification</b> (small event, receiver calls back for data), <b>event-carried state transfer</b> (the event holds the data, so consumers keep a local copy), and <b>event sourcing</b> (events are the stored truth). Ask which one the team means before you design.</p>\n<div class=\"say\"><b>Say it like this</b>An event is a fact in the past, and the sender does not care who listens. A command is a request to one receiver, and the sender cares about the result.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>An event is a fact in the past, and the sender does not care who listens. A command is a request to one receiver, and the sender cares about the result.</div>",
+      "example": "",
+      "words": 195
+    },
+    {
+      "id": "evd2",
+      "topic": "evdeep",
+      "level": "i",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you design a good event? Cover the envelope, the payload size, naming, and what not to put inside.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Envelope (metadata):</b> <code>eventId</code> (unique, for deduplication), <code>type</code> and <code>version</code>, <code>occurredAt</code> (event time), <code>source</code> (which service), <code>correlationId</code> (the whole business flow) and <code>causationId</code> (the event or command that caused this one), <code>tenantId</code>, and an <b>aggregate ID with a sequence number</b> when order matters. The <b>CloudEvents</b> spec standardises many of these fields (<code>id</code>, <code>source</code>, <code>type</code>, <code>time</code>).</li><li><b>Payload size:</b> <b>fat</b> events (all data) mean consumers need no callback, but they couple to your model and leak data. <b>Thin</b> events (ID only) are small but cause a callback storm and a race (the data may have changed again). Middle way: include the <b>fields most consumers need</b>, plus the ID and a version, and let rare consumers fetch more.</li><li><b>Granularity:</b> one event per business fact (<code>OrderShipped</code>), not one per database column change (<code>OrderRowUpdated</code>). A CDC &quot;row changed&quot; event is a technical event. Turn it into a business event at the border if other teams will use it.</li><li><b>Naming:</b> past tense, business words, no consumer names, no technical words (<code>OrderTableUpdated</code> is a smell).</li><li><b>Do not put:</b> secrets, whole internal entities, personal data that a consumer does not need (it will live in the log for weeks and be copied by every consumer; deleting it later is hard).</li><li><b>Order of fields and defaults:</b> add only optional fields later, never change a meaning. The schema is a public contract.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 216
+    },
+    {
+      "id": "evd3",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you make a Kafka producer safe? Explain acks, replication, min.insync.replicas, idempotence, and what each protects against.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b><code>replication.factor=3</code>:</b> each partition has a leader and two followers on different brokers.</li><li><b><code>acks</code>:</b> <code>0</code> = do not wait (fastest, can lose data), <code>1</code> = wait for the leader only (loses data if the leader dies before the followers copy), <code>all</code> = wait for the <b>in-sync replicas</b> (ISR).</li><li><b><code>min.insync.replicas=2</code></b> with <code>acks=all</code>: a write succeeds only if at least 2 replicas have it. You survive the loss of one broker without losing acknowledged data. If only 1 replica is in sync, writes <b>fail</b> instead of being unsafe (you choose consistency over availability). With <code>replication.factor=3</code> and <code>min.insync.replicas=3</code>, one broker down stops all writes, which is usually too strict.</li><li><b><code>unclean.leader.election.enable=false</code>:</b> a replica that is not in sync can never become leader (it would lose messages).</li><li><b><code>enable.idempotence=true</code></b> (default in modern clients): the producer sends a producer ID and a sequence number per partition, and the broker drops duplicates caused by <b>retries</b>. It also keeps the order of retried batches (with up to 5 in-flight requests). Without it, a retry after a timeout can write the message twice, or reorder.</li><li><b>Timeouts and retries:</b> use <code>delivery.timeout.ms</code> as the total budget, not a big retry count. And <b>handle the callback</b>: a fire-and-forget <code>send()</code> that ignores the result silently loses messages on failure.</li><li><b>Batching:</b> <code>linger.ms</code> and <code>batch.size</code> trade a little latency for much better throughput. Compression (<code>lz4</code>, <code>zstd</code>) cuts network and disk.</li></ul>\n<p><b>Important limit:</b> idempotence covers duplicates between <b>one producer session and Kafka</b>. If your application crashes after processing and before the next send, and restarts, it may publish the same business fact again. That is why you still need the <b>outbox</b> and idempotent consumers.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 260
+    },
+    {
+      "id": "evd4",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What does \"exactly-once\" really mean in Kafka? When does it work, and when is it only a marketing word?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>What Kafka offers:</b> the idempotent producer (no duplicate writes from retries) and <b>transactions</b>. A transactional producer (<code>transactional.id</code>) can write to several partitions <b>and commit the consumer's offsets</b> in one atomic step. A consumer with <code>isolation.level=read_committed</code> sees only committed messages. This gives <b>exactly-once processing for read → process → write inside Kafka</b>. Kafka Streams enables it with <code>processing.guarantee=exactly_once_v2</code>.</p>\n<p><b>When it does not help:</b> as soon as a step has a <b>side effect outside Kafka</b> (insert into PostgreSQL, send an email, call a payment API), Kafka cannot roll it back. The consumer can crash after the side effect and before the offset commit, and the message is processed again.</p>\n<p><b>What teams really do:</b> &quot;effectively once&quot; = <b>at-least-once delivery + idempotent processing</b>:</p>\n<ul><li>Save the result and the processed event ID (or offset) <b>in the same database transaction</b> (inbox table). A repeat is skipped.</li><li>Use natural idempotence: <code>UPSERT</code> by key, &quot;set status to PAID&quot; instead of &quot;add 10 to the balance&quot;.</li><li>For external APIs pass an idempotency key (see the payment question).</li></ul>\n<p><b>Cost of transactions:</b> extra latency (the commit marker), a bit lower throughput, and more things to monitor (hanging transactions block <code>read_committed</code> consumers). Use them for Kafka-to-Kafka pipelines, and use inbox or upsert for Kafka-to-database.</p>\n<div class=\"say\"><b>Say it like this</b>Exactly-once is real inside Kafka. At the border to the outside world, I design for at-least-once and make the handler idempotent.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Exactly-once is real inside Kafka. At the border to the outside world, I design for at-least-once and make the handler idempotent.</div>",
+      "example": "",
+      "words": 224
+    },
+    {
+      "id": "evd5",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you choose the partition key and the number of partitions? What happens with a hot key, and what if you must add partitions later?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Key choice:</b> the key must be the unit that needs <b>ordering</b>: <code>orderId</code>, <code>accountId</code>, <code>deviceId</code>. Everything with the same key is in one partition, in order. If nothing needs ordering, use no key (round-robin / sticky partitioner) for the best balance.</li><li><b>Number of partitions:</b> it is the maximum parallelism of one consumer group. Estimate from the target throughput: <code>partitions ≥ target MB/s ÷ MB/s that one consumer can handle</code>, and from the highest number of consumers you may want. Then add headroom (for example 2 times). Too many partitions have a cost: more open files and memory on brokers, longer leader election and recovery, more end-to-end latency, more rebalancing work.</li><li><b>Hot key:</b> one key (a huge tenant, one celebrity account) sends most traffic to one partition. The other partitions are idle, and one consumer is overloaded, so lag grows only there. Fixes: a <b>composite key</b> (<code>tenantId + bucket</code>) if strict order per tenant is not required; split the work in the consumer after reading (hand off to a worker pool, keyed by entity so order per entity is kept); or give big tenants their own topic.</li><li><b>Adding partitions later:</b> it is possible, but <code>hash(key) % N</code> changes. New events of an existing key may go to a <b>different partition</b> than the old ones, so ordering across the change is lost for a moment, and compacted topics may hold one key in two places. Plan the count early. If you must change, create a new topic and migrate with a dual-write or a replay, then switch.</li><li><b>You cannot reduce</b> the number of partitions.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 257
+    },
+    {
+      "id": "evd6",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Retention vs log compaction in Kafka. When do you use compacted topics, and what is a tombstone?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Retention (<code>cleanup.policy=delete</code>)</th><th>Compaction (<code>cleanup.policy=compact</code>)</th></tr>\n<tr><td>Keeps</td><td>Everything for a time (<code>retention.ms</code>) or size (<code>retention.bytes</code>)</td><td><b>At least the latest value for each key</b></td></tr>\n<tr><td>Best for</td><td>Event streams: &quot;what happened&quot; (orders, clicks)</td><td>State topics: &quot;what is the current value&quot; (a customer profile, a product price, a config)</td></tr>\n<tr><td>History</td><td>Full history inside the window</td><td>Old values for a key are cleaned in the background</td></tr>\n<tr><td>Rebuild a consumer</td><td>Replay the window</td><td>Read the compacted topic from the start to get the full current state, with a small size</td></tr>\n</table></div>\n<ul><li><b>Tombstone:</b> a message with a key and a <b>null value</b>. It means &quot;delete this key&quot;. Compaction keeps the tombstone for <code>delete.retention.ms</code> (so slow consumers can see the delete), and then removes the key completely. This is also how you remove personal data from a compacted topic.</li><li><b>Guarantees:</b> compaction never changes the order, and a consumer that reads the head of the log sees every message. Only old duplicates of a key are cleaned, and the active segment is not compacted. So &quot;latest per key&quot; is a <b>minimum</b>, not a promise that old values are already gone.</li><li><b>Use cases:</b> event-carried state transfer (consumers rebuild a local copy), a <b>changelog</b> for Kafka Streams state stores, a lookup/reference table, consumer offsets (Kafka itself uses a compacted topic).</li><li><b>Mix:</b> <code>cleanup.policy=compact,delete</code> keeps the latest per key but also deletes data older than the retention time.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 211
+    },
+    {
+      "id": "evd7",
+      "topic": "evdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "RabbitMQ in depth: exchanges, acknowledgements, publisher confirms, prefetch and quorum queues. What do you configure for a safe work queue?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Flow:</b> producer → <b>exchange</b> → (binding rules) → <b>queue</b> → consumer. Exchange types: <code>direct</code> (exact routing key), <code>topic</code> (patterns like <code>order.*.created</code>), <code>fanout</code> (copy to all bound queues), <code>headers</code>.</li><li><b>Producer side, no loss:</b> <b>publisher confirms</b> (the broker says &quot;I have it safely&quot;), <b>mandatory</b> flag or a return handler (so an unroutable message is not silently dropped), and <b>durable queues + persistent messages</b>.</li><li><b>Consumer side:</b> <b>manual acknowledgements</b>, sent <b>after</b> the work is done. <code>basic.nack</code> or <code>reject</code> with <code>requeue=false</code> sends the message to a <b>dead letter exchange</b> (DLX). Auto-ack loses a message if the consumer crashes.</li><li><b>Prefetch (QoS):</b> the number of un-acked messages the broker gives to one consumer. A huge value lets one slow consumer hold many messages while others sit idle (bad fairness). Start low (for example 10 to 50, or 1 for slow jobs) and tune by measurement.</li><li><b>Quorum queues:</b> replicated with Raft. They are the right default for important data: a message is safe when a majority of nodes have it. Classic mirrored queues are deprecated (removed in RabbitMQ 4). Quorum queues also support a <b>delivery limit</b> that dead-letters a message that is redelivered too often (poison message protection).</li><li><b>Retry with delay:</b> a retry queue with a TTL whose dead letter target is the main queue (wait, then come back), or the delayed-message plugin. Count attempts in a header, and stop after N, to a final dead-letter queue.</li><li><b>Streams:</b> RabbitMQ Streams are a log-like type with replay for large fan-out, closer to Kafka.</li><li><b>Spring:</b> <code>@RabbitListener</code>, <code>AcknowledgeMode.MANUAL</code> or AUTO with proper exception handling, <code>RetryTemplate</code> or <code>RepublishMessageRecoverer</code>, and a bounded <code>concurrency</code>.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 253
+    },
+    {
+      "id": "evd8",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Event sourcing in practice: event store design, optimistic concurrency, snapshots, projections, and upcasting. What are the real costs?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Event store:</b> an append-only table (or dedicated store: EventStoreDB/Kurrent, Axon Server) with <code>streamId (aggregate id), version, type, payload, metadata, occurredAt</code> and a <b>unique constraint on (streamId, version)</b>.</li><li><b>Command handling:</b> load all events of the stream (or snapshot + later events), <b>fold</b> them into the current state, run the business rule, produce new events, and append them with <b>expected version</b>. If another writer appended in the meantime, the unique constraint (or the check) fails → <b>reload and retry</b>. That is optimistic concurrency, and it gives you a clean audit trail for free.</li><li><b>Snapshots:</b> after N events (for example 100) store the state, so loading does not replay thousands of events. A snapshot is only a cache; you can always rebuild it. Version snapshots too.</li><li><b>Projections (read models):</b> consumers build query tables from the events (also a search index). They are <b>eventually consistent</b>. To rebuild: reset the position, replay from the start into a new table, then switch. Make projections idempotent and remember the last applied position.</li><li><b>Upcasting:</b> events live forever, so the schema must evolve. An <b>upcaster</b> converts an old version of an event to the new shape <b>when it is read</b>, so old data is never rewritten. Never edit stored events.</li><li><b>Mistakes are fixed by new events</b> (<code>OrderCorrected</code>, a compensating event), not by updates.</li><li><b>Personal data and GDPR:</b> you cannot easily delete from an immutable log. Techniques: keep personal data out of events (store a reference), or <b>crypto-shredding</b> (encrypt personal fields with a per-person key, delete the key to &quot;forget&quot; the person).</li></ul>\n<p><b>Real costs:</b> a steep learning curve, every event shape is a permanent contract, querying needs projections, debugging needs good tooling, and &quot;what is the current state&quot; is no longer one <code>SELECT</code>. Use it where the history is the business (a ledger, an audit-heavy workflow, collaborative editing), not for a simple CRUD screen.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 298
+    },
+    {
+      "id": "evd9",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Stream processing: event time vs processing time, windows, watermarks and late data. Why can a \"count per minute\" be wrong?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Processing time:</b> when your system sees the event. <b>Event time:</b> when it really happened (a timestamp in the event). A phone offline on a train sends events 10 minutes late. If you count by processing time, those events land in the wrong minute.</li><li><b>Windows:</b> <b>tumbling</b> (fixed, no overlap: each minute), <b>hopping/sliding</b> (overlapping: last 5 minutes, every 1 minute), <b>session</b> (grouped by activity, closed after a gap of silence).</li><li><b>Watermark:</b> the system's estimate &quot;I will not see events older than T any more&quot;. When the watermark passes the end of a window, the window can be closed and its result emitted.</li><li><b>Late data:</b> events that arrive after the window is closed. Options: <b>allowed lateness</b> (keep the window open longer, and emit updates), send late events to a <b>side output</b>, or drop them. It is a trade-off between <b>latency</b> (close early) and <b>correctness</b> (wait for the slow ones).</li><li><b>State:</b> windowed counts need state. Kafka Streams keeps it in local stores (RocksDB) backed by a <b>changelog topic</b>, so another instance can restore it after a crash or a rebalance (this takes time, so use standby replicas for fast failover).</li><li><b>Kafka Streams vs Flink:</b> Kafka Streams is a <b>library</b> inside your Java service, simple to deploy, Kafka-to-Kafka. Flink is a <b>separate cluster</b> with richer event-time features, many sources and sinks, and better for large, complex jobs.</li><li><b>Why a count can be wrong:</b> using the wrong time, clock differences between devices, ignoring late data, duplicates at the source, or a rebalance that restores old state. Always say which time and what lateness you accept.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 253
+    },
+    {
+      "id": "evd10",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you replay or reprocess events safely in production? Think about side effects, ordering, and how long it takes.",
+      "answerHtml": "<div class=\"ans\">\n<p>Replay is the big promise of a log. It is also dangerous: you can send 2 million emails again.</p>\n<ul><li><b>Separate the two kinds of consumers.</b> A <b>projection</b> (rebuilds a table or index) is safe to replay. A <b>reactor</b> (sends emails, charges cards, calls APIs) must <b>not</b> repeat its side effects. Give reactors a processed-ID table, or a flag to run in &quot;replay mode&quot; that skips side effects.</li><li><b>Replay to a new target.</b> Do not rewind the live consumer group. Start a <b>new consumer group</b> (or a new job) that writes into a <b>new</b> index or table. Switch the alias when it has caught up. If something goes wrong, the live system was not touched.</li><li><b>Reset offsets</b> only with a plan: stop the group, use <code>kafka-consumer-groups --reset-offsets</code> (to earliest, a timestamp, or a specific offset), and start again. <code>auto.offset.reset</code> only matters when the group has <b>no</b> committed offset.</li><li><b>Throttle:</b> a replay reads as fast as it can and overloads the database. Limit the rate and use a separate resource pool.</li><li><b>Retention limit:</b> you can only replay what the topic still holds. For long history, archive events to object storage (S3, with a sink connector) or use a compacted topic for state.</li><li><b>Old schemas:</b> old events must still be readable (upcasters, tolerant reader, transitive compatibility).</li><li><b>Time:</b> a replay of a year of data may need hours. Plan the cut-over: while it runs, new events keep coming, so catch up to the head and then switch.</li><li><b>Verify:</b> compare counts and checksums between old and new results.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 246
+    },
+    {
+      "id": "evd11",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Change Data Capture with Debezium: how does it work, and what are the risks compared with a normal outbox?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>How:</b> Debezium (running in Kafka Connect) reads the database's <b>transaction log</b> (PostgreSQL WAL through a <b>logical replication slot</b>, MySQL binlog), and turns each committed row change into an event. It does not query your tables, so the load is low and no change is missed. The usual start is an <b>initial snapshot</b>, then streaming.</li><li><b>With the outbox:</b> Debezium reads only the <b>outbox table</b>, and its <b>outbox event router</b> transformation sends each row to the right topic, with the key and headers you stored. You get low latency without a polling job.</li><li><b>Risks and operations:</b><ul><li><b>Replication slot and disk:</b> if the connector is down, PostgreSQL keeps WAL for the slot, and the disk can fill up. Monitor slot lag, and set <code>max_slot_wal_keep_size</code>.</li><li><b>Schema changes:</b> a column change reaches the event shape. Manage it with a schema registry and compatible migrations.</li><li><b>At-least-once:</b> after a restart some events can be repeated, so consumers must be idempotent.</li><li><b>Large transactions and big payloads</b> slow it down. Clean old outbox rows (the router can delete after read, or run a job).</li><li><b>Ownership:</b> one more system to run and upgrade (Connect cluster, connectors).</li></ul></li><li><b>CDC on business tables</b> (without an outbox) publishes your <b>internal data model</b> as an API. Other teams then depend on your table structure. Use it for replication and legacy migration, and use the outbox to publish deliberate business events.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 217
+    },
+    {
+      "id": "evd12",
+      "topic": "evdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Choreography vs orchestration, and \"who owns the flow?\" How do you debug a flow that no single service knows?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Choreography (events)</th><th>Orchestration (central coordinator)</th></tr>\n<tr><td>Flow knowledge</td><td>Spread over many services</td><td>In one place (workflow or saga)</td></tr>\n<tr><td>Coupling</td><td>Low at design time</td><td>Services are called by the coordinator</td></tr>\n<tr><td>Visibility</td><td>Hard: &quot;where is order 42?&quot;</td><td>Easy: the workflow state is the answer</td></tr>\n<tr><td>Adding a step</td><td>Add a new listener, nobody else changes</td><td>Change the workflow</td></tr>\n<tr><td>Risk</td><td>Hidden cyclic chains and &quot;event spaghetti&quot;</td><td>The orchestrator becomes a god service</td></tr>\n</table></div>\n<p><b>Rule of thumb:</b> choreography for <b>simple reactions</b> (notify, index, update stats). Orchestration (Temporal, Camunda, a saga table) for <b>long, business-critical flows</b> with timeouts, retries and compensations.</p>\n<p><b>Debugging a choreographed flow:</b></p>\n<ul><li>Put <code>correlationId</code> (one business flow) and <code>causationId</code> (who caused this event) in every event and log line, and also trace context in message headers. In the tracing tool a consumer span can be <b>linked</b> to the producer span.</li><li>A <b>flow dashboard</b> or &quot;process view&quot; built from events (a projection per order with the steps seen so far, and timestamps).</li><li><b>Timeout watchers:</b> an event that should come within 5 minutes and did not is itself a signal (a &quot;stuck order&quot; report).</li><li><b>Event catalogue</b> (AsyncAPI): who publishes what, who consumes it. Without it nobody knows the impact of a change.</li><li><b>Avoid cycles:</b> A reacts to B and B reacts to A can loop. Draw the event flow, and add a hop count or a rule against re-publishing for the same cause.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 211
+    },
+    {
+      "id": "evd13",
+      "topic": "evdeep",
+      "level": "i",
+      "kind": "Design",
+      "group": "core",
+      "text": "Design reliable webhooks (events sent to your customers' systems). What do they need that internal events do not?",
+      "answerHtml": "<div class=\"ans\">\n<p>You do not control the receiver: it can be slow, down, hacked or wrong. So the design is defensive.</p>\n<ul><li><b>Decouple:</b> write the event to an outbox or queue, and let a <b>delivery worker</b> send it. Never call the customer's URL inside your business transaction.</li><li><b>Security:</b> sign each request with an <b>HMAC</b> of the body and a timestamp, using a secret per endpoint (header like <code>X-Signature</code>). The receiver checks the signature and rejects old timestamps (replay protection). Support secret rotation (two valid secrets for a time). Use HTTPS only. <b>SSRF protection:</b> do not let customers register internal addresses (<code>localhost</code>, <code>10.x</code>, cloud metadata IP). Resolve the DNS and check the IP at send time.</li><li><b>Retries:</b> exponential backoff with jitter over hours or days (for example 1 min, 5 min, 30 min, 2 h ...), a <b>timeout</b> of a few seconds, and success only for 2xx. After many failures <b>disable the endpoint</b> and notify the customer. A circuit breaker per endpoint stops one broken customer from consuming all workers.</li><li><b>Semantics:</b> <b>at-least-once</b> and <b>no strict order</b>. Tell customers: include a unique <code>event id</code> for deduplication, and a <code>created_at</code> or sequence so they can order or ignore old ones. The payload can be thin with an API link, so the customer fetches the current state.</li><li><b>Self-service:</b> a delivery log (attempts, status codes, response times), a <b>&quot;resend&quot; button</b>, an endpoint to <b>replay</b> events for a time range, and a test event.</li><li><b>Multi-tenancy and fairness:</b> per-tenant queues or rate limits, so one tenant's failing endpoint does not block others.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 247
+    },
+    {
+      "id": "evd14",
+      "topic": "evdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Pushing events to browsers: WebSocket vs Server-Sent Events vs polling. How do you scale it with many pods?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Polling</th><th>SSE</th><th>WebSocket</th></tr>\n<tr><td>Direction</td><td>Client asks repeatedly</td><td>Server → client only</td><td>Both ways</td></tr>\n<tr><td>Protocol</td><td>Plain HTTP</td><td>HTTP, <code>text/event-stream</code>, auto-reconnect with <code>Last-Event-ID</code></td><td>Upgrade to its own protocol</td></tr>\n<tr><td>Proxies and firewalls</td><td>Easiest</td><td>Easy (but watch idle timeouts and buffering)</td><td>Sometimes harder</td></tr>\n<tr><td>Best for</td><td>Rare updates, simplest</td><td>Notifications, live status, progress, dashboards</td><td>Chat, collaboration, games</td></tr>\n</table></div>\n<ul><li><b>Choose SSE</b> for one-way updates: simpler, reconnects by itself, and works well with HTTP/2. Choose WebSocket if the client must send a lot too.</li><li><b>Scaling problem:</b> the browser is connected to <b>one pod</b>, but the event arrives at <b>any pod</b>. Solution: a <b>backplane</b>. Every pod subscribes to a broker (Redis pub/sub, a Kafka topic, RabbitMQ fanout) and forwards the event to the connections it holds. Keep a map <code>userId → local connections</code>. Or use a managed push service.</li><li><b>Connections are stateful:</b> use graceful shutdown (tell clients to reconnect), spread reconnects with jitter (a rolling update can create a <b>thundering herd</b>), and set limits per user.</li><li><b>Missed events:</b> a push is not reliable on its own. On reconnect send the missed events with an <b>event id/sequence</b> (<code>Last-Event-ID</code>) or let the client refetch the state. The push says &quot;something changed&quot;, the API gives the truth.</li><li><b>Security:</b> authenticate at connect time (a short-lived token, as the browser <code>EventSource</code> cannot set headers), authorise per tenant and topic, and check token expiry on long connections.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 204
+    },
+    {
+      "id": "evd15",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you test an event-driven system? Cover unit, integration, contract, and failure tests.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Unit:</b> a handler is a plain method <code>handle(event) → effects</code>. Test it with no broker. Test the business rule, and the <b>idempotency</b>: call it twice with the same event and expect one effect.</li><li><b>Integration:</b> <b>Testcontainers</b> with a real Kafka or RabbitMQ (not an in-memory fake that behaves differently). Publish, then wait with <code>Awaitility</code> for the result (never <code>Thread.sleep</code>). Test the serializer, the consumer configuration, the retry and DLT path.</li><li><b>Contract:</b> the schema is the contract. Run <b>schema compatibility checks in CI</b> against the registry. Use consumer-driven contract tests (Pact for messages, Spring Cloud Contract) so a producer cannot break a consumer unnoticed.</li><li><b>Failure tests:</b> duplicate delivery; out-of-order events (version 3 before 2); a poison message; a consumer killed in the middle (before the commit); the broker down (does the outbox keep the events?); a slow consumer (lag, backpressure); a rebalance during processing.</li><li><b>Replay test:</b> run a recorded real stream (anonymised) through the new version and compare the projections with the old results.</li><li><b>Property-based tests</b> for order and duplicates: generate random event sequences with duplicates and reordering, and check that the final state is the same.</li><li><b>In production:</b> a synthetic event that goes through the flow and is checked at the end, plus dashboards on lag, DLT size and the age of the oldest message.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 208
+    },
+    {
+      "id": "evd16",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you run multi-tenant events safely? Compare topic per tenant, shared topic with a tenant key, and tenant-aware consumers.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Option</th><th>Good</th><th>Bad</th></tr>\n<tr><td>Shared topic, <code>tenantId</code> in the event and in the key</td><td>Simple, few topics, easy operations</td><td>Noisy neighbour: one tenant's burst delays all (they share partitions). A consumer bug can mix tenants. Hard per-tenant retention or deletion.</td></tr>\n<tr><td>Topic (or queue) per tenant</td><td>Isolation, per-tenant lag, retention and access control, easy to remove a tenant</td><td>Many topics: broker metadata load and partition count; hard for thousands of tenants</td></tr>\n<tr><td>Tiers: shared topic for small tenants, dedicated topic for big or regulated tenants</td><td>Pragmatic: pay for isolation only where it is needed</td><td>Two code paths to operate and test</td></tr>\n</table></div>\n<ul><li><b>Always</b> carry <code>tenantId</code> in the envelope, set it from the <b>verified</b> identity at the producer, and set it into the context (MDC, security, database filter) at the consumer <b>before</b> any work. A handler that forgets it can write data to the wrong tenant.</li><li><b>Fairness:</b> per-tenant rate limits at the producer API, quotas in Kafka (producer and consumer byte-rate quotas by client), and fair scheduling in workers so one tenant does not take all consumers. For RabbitMQ use per-tenant queues with a shared worker pool, or priorities.</li><li><b>Hot tenant:</b> a composite key (<code>tenantId + bucket</code>) spreads a big tenant over several partitions if strict order is not needed.</li><li><b>Security:</b> Kafka ACLs per topic when you have topic per tenant, encryption of sensitive fields, and no cross-tenant data in logs.</li><li><b>Off-boarding and GDPR:</b> deleting one tenant from a shared log is hard. Use per-tenant encryption keys (crypto-shredding) or per-tenant topics for regulated data.</li><li><b>Test:</b> an automatic test that publishes events for tenant A and B and checks that handlers never cross the border.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 256
+    },
+    {
+      "id": "sr-ev1",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Kafka vs Pulsar vs NATS JetStream vs cloud services (SQS/SNS, Google Pub/Sub, Kinesis). How do you choose a messaging platform?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Model</th><th>Good</th><th>Watch out</th></tr>\n<tr><td><b>Kafka</b></td><td>Partitioned log</td><td>Huge ecosystem (Connect, Streams, schema registry), replay, very high throughput</td><td>Operations (or pay for managed); partition planning; no per-message delay or priority</td></tr>\n<tr><td><b>Pulsar</b></td><td>Log + queue semantics; compute separated from storage</td><td>Multi-tenancy, geo-replication, tiered storage, flexible subscriptions</td><td>Smaller ecosystem; more moving parts (BookKeeper)</td></tr>\n<tr><td><b>NATS JetStream</b></td><td>Lightweight streams</td><td>Very simple, small footprint, low latency, good for edge and microservice messaging</td><td>Smaller ecosystem and tooling; less mature stream processing</td></tr>\n<tr><td><b>SQS (+ SNS)</b></td><td>Managed queue (+ fan-out topic)</td><td>No servers, scales automatically; FIFO queues with message groups</td><td>No replay of consumed messages; ordering and throughput limits for FIFO; AWS lock-in</td></tr>\n<tr><td><b>Google Pub/Sub</b></td><td>Managed topics and subscriptions</td><td>Global, simple, ordering keys, dead letter, replay by seeking</td><td>GCP lock-in; less control over partitions</td></tr>\n<tr><td><b>Kinesis</b></td><td>Managed shards (log)</td><td>Fits AWS streaming</td><td>Shard limits and cost model</td></tr>\n</table></div>\n<ul><li><b>Decision criteria:</b> need for replay and retention; ordering model; throughput and latency; routing and delay features; number of consumers; ecosystem (connectors, stream processing); team skills; cloud strategy and lock-in; operations cost; compliance and data location.</li><li><b>Managed beats self-run</b> if you have no dedicated platform team. The cost of running a broker cluster well is high.</li><li><b>Abstract carefully:</b> a thin internal wrapper helps (a <code>publish(event)</code> interface), but do not hide semantics (ordering, acks, offsets). Spring Cloud Stream can switch binders, but features differ.</li><li><b>Migration plan:</b> to change platform later you need idempotent consumers, a schema registry or contract, and a bridge that copies messages during the move.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 220
+    },
+    {
+      "id": "sr-ev2",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does an event platform need governance at scale? Think about ownership, naming, schemas, access, PII and retention.",
+      "answerHtml": "<div class=\"ans\">\n<p>With 3 services events are easy. With 60 services and 300 topics, <b>without rules the event platform becomes chaos</b>: nobody knows who owns a topic, who reads it, what a field means, or whether it contains personal data.</p>\n<ul><li><b>Ownership:</b> every topic and every event type has an <b>owning team</b>, a contact, and a lifecycle state (draft, active, deprecated). Only the owner may publish. Consumers register themselves, so the owner knows who is affected by a change.</li><li><b>Catalogue and documentation:</b> an event catalogue (AsyncAPI documents or a registry UI) with the meaning of each field, examples, ordering key, expected volume, and SLAs (&quot;published within 5 seconds&quot;).</li><li><b>Naming conventions:</b> for example <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;.v1</code> (<code>sales.order.placed.v1</code>), past tense for events, one schema per topic (or clear rules for several).</li><li><b>Schema governance:</b> a schema registry, a <b>compatibility rule per topic</b> (for example BACKWARD or FULL transitive), checks in CI, and a process for breaking changes (a new version and a deprecation date).</li><li><b>Access control:</b> ACLs per topic and per principal (producers and consumer groups), least privilege, and no wildcard access. Tenancy and data location rules (an EU-only topic).</li><li><b>PII and classification:</b> tag fields that hold personal or sensitive data, encrypt them or avoid them, and restrict who can read. This also drives retention and the GDPR deletion process.</li><li><b>Retention and cost:</b> default retention per class of topic, compaction where state is stored, and quotas per team. Review unused topics and idle consumer groups (they cost storage and noise).</li><li><b>Data contracts:</b> treat a published event as a product with quality rules (required fields, valid ranges), tested in the producer's CI and checked at runtime (invalid events go to a quarantine topic).</li><li><b>Platform as a product:</b> a small platform team provides templates, a self-service way to create topics, dashboards (lag, throughput, DLQ), and a clear support process. Governance should be <b>automated and light</b>, otherwise teams will bypass it.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 302
+    },
+    {
+      "id": "dd-ev1",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How is Kafka built inside? Explain log segments, indexes, page cache and zero-copy, replication (ISR, high watermark, leader epoch), KRaft, and the consumer group protocol.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Storage:</b> each partition is a directory of <b>segment files</b>. A segment has a <code>.log</code> file (the messages, appended sequentially), a sparse <code>.index</code> (offset → file position) and a <code>.timeindex</code> (timestamp → offset). Only the active segment is written. Retention deletes <b>whole old segments</b> (so a message may live a bit longer than the retention time). A lookup by offset: find the segment by its base offset, use the sparse index, and scan a short distance.</li><li><b>Why it is fast:</b> writes are <b>sequential appends</b> (fast on disks and SSDs), data goes into the operating system <b>page cache</b> (Kafka relies on it and does not keep its own big cache), batches and compression reduce overhead, and consumers reading recent data use <b>zero-copy</b> (<code>sendfile</code>), moving data from the page cache to the socket without copying through the JVM. So a Kafka broker needs <b>free RAM for the page cache</b>, not a huge heap.</li><li><b>Replication:</b> each partition has a <b>leader</b> and followers. Followers fetch from the leader like consumers. The <b>ISR</b> (in-sync replicas) is the set that is caught up. The <b>high watermark</b> is the highest offset replicated to all ISR members. Consumers can read only up to the high watermark, so they never see data that could be lost in a failover. A <b>leader epoch</b> number marks each leader term and lets followers truncate divergent data safely after a leader change.</li><li><b>Acks and durability:</b> see the producer question. <code>acks=all</code> waits for the ISR, and <code>min.insync.replicas</code> sets the minimum.</li><li><b>Controller and metadata:</b> older Kafka used ZooKeeper. <b>KRaft</b> mode replaces it with a Raft quorum of controller nodes that store the cluster metadata in a Kafka log. ZooKeeper is removed in Kafka 4.0, so new clusters use KRaft.</li><li><b>Consumer groups:</b> a <b>group coordinator</b> (one broker) tracks members through heartbeats and stores committed offsets in the internal <code>__consumer_offsets</code> topic. When members join or leave, a <b>rebalance</b> reassigns partitions. The classic &quot;eager&quot; protocol stops all consumers during a rebalance. <b>Cooperative</b> rebalancing moves only the needed partitions, and the newer consumer protocol (KIP-848) moves the logic to the broker for smoother rebalances. <b>Static membership</b> (<code>group.instance.id</code>) avoids rebalances during short restarts.</li><li><b>Compaction and tiered storage:</b> compaction keeps the latest value per key; tiered storage moves old segments to cheap object storage, so long retention becomes affordable.</li><li><b>Failure examples:</b> a slow disk or a full page cache makes follower fetches lag, so the ISR shrinks and <code>acks=all</code> producers get errors (<code>NotEnoughReplicas</code>). Too many partitions per broker slow down recovery.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 402
+    },
+    {
+      "id": "dd-ev2",
+      "topic": "evdeep",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "When do you choose Kafka, and when not? Size a Kafka cluster for a real workload with the maths.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Choose Kafka when:</b></p>\n<ul><li>Several teams or systems must read the <b>same stream of facts</b> independently, at their own speed.</li><li>You need <b>replay</b>, audit, or to rebuild projections and search indexes.</li><li>Volume is high (tens of thousands of messages per second and more) or growth is fast.</li><li>You do <b>stream processing</b> (joins, windows, aggregations) or CDC pipelines (Kafka Connect).</li></ul>\n<p><b>Do not choose Kafka when:</b></p>\n<ul><li>You need a simple <b>task queue</b> with per-message retry, delay, priority and routing (RabbitMQ or a cloud queue is simpler).</li><li>Volume is low (a few messages per second) and nobody needs replay: a database table with <code>SKIP LOCKED</code> or a managed queue is cheaper to run.</li><li>You have no one to operate it and no budget for a managed service.</li><li>You need request/response (use HTTP or gRPC).</li></ul>\n<p><b>Sizing example:</b> 5,000 events per second, 1 KB each, retention 7 days, replication factor 3, a consumer that handles 2 MB/s per instance.</p>\n<ul><li><b>Ingress:</b> 5,000 × 1 KB = <b>5 MB/s</b>. With RF 3 the cluster writes about <b>15 MB/s</b> in total.</li><li><b>Storage:</b> 5 MB/s × 604,800 s (7 days) ≈ <b>3 TB</b> of data, × 3 replicas ≈ <b>9 TB</b>. Compression (often 2 to 4 times for JSON) can cut this a lot. Add 30 to 40 percent free space.</li><li><b>Partitions:</b> for consumers at 2 MB/s each, reading 5 MB/s needs at least 3 consumers, so at least 3 partitions. Choose more for headroom and future growth, for example <b>12</b>. Check that the producer throughput per partition is also fine.</li><li><b>Brokers:</b> 3 brokers (so RF 3 and a quorum survive one failure), each with fast disks, enough RAM for the page cache, and a network that carries replication traffic (15 MB/s is small, so this load is easy).</li><li><b>Fan-out:</b> each extra consumer group reads the full stream: 4 groups × 5 MB/s = 20 MB/s egress.</li></ul>\n<p>This workload is small for Kafka. A managed offering or a small cluster is enough. The real cost is not hardware, but <b>operations, schema governance and skills</b>.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team of six runs a self-managed Kafka cluster for 300 messages per second because &quot;that is what big companies use&quot;. They spend a day per month on upgrades and rebalancing issues. They move to a managed queue plus an outbox table, cut the platform work to almost zero, and keep Kafka as an option for a later stream-processing need.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team of six runs a self-managed Kafka cluster for 300 messages per second because &quot;that is what big companies use&quot;. They spend a day per month on upgrades and rebalancing issues. They move to a managed queue plus an outbox table, cut the platform work to almost zero, and keep Kafka as an option for a later stream-processing need.</div>",
+      "words": 387
+    }
+  ],
+  "quiz": [
+    {
+      "id": "evdeep-1",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "Which name is a real event, and not a command in disguise?",
+      "options": [
+        "UserRegistered",
+        "SendWelcomeEmail",
+        "CreateInvoice",
+        "RunNightlyReport"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "An event is a fact in the past. The publisher does not know who listens. A command asks one receiver to do something."
+    },
+    {
+      "id": "evdeep-2",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "A Kafka topic has replication factor 3, min.insync.replicas=2 and the producer uses acks=all. One broker fails. What happens to writes?",
+      "options": [
+        "They continue, and acknowledged data is safe on at least 2 replicas",
+        "They stop for the whole cluster",
+        "Data written before the failure is lost",
+        "Writes continue but without any acknowledgement"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "If two brokers fail and only one replica is in sync, writes fail instead of being unsafe. That is consistency over availability."
+    },
+    {
+      "id": "evdeep-3",
+      "topic": "evdeep",
+      "multi": true,
+      "question": "Which statements about the Kafka idempotent producer are true?",
+      "options": [
+        "It uses a producer id and sequence numbers per partition",
+        "It removes duplicates caused by producer retries",
+        "It does not stop your application from publishing the same business fact twice after a crash and restart",
+        "It makes the consumer's database writes exactly-once"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Idempotence covers one producer session and Kafka. For the outside world you still need the outbox and idempotent consumers."
+    },
+    {
+      "id": "evdeep-4",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "A consumer reads from Kafka, saves to PostgreSQL, then commits the offset. It crashes between the save and the commit. What is the right defence?",
+      "options": [
+        "Save the event id with the result in the same database transaction, and skip repeats",
+        "Commit the offset before saving",
+        "Use acks=0",
+        "Turn on compression"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Exactly-once is real inside Kafka. For Kafka-to-database, use at-least-once plus an idempotent handler (inbox or upsert)."
+    },
+    {
+      "id": "evdeep-5",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "One tenant sends 80 percent of the traffic, with the key tenantId. What do you see?",
+      "options": [
+        "One partition and one consumer are overloaded, and lag grows only there",
+        "All partitions share the load equally",
+        "Kafka rebalances keys automatically",
+        "Messages are lost"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Use a composite key like tenantId + bucket if strict order per tenant is not needed, or give the big tenant its own topic."
+    },
+    {
+      "id": "evdeep-6",
+      "topic": "evdeep",
+      "multi": true,
+      "question": "What can happen when you add partitions to an existing keyed topic?",
+      "options": [
+        "hash(key) % N changes, so new events of a key may go to another partition",
+        "Ordering for a key can break around the change",
+        "Compacted topics may hold the same key in two partitions",
+        "Existing consumers stop working forever"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Plan the partition count early. You also cannot reduce the number of partitions."
+    },
+    {
+      "id": "evdeep-7",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "What is a tombstone in a compacted Kafka topic?",
+      "options": [
+        "A message with a key and a null value, meaning delete this key",
+        "A message that failed processing",
+        "A marker for the end of a partition",
+        "A message older than the retention time"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "It is kept for delete.retention.ms so slow consumers can see the delete, and then removed completely."
+    },
+    {
+      "id": "evdeep-8",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "In RabbitMQ, which setup is the safest default for important work queues?",
+      "options": [
+        "Quorum queues, persistent messages, publisher confirms, manual acks and a dead letter exchange",
+        "Classic non-durable queue with auto-ack",
+        "Fanout exchange with auto-ack",
+        "One huge prefetch value so consumers never wait"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Auto-ack loses a message when the consumer crashes. A very high prefetch lets one slow consumer hold many messages."
+    },
+    {
+      "id": "evdeep-9",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "In event sourcing, two commands change the same aggregate at the same time. How do you detect the conflict?",
+      "options": [
+        "Append with an expected version, and a unique (streamId, version) constraint rejects the second one",
+        "Lock the whole event table",
+        "Delete the older event",
+        "Ignore it; the last event wins"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Reload the stream and retry the command. Events are never edited. Mistakes are fixed by new events."
+    },
+    {
+      "id": "evdeep-10",
+      "topic": "evdeep",
+      "multi": true,
+      "question": "Which techniques help with personal data (GDPR) in an immutable event log?",
+      "options": [
+        "Keep personal data out of events and store a reference",
+        "Encrypt personal fields with a per-person key and delete the key (crypto-shredding)",
+        "Use tombstones on compacted state topics",
+        "Edit old events in place whenever needed"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Editing stored events breaks the idea of an immutable log and breaks consumers that already read them."
+    },
+    {
+      "id": "evdeep-11",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "A phone sends events 10 minutes late. Your stream job counts per minute by processing time. What goes wrong?",
+      "options": [
+        "Late events land in the wrong minute; use event time, watermarks and allowed lateness",
+        "Nothing, processing time is always correct",
+        "Kafka reorders the events",
+        "Windows do not support late data"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Choose the time that matches the business question, and decide how late data you accept. It is a latency versus correctness trade-off."
+    },
+    {
+      "id": "evdeep-12",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "You need to rebuild a search index from one year of events. What is the safest approach?",
+      "options": [
+        "Start a new consumer group writing to a new index, then switch an alias",
+        "Reset offsets of the live consumer group to earliest",
+        "Delete the topic and publish again",
+        "Replay directly into the production index"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The live system stays untouched. Throttle the replay and make sure that side-effect reactors do not repeat emails or payments."
+    },
+    {
+      "id": "evdeep-13",
+      "topic": "evdeep",
+      "multi": true,
+      "question": "Which are good practices for sending webhooks to customers?",
+      "options": [
+        "Sign each request with an HMAC and a timestamp",
+        "Retry with exponential backoff and jitter, and disable an endpoint after long failure",
+        "Block internal and cloud metadata addresses (SSRF protection)",
+        "Call the customer URL inside your business transaction"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Delivery should be at-least-once with an event id. Give customers a delivery log and a resend button."
+    },
+    {
+      "id": "evdeep-14",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "A browser needs live one-way updates (job progress). Which is usually the simplest good choice?",
+      "options": [
+        "Server-Sent Events, with Last-Event-ID for missed events",
+        "Polling every 100 ms",
+        "WebSocket with custom framing",
+        "Email"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "With many pods you need a backplane (Redis, Kafka, RabbitMQ) so the event reaches the pod that holds the connection."
+    },
+    {
+      "id": "evdeep-15",
+      "topic": "evdeep",
+      "multi": false,
+      "question": "When is a choreography of events a poor fit?",
+      "options": [
+        "For long, business-critical flows that need timeouts, retries and clear status",
+        "For simple reactions like indexing or sending a notification",
+        "For adding a new listener without changing the publisher",
+        "For loose coupling at design time"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Use an orchestrator (Temporal, Camunda, a saga table) there, and keep choreography for simple reactions."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Payload size",
+      "def": "fat events (all data) mean consumers need no callback, but they couple to your model and leak data. Thin events (ID only) are small but cause a callback storm and a race (the data may have changed again). Middle way: include the fields most consumers need ,…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Granularity",
+      "def": "one event per business fact ( OrderShipped ), not one per database column change ( OrderRowUpdated ). A CDC \"row changed\" event is a technical event. Turn it into a business event at the border if other teams will use it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Naming",
+      "def": "past tense, business words, no consumer names, no technical words ( OrderTableUpdated is a smell)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Do not put",
+      "def": "secrets, whole internal entities, personal data that a consumer does not need (it will live in the log for weeks and be copied by every consumer; deleting it later is hard)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Order of fields and defaults",
+      "def": "add only optional fields later, never change a meaning. The schema is a public contract",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts and retries",
+      "def": "use delivery.timeout.ms as the total budget, not a big retry count. And handle the callback : a fire-and-forget send() that ignores the result silently loses messages on failure",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Batching",
+      "def": "linger.ms and batch.size trade a little latency for much better throughput. Compression ( lz4 , zstd ) cuts network and disk",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Key choice",
+      "def": "the key must be the unit that needs ordering : orderId , accountId , deviceId . Everything with the same key is in one partition, in order. If nothing needs ordering, use no key (round-robin / sticky partitioner) for the best balance",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Adding partitions later",
+      "def": "it is possible, but hash(key) % N changes. New events of an existing key may go to a different partition than the old ones, so ordering across the change is lost for a moment, and compacted topics may hold one key in two places. Plan the count early. If you…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tombstone",
+      "def": "a message with a key and a null value . It means \"delete this key\". Compaction keeps the tombstone for delete.retention.ms (so slow consumers can see the delete), and then removes the key completely. This is also how you remove personal data from a compacte…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Guarantees",
+      "def": "compaction never changes the order, and a consumer that reads the head of the log sees every message. Only old duplicates of a key are cleaned, and the active segment is not compacted. So \"latest per key\" is a minimum , not a promise that old values are alr…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Use cases",
+      "def": "event-carried state transfer (consumers rebuild a local copy), a changelog for Kafka Streams state stores, a lookup/reference table, consumer offsets (Kafka itself uses a compacted topic)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mix",
+      "def": "cleanup.policy=compact,delete keeps the latest per key but also deletes data older than the retention time",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Flow",
+      "def": "producer → exchange → (binding rules) → queue → consumer. Exchange types: direct (exact routing key), topic (patterns like order.*.created ), fanout (copy to all bound queues), headers ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Producer side, no loss",
+      "def": "publisher confirms (the broker says \"I have it safely\"), mandatory flag or a return handler (so an unroutable message is not silently dropped), and durable queues + persistent messages ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consumer side",
+      "def": "manual acknowledgements , sent after the work is done. basic.nack or reject with requeue=false sends the message to a dead letter exchange (DLX). Auto-ack loses a message if the consumer crashes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prefetch (QoS)",
+      "def": "the number of un-acked messages the broker gives to one consumer. A huge value lets one slow consumer hold many messages while others sit idle (bad fairness). Start low (for example 10 to 50, or 1 for slow jobs) and tune by measurement",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quorum queues",
+      "def": "replicated with Raft. They are the right default for important data: a message is safe when a majority of nodes have it. Classic mirrored queues are deprecated (removed in RabbitMQ 4). Quorum queues also support a delivery limit that dead-letters a message …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retry with delay",
+      "def": "a retry queue with a TTL whose dead letter target is the main queue (wait, then come back), or the delayed-message plugin. Count attempts in a header, and stop after N, to a final dead-letter queue",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Streams",
+      "def": "RabbitMQ Streams are a log-like type with replay for large fan-out, closer to Kafka",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Spring",
+      "def": "@RabbitListener , AcknowledgeMode.MANUAL or AUTO with proper exception handling, RetryTemplate or RepublishMessageRecoverer , and a bounded concurrency ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Event store",
+      "def": "an append-only table (or dedicated store: EventStoreDB/Kurrent, Axon Server) with streamId (aggregate id), version, type, payload, metadata, occurredAt and a unique constraint on (streamId, version) ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Command handling",
+      "def": "load all events of the stream (or snapshot + later events), fold them into the current state, run the business rule, produce new events, and append them with expected version . If another writer appended in the meantime, the unique constraint (or the check)…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Snapshots",
+      "def": "after N events (for example 100) store the state, so loading does not replay thousands of events. A snapshot is only a cache; you can always rebuild it. Version snapshots too",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Projections (read models)",
+      "def": "consumers build query tables from the events (also a search index). They are eventually consistent . To rebuild: reset the position, replay from the start into a new table, then switch. Make projections idempotent and remember the last applied position",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Upcasting",
+      "def": "events live forever, so the schema must evolve. An upcaster converts an old version of an event to the new shape when it is read , so old data is never rewritten. Never edit stored events",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Personal data and GDPR",
+      "def": "you cannot easily delete from an immutable log. Techniques: keep personal data out of events (store a reference), or crypto-shredding (encrypt personal fields with a per-person key, delete the key to \"forget\" the person)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Processing time",
+      "def": "when your system sees the event. Event time: when it really happened (a timestamp in the event). A phone offline on a train sends events 10 minutes late. If you count by processing time, those events land in the wrong minute",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Windows",
+      "def": "tumbling (fixed, no overlap: each minute), hopping/sliding (overlapping: last 5 minutes, every 1 minute), session (grouped by activity, closed after a gap of silence)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Watermark",
+      "def": "the system's estimate \"I will not see events older than T any more\". When the watermark passes the end of a window, the window can be closed and its result emitted",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Late data",
+      "def": "events that arrive after the window is closed. Options: allowed lateness (keep the window open longer, and emit updates), send late events to a side output , or drop them. It is a trade-off between latency (close early) and correctness (wait for the slow ones)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "State",
+      "def": "windowed counts need state. Kafka Streams keeps it in local stores (RocksDB) backed by a changelog topic , so another instance can restore it after a crash or a rebalance (this takes time, so use standby replicas for fast failover)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Kafka Streams vs Flink",
+      "def": "Kafka Streams is a library inside your Java service, simple to deploy, Kafka-to-Kafka. Flink is a separate cluster with richer event-time features, many sources and sinks, and better for large, complex jobs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why a count can be wrong",
+      "def": "using the wrong time, clock differences between devices, ignoring late data, duplicates at the source, or a rebalance that restores old state. Always say which time and what lateness you accept",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Throttle",
+      "def": "a replay reads as fast as it can and overloads the database. Limit the rate and use a separate resource pool",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retention limit",
+      "def": "you can only replay what the topic still holds. For long history, archive events to object storage (S3, with a sink connector) or use a compacted topic for state",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Old schemas",
+      "def": "old events must still be readable (upcasters, tolerant reader, transitive compatibility)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Time",
+      "def": "a replay of a year of data may need hours. Plan the cut-over: while it runs, new events keep coming, so catch up to the head and then switch",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Verify",
+      "def": "compare counts and checksums between old and new results",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "With the outbox",
+      "def": "Debezium reads only the outbox table , and its outbox event router transformation sends each row to the right topic, with the key and headers you stored. You get low latency without a polling job",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Risks and operations",
+      "def": "Replication slot and disk: if the connector is down, PostgreSQL keeps WAL for the slot, and the disk can fill up. Monitor slot lag, and set max_slot_wal_keep_size ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Schema changes",
+      "def": "a column change reaches the event shape. Manage it with a schema registry and compatible migrations",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "At-least-once",
+      "def": "after a restart some events can be repeated, so consumers must be idempotent",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ownership",
+      "def": "one more system to run and upgrade (Connect cluster, connectors)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeout watchers",
+      "def": "an event that should come within 5 minutes and did not is itself a signal (a \"stuck order\" report)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Avoid cycles",
+      "def": "A reacts to B and B reacts to A can loop. Draw the event flow, and add a hop count or a rule against re-publishing for the same cause",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decouple",
+      "def": "write the event to an outbox or queue, and let a delivery worker send it. Never call the customer's URL inside your business transaction",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retries",
+      "def": "exponential backoff with jitter over hours or days (for example 1 min, 5 min, 30 min, 2 h ...), a timeout of a few seconds, and success only for 2xx. After many failures disable the endpoint and notify the customer. A circuit breaker per endpoint stops one …",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Semantics",
+      "def": "at-least-once and no strict order . Tell customers: include a unique event id for deduplication, and a created_at or sequence so they can order or ignore old ones. The payload can be thin with an API link, so the customer fetches the current state",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Self-service",
+      "def": "a delivery log (attempts, status codes, response times), a \"resend\" button , an endpoint to replay events for a time range, and a test event",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Multi-tenancy and fairness",
+      "def": "per-tenant queues or rate limits, so one tenant's failing endpoint does not block others",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scaling problem",
+      "def": "the browser is connected to one pod , but the event arrives at any pod . Solution: a backplane . Every pod subscribes to a broker (Redis pub/sub, a Kafka topic, RabbitMQ fanout) and forwards the event to the connections it holds. Keep a map userId → local c…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Connections are stateful",
+      "def": "use graceful shutdown (tell clients to reconnect), spread reconnects with jitter (a rolling update can create a thundering herd ), and set limits per user",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Missed events",
+      "def": "a push is not reliable on its own. On reconnect send the missed events with an event id/sequence ( Last-Event-ID ) or let the client refetch the state. The push says \"something changed\", the API gives the truth",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unit",
+      "def": "a handler is a plain method handle(event) → effects . Test it with no broker. Test the business rule, and the idempotency : call it twice with the same event and expect one effect",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Integration",
+      "def": "Testcontainers with a real Kafka or RabbitMQ (not an in-memory fake that behaves differently). Publish, then wait with Awaitility for the result (never Thread.sleep ). Test the serializer, the consumer configuration, the retry and DLT path",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Contract",
+      "def": "the schema is the contract. Run schema compatibility checks in CI against the registry. Use consumer-driven contract tests (Pact for messages, Spring Cloud Contract) so a producer cannot break a consumer unnoticed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Failure tests",
+      "def": "duplicate delivery; out-of-order events (version 3 before 2); a poison message; a consumer killed in the middle (before the commit); the broker down (does the outbox keep the events?); a slow consumer (lag, backpressure); a rebalance during processing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Replay test",
+      "def": "run a recorded real stream (anonymised) through the new version and compare the projections with the old results",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "In production",
+      "def": "a synthetic event that goes through the flow and is checked at the end, plus dashboards on lag, DLT size and the age of the oldest message",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Processing time: when your system sees the event. Event time: when it really happened (a timestamp in the event). A phone offline on a train sends events 10 minutes late. If you count by processing time, those events land in the wrong minute.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Windows: tumbling (fixed, no overlap: each minute), hopping/sliding (overlapping: last 5 minutes, every 1 minute), session (grouped by activity, closed after a gap of silence).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Timeout watchers: an event that should come within 5 minutes and did not is itself a signal (a \"stuck order\" report).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Catalogue and documentation: an event catalogue (AsyncAPI documents or a registry UI) with the meaning of each field, examples, ordering key, expected volume, and SLAs (\"published within 5 seconds\").",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Sizing example: 5,000 events per second, 1 KB each, retention 7 days, replication factor 3, a consumer that handles 2 MB/s per instance.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Ingress: 5,000 × 1 KB = 5 MB/s. With RF 3 the cluster writes about 15 MB/s in total.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Storage: 5 MB/s × 604,800 s (7 days) ≈ 3 TB of data, × 3 replicas ≈ 9 TB. Compression (often 2 to 4 times for JSON) can cut this a lot. Add 30 to 40 percent free space.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Partitions: for consumers at 2 MB/s each, reading 5 MB/s needs at least 3 consumers, so at least 3 partitions. Choose more for headroom and future growth, for example 12. Check that the producer throughput per partition is also fine.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Brokers: 3 brokers (so RF 3 and a quorum survive one failure), each with fast disks, enough RAM for the page cache, and a network that carries replication traffic (15 MB/s is small, so this load is easy).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    },
+    {
+      "claim": "Fan-out: each extra consumer group reads the full stream: 4 groups × 5 MB/s = 20 MB/s egress.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "evdeep"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use natural idempotence: UPSERT by key, \"set status to PAID\" instead of \"add 10 to the balance\".",
+      "source": "evdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Test: an automatic test that publishes events for tenant A and B and checks that handlers never cross the border.",
+      "source": "evdeep"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Acks : 0 = do not wait (fastest, can lose data), 1 = wait for the leader only (loses data if the leader dies before the followers copy), all = wait for the in-sync replicas (ISR).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "evd3",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Unclean.leader.election.enable=false : a replica that is not in sync can never become leader (it would lose messages).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "evd3",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "You cannot reduce the number of partitions.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "evd5",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Large transactions and big payloads slow it down. Clean old outbox rows (the router can delete after read, or run a job).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "evd11",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 20,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 15,
+    "glossary": 60,
+    "numbers": 10,
+    "pitfalls": 4,
+    "drills": 2
+  },
+  "words": 5837
+}

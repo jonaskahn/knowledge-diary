@@ -1,0 +1,134 @@
+[
+  {
+    "id": "jpa-1",
+    "topic": "jpa",
+    "multi": false,
+    "question": "Inside a transaction you call order.setStatus(PAID) on a managed entity and do not call save(). What happens?",
+    "options": [
+      "Dirty checking finds the change and an UPDATE runs at flush or commit",
+      "Nothing is saved",
+      "An exception is thrown",
+      "The change is saved only if you use merge()"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Managed entities are compared with their snapshot at flush. save() matters for new or detached entities."
+  },
+  {
+    "id": "jpa-2",
+    "topic": "jpa",
+    "multi": false,
+    "question": "You assign UUIDs yourself, and the entity has no @Version. Why can repository.save() run an extra SELECT?",
+    "options": [
+      "The id is not null, so Spring calls merge, and Hibernate loads the row to decide insert or update",
+      "Hibernate always selects before insert",
+      "UUIDs cannot be persisted",
+      "The SELECT checks the foreign keys"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Add a @Version wrapper field or implement Persistable.isNew() to tell Spring the entity is new."
+  },
+  {
+    "id": "jpa-3",
+    "topic": "jpa",
+    "multi": true,
+    "question": "Which choices fix an N+1 problem without loading too much data?",
+    "options": [
+      "JOIN FETCH or @EntityGraph for a to-one association",
+      "@BatchSize or default_batch_fetch_size for collections",
+      "A DTO projection with only the needed columns",
+      "Make every association EAGER"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "EAGER everywhere loads more data in every query and cannot be switched off per query."
+  },
+  {
+    "id": "jpa-4",
+    "topic": "jpa",
+    "multi": false,
+    "question": "You join fetch a collection and use Pageable. Hibernate warns 'applying in memory'. What does this mean?",
+    "options": [
+      "It loaded all rows and paged in Java, because LIMIT would cut rows and not parents",
+      "The page is cached by Hibernate",
+      "The query ran twice",
+      "Pagination is faster in memory"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Page the parent ids first (in the database), then load the collections for those ids, or use batch fetching."
+  },
+  {
+    "id": "jpa-5",
+    "topic": "jpa",
+    "multi": false,
+    "question": "Why does GenerationType.IDENTITY block JDBC insert batching?",
+    "options": [
+      "Hibernate must run each INSERT at once to get the generated id",
+      "IDENTITY is not supported by PostgreSQL",
+      "IDENTITY needs a sequence",
+      "Batching only works with composite keys"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use SEQUENCE with a pooled optimizer, and set hibernate.jdbc.batch_size."
+  },
+  {
+    "id": "jpa-6",
+    "topic": "jpa",
+    "multi": false,
+    "question": "An inner @Transactional method throws a RuntimeException. The outer method catches it and continues. What happens at commit?",
+    "options": [
+      "UnexpectedRollbackException, because the shared transaction is already marked rollback-only",
+      "The outer transaction commits normally",
+      "Only the inner changes are rolled back",
+      "The exception is ignored and data is saved"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "With REQUIRED propagation both methods share one transaction. Use REQUIRES_NEW for an independent inner transaction, if the design really needs it."
+  },
+  {
+    "id": "jpa-7",
+    "topic": "jpa",
+    "multi": true,
+    "question": "Which statements about optimistic locking with @Version are true?",
+    "options": [
+      "The UPDATE includes WHERE version = ?",
+      "Zero updated rows leads to an OptimisticLockException",
+      "For a REST API the client must send the version back (ETag and If-Match)",
+      "It prevents all conflicts without any retry"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The version in one transaction does not protect the time between two HTTP calls unless the client returns the version."
+  },
+  {
+    "id": "jpa-8",
+    "topic": "jpa",
+    "multi": false,
+    "question": "Which statement about Open Session in View (spring.jpa.open-in-view) is correct?",
+    "options": [
+      "It is on by default in Spring Boot and can hide lazy loading and hold connections longer",
+      "It is off by default",
+      "It makes all relations EAGER",
+      "It speeds up every query"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Prefer open-in-view=false and return DTOs from the service, with the data fetched on purpose."
+  }
+]

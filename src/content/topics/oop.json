@@ -1,0 +1,793 @@
+{
+  "id": "oop",
+  "quizTopic": "oop",
+  "name": "OOP and SOLID",
+  "title": "OOP and SOLID, the way Spring uses them",
+  "stage": "build",
+  "role": "The design habits behind clean code.",
+  "cv": "Interviewers love these topics because a good answer shows how you think, not what you memorised.",
+  "introHtml": "<p>Do not answer with a textbook definition (&quot;S means single responsibility&quot;). A strong answer has three parts: the <b>rule</b>, a <b>real violation</b> you have seen (in a Spring service, a JPA entity, a microservice), and the <b>price of the fix</b>. Every principle here is a tool to make change cheaper. If it does not make change cheaper, do not use it.</p>",
+  "figures": [
+    {
+      "caption": "Dependency Inversion is about who owns the interface, not about \"using interfaces everywhere\".",
+      "label": "Dependency inversion in Spring: the business service depends on an interface, and the JPA adapter implements it, so the arrow of dependency points to the business code",
+      "svg": "<svg viewBox=\"0 0 760 270\" role=\"img\" aria-label=\"Dependency inversion in Spring: the business service depends on an interface, and the JPA adapter implements it, so the arrow of dependency points to the business code\">\n<rect x=\"11\" y=\"40\" width=\"170\" height=\"64\" rx=\"6\" class=\"bx\"></rect><text x=\"96\" y=\"66\" class=\"tx\" text-anchor=\"middle\">OrderController</text><text x=\"96\" y=\"84\" class=\"tm\" text-anchor=\"middle\">web layer</text>\n<rect x=\"250\" y=\"40\" width=\"190\" height=\"64\" rx=\"6\" class=\"bx ac\"></rect><text x=\"345\" y=\"66\" class=\"tx\" text-anchor=\"middle\">PlaceOrderService</text><text x=\"345\" y=\"84\" class=\"tm\" text-anchor=\"middle\">business rules</text>\n<rect x=\"250\" y=\"150\" width=\"190\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"345\" y=\"173\" class=\"tx\" text-anchor=\"middle\">interface OrderStore</text><text x=\"345\" y=\"190\" class=\"tm\" text-anchor=\"middle\">owned by the business code</text>\n<rect x=\"530\" y=\"150\" width=\"219\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"640\" y=\"173\" class=\"tx\" text-anchor=\"middle\">JpaOrderStore</text><text x=\"640\" y=\"190\" class=\"tm\" text-anchor=\"middle\">Spring Data / Hibernate / SQL</text>\n<path d=\"M181 72H248\" class=\"ar\"></path><path d=\"M345 104V148\" class=\"ar\"></path><path d=\"M530 176H442\" class=\"ar\"></path>\n<text x=\"352\" y=\"130\" class=\"tm\">uses</text><text x=\"456\" y=\"168\" class=\"tm\">implements</text>\n<text x=\"11\" y=\"236\" class=\"tm\">Without the interface the arrow would go from the business code down to the database code.</text>\n<text x=\"11\" y=\"254\" class=\"tm\">With it, the low-level detail depends on the high-level rule. You can swap or fake the store in a test.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "SOLID in one table",
+      "caption": "PrincipleQuestion to askTypical violation in Spring codeTypical fix",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Principle</th><th>Question to ask</th><th>Typical violation in Spring code</th><th>Typical fix</th></tr>\n<tr><td><b>S</b>ingle Responsibility</td><td>How many <b>reasons to change</b> does this class have?</td><td><code>OrderService</code> with pricing, email, PDF, and stock code</td><td>Split by reason to change; extract collaborators</td></tr>\n<tr><td><b>O</b>pen/Closed</td><td>Can I add a case <b>without editing</b> old code?</td><td>A growing <code>switch (paymentType)</code> in three places</td><td>Strategy beans; Spring injects all of them</td></tr>\n<tr><td><b>L</b>iskov Substitution</td><td>Does a subtype keep the <b>promises</b> of the parent?</td><td>An override that throws <code>UnsupportedOperationException</code></td><td>Smaller interfaces; composition</td></tr>\n<tr><td><b>I</b>nterface Segregation</td><td>Is the client forced to know <b>methods it never uses</b>?</td><td>Injecting <code>JpaRepository</code> (30 methods) to read one row</td><td>Narrow interface, only the needed methods</td></tr>\n<tr><td><b>D</b>ependency Inversion</td><td>Do rules depend on <b>details</b>?</td><td>Domain logic calling <code>RestTemplate</code> or <code>EntityManager</code> directly</td><td>Port interface owned by the domain, adapter outside</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "oo1",
+      "topic": "oop",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "The four OOP pillars: why do they matter in daily work? Give an example of encapsulation that protects a business rule.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Encapsulation:</b> data and the rules for it live together, and the outside world uses methods, not raw fields. The goal is to protect <b>invariants</b> (things that must always be true). Example: an <code>Order</code> cannot have a negative total, and a <code>PAID</code> order cannot go back to <code>NEW</code>.</li><li><b>Abstraction:</b> show what something does, hide how. Callers use <code>PaymentGateway.charge()</code> and do not know about HTTP, retries or the vendor.</li><li><b>Inheritance:</b> reuse and specialise. It is the most overused pillar, and it creates the strongest coupling.</li><li><b>Polymorphism:</b> one call, many behaviours chosen at runtime. This is the pillar behind strategy, plugins and Spring's injection of interfaces.</li></ul>\n<pre><code>public class Order {\n    private OrderStatus status = OrderStatus.NEW;\n    private final List&lt;OrderLine&gt; lines = new ArrayList&lt;&gt;();\n\n    public void pay() {                      // the rule lives with the data\n        if (status != OrderStatus.NEW) throw new IllegalStateException(&quot;Only a new order can be paid&quot;);\n        if (lines.isEmpty()) throw new IllegalStateException(&quot;Empty order&quot;);\n        status = OrderStatus.PAID;\n    }\n}</code></pre>\n<p>With a public <code>setStatus()</code> anyone can skip these rules. The next questions show where this meets JPA and Spring.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 170
+    },
+    {
+      "id": "oo2",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Composition vs inheritance. Why does the advice say \"prefer composition\"?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Inheritance (is-a)</th><th>Composition (has-a)</th></tr>\n<tr><td>Coupling</td><td>Strong: the child depends on the parent's <b>internal details</b> (the &quot;fragile base class&quot;)</td><td>Weak: depends only on the public interface</td></tr>\n<tr><td>Change at runtime</td><td>No, fixed at compile time</td><td>Yes: swap the part (inject another one)</td></tr>\n<tr><td>Testing</td><td>Hard: you need the whole parent</td><td>Easy: mock the part</td></tr>\n<tr><td>Hierarchy depth</td><td>Grows into trees that nobody understands</td><td>Flat, small parts</td></tr>\n</table></div>\n<p><b>Why it hurts:</b> a base class <code>BaseService</code> with <code>@Autowired</code> fields and helper methods, extended by 40 services. Changing one helper risks 40 classes. Subclasses also share the parent's thread-safety problems.</p>\n<p><b>Where inheritance is fine:</b> a true is-a relation with a stable parent, <b>sealed</b> hierarchies for a closed set of cases, and framework base classes (an <code>abstract</code> template with a small number of hooks).</p>\n<p><b>In Spring:</b> instead of <code>extends BaseService</code>, inject a <code>Clock</code>, an <code>AuditWriter</code>, a <code>PriceCalculator</code>. Cross-cutting needs (transactions, logging, caching) are done with <b>proxies and aspects</b>, which is composition and not a base class.</p>\n<div class=\"say\"><b>Say it like this</b>Inheritance shares code, but it also shares every future change. With composition I share only what I choose to share.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Inheritance shares code, but it also shares every future change. With composition I share only what I choose to share.</div>",
+      "example": "",
+      "words": 171
+    },
+    {
+      "id": "oo3",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Single Responsibility: \"a class should do one thing\" is wrong. What is the real meaning, and how do you split a fat OrderService?",
+      "answerHtml": "<div class=\"ans\">\n<p>The better wording (Robert Martin): a class should have <b>one reason to change</b>, meaning <b>one actor or stakeholder</b> who can ask for the change. It is not about method count.</p>\n<p><b>Example:</b> <code>OrderService</code> has <code>calculateTotal()</code> (changes when the pricing team has a new rule), <code>sendConfirmationEmail()</code> (changes when marketing changes the template), <code>generateInvoicePdf()</code> (changes when finance changes the layout), and <code>reserveStock()</code> (warehouse). Four reasons to change, four teams editing one file, and merge conflicts every week.</p>\n<p><b>How to split safely:</b></p>\n<ul><li>Find the groups of methods that use <b>different fields</b> and change at different times. Low cohesion is the signal.</li><li>Extract each group into its own class with a clear name (<code>PricingPolicy</code>, <code>OrderMailer</code>, <code>InvoiceRenderer</code>). The old service becomes a short <b>coordinator</b>.</li><li>Do it in small steps, each protected by tests. Extract the class, make the old method delegate, move callers later.</li><li>Use <b>events</b> for side effects: <code>OrderPlaced</code> is published, and the mailer and the stock listener react. The order code does not know them.</li></ul>\n<p><b>Do not overdo it:</b> 40 classes with one method each, called in a long chain, is also bad. Split when there is a <b>real second reason to change</b>, not &quot;just in case&quot;. A constructor with more than about 5 dependencies is a good warning sign.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 203
+    },
+    {
+      "id": "oo4",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Design",
+      "group": "core",
+      "text": "Open/Closed: replace a growing switch on payment type with strategies in Spring. What do you gain, and when is it too much?",
+      "answerHtml": "<div class=\"ans\">\n<pre><code>public interface PaymentStrategy {\n    PaymentMethod supports();               // which case do I handle?\n    PaymentResult pay(Money amount, PaymentRequest req);\n}\n\n@Component class CardPayment   implements PaymentStrategy { ... }\n@Component class PaypalPayment implements PaymentStrategy { ... }\n\n@Service\nclass PaymentService {\n    private final Map&lt;PaymentMethod, PaymentStrategy&gt; byMethod;\n\n    PaymentService(List&lt;PaymentStrategy&gt; strategies) {   // Spring injects ALL beans of this type\n        this.byMethod = strategies.stream()\n            .collect(Collectors.toUnmodifiableMap(PaymentStrategy::supports, s -&gt; s));\n    }\n\n    PaymentResult pay(PaymentMethod m, Money a, PaymentRequest r) {\n        var s = byMethod.get(m);\n        if (s == null) throw new UnsupportedPaymentMethod(m);\n        return s.pay(a, r);\n    }\n}</code></pre>\n<ul><li><b>Gain:</b> a new method is <b>a new class</b>. No change in <code>PaymentService</code>, so no risk for the old cases. Each strategy has its own small test and its own dependencies (a PayPal client is not injected into card code).</li><li><b>Fail fast:</b> the constructor can check that every enum value has a strategy, so a missing one fails at startup, not in production.</li><li><b>Too much when:</b> you have two cases that will never grow. A simple <code>if</code> or a <b>Java 21 switch over a sealed type</b> is clearer. The rule of three: abstract at the third repetition, not the first.</li><li><b>Careful:</b> the open/closed idea is only true for the <b>variation you predicted</b>. A change in a different direction (for example a new parameter for all payments) still touches everything.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 211
+    },
+    {
+      "id": "oo5",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Liskov Substitution: give three real violations, and explain how to detect them.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Rule:</b> anywhere the parent type is expected, a subtype must work <b>without surprising the caller</b>. It must keep the parent's contract: do not demand more (stronger preconditions), do not promise less (weaker postconditions), do not break invariants, and do not throw new kinds of exceptions.</p>\n<ul><li><b>Violation 1, &quot;not supported&quot;:</b> <code>class ReadOnlyRepo implements Repository</code> with <code>save()</code> throwing <code>UnsupportedOperationException</code>. A caller of <code>Repository</code> now crashes. (The JDK itself does this with <code>List.of(...).add()</code>, which is a known trade-off.) <b>Fix:</b> split the interface into <code>ReadRepository</code> and <code>WriteRepository</code>.</li><li><b>Violation 2, stronger precondition:</b> the parent method accepts any non-null amount, and the subclass rejects amounts over 1000. Code that works with the parent fails with the child.</li><li><b>Violation 3, changed behaviour:</b> a <code>CachedPriceService extends PriceService</code> that returns old prices without saying so, when the parent promised &quot;current price&quot;. Or an <code>equals</code> that is not symmetric between a class and its subclass.</li><li><b>Square extends Rectangle:</b> the classic. Setting the width of a square also changes its height, which breaks code that expects independent sides.</li></ul>\n<p><b>Detect:</b> run the <b>same contract test suite</b> against every implementation of an interface (an abstract test class with a factory method). Look for <code>instanceof</code> checks on the abstraction, empty overrides, and overrides that throw.</p>\n<p><b>In JPA:</b> Hibernate proxies are subclasses. <code>entity.getClass() == Other.class</code> or a strict <code>equals</code> with <code>getClass()</code> can fail on a proxy. Use <code>Hibernate.getClass(obj)</code> or <code>instanceof</code> with care.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 224
+    },
+    {
+      "id": "oo6",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Interface Segregation: why should you not inject JpaRepository everywhere? What do you do instead?",
+      "answerHtml": "<div class=\"ans\">\n<p><code>JpaRepository</code> offers about 30 methods: <code>deleteAll</code>, <code>save</code>, <code>flush</code>, paging, and more. A class that only needs &quot;find a customer by email&quot; now <b>can</b> delete every customer. That is a wider power than needed, and it makes testing harder (many methods to fake).</p>\n<ul><li><b>Narrow repository interface:</b> declare only the methods you need, and let Spring Data implement them:\n<pre><code>interface CustomerReader extends Repository&lt;Customer, Long&gt; {   // marker, no inherited methods\n    Optional&lt;Customer&gt; findByEmail(String email);\n    boolean existsByEmail(String email);\n}</code></pre></li><li><b>Split read and write</b> by use case: a reporting class gets the read interface only.</li><li><b>Ports per use case:</b> <code>LoadOrder</code> and <code>SaveOrder</code> as small interfaces. One adapter class can implement both.</li><li><b>Same for services:</b> a client that only checks a price should not depend on a <code>ProductService</code> with 25 methods.</li></ul>\n<p><b>Price:</b> more small types. Group them where it helps the reader. The benefit is clearest at module borders (another team's code), and less clear inside one small class.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 150
+    },
+    {
+      "id": "oo7",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Dependency Inversion vs Dependency Injection vs Inversion of Control. Why is constructor injection the best default?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Term</th><th>What it is</th></tr>\n<tr><td><b>IoC</b> (Inversion of Control)</td><td>A general idea: the <b>framework calls you</b>, you do not control the flow. Spring creates and wires the objects.</td></tr>\n<tr><td><b>DI</b> (Dependency Injection)</td><td>A technique: dependencies are <b>given</b> to a class from outside (constructor, setter, field), not created with <code>new</code> inside.</td></tr>\n<tr><td><b>DIP</b> (Dependency Inversion Principle)</td><td>A design rule: high-level rules and low-level details both depend on <b>abstractions</b>, and the abstraction is owned by the high-level side.</td></tr>\n</table></div>\n<p>You can use DI and still break DIP: injecting a concrete <code>JpaOrderRepository</code> into your domain rule is DI, but the rule depends on a detail.</p>\n<p><b>Constructor injection is the best default because:</b></p>\n<ul><li><b>Required dependencies are visible</b>, and the object is never half-built. A class with 9 constructor parameters tells you honestly that it does too much.</li><li>Fields can be <code>final</code>, so the object is <b>immutable and thread-safe</b> for its dependencies.</li><li><b>Easy tests</b> without Spring: <code>new OrderService(fakeStore, fakeClock)</code>.</li><li>Circular dependencies fail at startup, so you notice the design problem.</li><li>Field injection (<code>@Autowired</code> on a field) hides all of this, needs reflection in tests, and lets you create an object in an invalid state. Setter injection is for really optional dependencies.</li></ul>\n<p>Since Spring 4.3, a single constructor needs no <code>@Autowired</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 193
+    },
+    {
+      "id": "oo8",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Anemic domain model vs rich domain model. How does JPA push you to the anemic style, and is it always wrong?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Anemic</th><th>Rich</th></tr>\n<tr><td>Entities</td><td>Fields with getters and setters only</td><td>Fields plus behaviour that guards the rules</td></tr>\n<tr><td>Where are the rules?</td><td>In <code>*Service</code> classes (a procedural style)</td><td>In the entity or aggregate</td></tr>\n<tr><td>Risk</td><td>Rules are copied in many services; any code can set any state</td><td>Larger classes; needs care with persistence mapping</td></tr>\n<tr><td>Good for</td><td>Simple CRUD, data pipelines, thin admin screens</td><td>Complex business rules with real invariants</td></tr>\n</table></div>\n<p><b>How JPA pushes to anemic:</b> JPA needs a no-argument constructor, mutable fields, and often setters for frameworks and mappers. Lombok <code>@Data</code> then makes everything public. It is easy to end with a &quot;bag of fields&quot;.</p>\n<p><b>Making entities richer with JPA:</b></p>\n<ul><li>A <b>protected</b> no-arg constructor for Hibernate, and a public constructor or static factory that enforces valid creation.</li><li>No public setters for state with rules. Use intention-revealing methods: <code>order.pay()</code>, <code>order.addLine(product, qty)</code>.</li><li>Use <b>field access</b> (put <code>@Id</code> on the field), so you do not need getters or setters for every column.</li><li>Value objects as <code>@Embeddable</code> (<code>Money</code>, <code>Email</code>) that validate themselves.</li></ul>\n<p><b>Is anemic always wrong?</b> No. For simple data where the rules are &quot;required and valid format&quot;, extra behaviour is ceremony. Choose by <b>rule complexity</b>. Interviewers like this honest answer more than a dogma.</p>\n<p><b>Separate model:</b> a stricter approach keeps a pure domain object and a separate JPA entity, with a mapper. It is cleaner, but you pay for the mapping code and for the loss of some JPA features (lazy loading, dirty checking on the domain object). Use it when the domain is really complex or must not depend on JPA.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 243
+    },
+    {
+      "id": "oo9",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why prefer immutable value objects and Java records? Where do records fit and not fit?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Value object:</b> defined by its <b>values</b>, not by identity: <code>Money(100, EUR)</code> equals any other <code>Money(100, EUR)</code>. It has no ID and it does not change; a new value is a new object.</li><li><b>Why immutable:</b> safe to share between threads, safe as a map key or a cache value, no &quot;who changed it?&quot; bugs, and easy to reason about. Validation happens once, in the constructor, so an invalid object cannot exist.</li><li><b>Fixes primitive obsession:</b> <code>EmailAddress</code>, <code>TenantId</code>, <code>Money</code> instead of <code>String</code> and <code>BigDecimal</code>. The compiler stops you from passing a tenant ID where an order ID is expected.</li></ul>\n<pre><code>public record Money(BigDecimal amount, Currency currency) {\n    public Money {                                   // compact constructor = validation\n        Objects.requireNonNull(amount); Objects.requireNonNull(currency);\n        if (amount.signum() &lt; 0) throw new IllegalArgumentException(&quot;negative&quot;);\n    }\n    public Money plus(Money o) { requireSameCurrency(o); return new Money(amount.add(o.amount), currency); }\n}</code></pre>\n<p><b>Records fit:</b> DTOs, API requests and responses, events, projections (<code>interface</code> or record in Spring Data), <code>@ConfigurationProperties</code>, value objects.</p>\n<p><b>Records do not fit:</b> <b>JPA entities</b> (they need a no-arg constructor, mutable state and proxies, and records are final). Records as <code>@Embeddable</code> work in Hibernate 6.2 and later. <b>Careful:</b> a record holding a mutable <code>List</code> is only shallowly immutable. Copy it with <code>List.copyOf</code>. Also never use <code>float</code> or <code>double</code> for money.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 200
+    },
+    {
+      "id": "oo10",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Cohesion and coupling, \"Tell, don't ask\", and the Law of Demeter. How do they look in real code?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>High cohesion:</b> the things inside a class or module belong together and change together. <b>Low coupling:</b> modules know little about each other. This is the base of all the principles.</li><li><b>Tell, don't ask:</b> do not pull data out of an object to decide for it. Tell it what to do.\n<pre><code>// Ask (logic outside)                      // Tell (logic inside)\nif (order.getStatus() == NEW &amp;&amp;                order.cancel();   // the order knows the rules\n    order.getLines().size() &gt; 0) {\n    order.setStatus(CANCELLED);\n}</code></pre></li><li><b>Law of Demeter:</b> &quot;talk to friends, not to strangers&quot;. <code>order.getCustomer().getAddress().getCountry().getCode()</code> makes your class depend on four classes. Give <code>Order</code> a method <code>shipsTo()</code> or <code>customerCountry()</code>.</li><li><b>Feature envy:</b> a method uses another class's data more than its own. It probably lives in the wrong class.</li></ul>\n<p><b>Warning:</b> the chain <code>stream().map().filter()</code> is not a Demeter violation. It is a fluent API on one type. Also, <b>DTOs and records</b> are data carriers on purpose, so &quot;tell, don't ask&quot; is for objects with behaviour.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 151
+    },
+    {
+      "id": "oo11",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Interface vs abstract class vs sealed type. When do you use each in modern Java?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Interface</th><th>Abstract class</th><th>Sealed interface + records</th></tr>\n<tr><td>State (fields)</td><td>No (only constants)</td><td>Yes</td><td>In the records</td></tr>\n<tr><td>Multiple inheritance</td><td>Yes</td><td>No (one parent)</td><td>Yes (several interfaces)</td></tr>\n<tr><td>Who can implement?</td><td>Anyone: <b>open</b> set</td><td>Anyone who extends</td><td>Only the listed types: <b>closed</b> set</td></tr>\n<tr><td>Use for</td><td>A capability or a port that many classes can offer</td><td>Shared code for a family (template method)</td><td>A fixed set of cases: <code>PaymentResult = Approved | Declined | NeedsAuth</code></td></tr>\n</table></div>\n<pre><code>sealed interface PaymentResult permits Approved, Declined, NeedsAuth {}\nrecord Approved(String txId) implements PaymentResult {}\nrecord Declined(String reason) implements PaymentResult {}\nrecord NeedsAuth(URI redirect) implements PaymentResult {}\n\nString text = switch (result) {            // the compiler checks that all cases are handled\n    case Approved a  -&gt; &quot;OK &quot; + a.txId();\n    case Declined d  -&gt; &quot;No: &quot; + d.reason();\n    case NeedsAuth n -&gt; &quot;Go to &quot; + n.redirect();\n};</code></pre>\n<ul><li><b>Why sealed:</b> if you add a new case, every <code>switch</code> that does not handle it <b>fails to compile</b>. It replaces many uses of the Visitor pattern, and it models results without exceptions or magic strings. This is the opposite side of open/closed: use <b>open</b> for behaviour that will be extended by others, and <b>closed</b> for data with a known set of cases.</li><li><b>Default methods</b> on interfaces are for evolving an API without breaking old implementations, not for building a base class.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 204
+    },
+    {
+      "id": "oo12",
+      "topic": "oop",
+      "level": "i",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you design exceptions in a Spring application? Checked vs unchecked, domain exceptions, and what happens to a transaction?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Unchecked by default.</b> Checked exceptions force every caller to handle or declare them, so they leak implementation details through all layers. Spring's own data exceptions are unchecked.</li><li><b>Domain exceptions</b> express business failures in business words: <code>InsufficientStock</code>, <code>OrderAlreadyPaid</code>. They extend a small base type and carry data (IDs, reason code), not only a message.</li><li><b>One place to translate:</b> a <code>@RestControllerAdvice</code> maps exceptions to HTTP status (404, 409, 422) and a <code>ProblemDetail</code> body. Domain code does not know about HTTP.</li><li><b>Do not use exceptions for normal flow.</b> &quot;Not found&quot; in a search is often an <code>Optional</code> or an empty list. A rule violation that happens often can be a <b>result type</b> (sealed interface). Exceptions are for exceptional or unexpected situations, and they are slow when overused (stack trace).</li><li><b>Wrap at boundaries:</b> catch a low-level exception (a JDBC or HTTP client error) and throw a meaningful one that keeps the <b>cause</b>. Never swallow an exception with an empty catch, and never log and rethrow the same one at every layer (log once, at the border).</li><li><b>Transactions:</b> only unchecked exceptions roll back by default (see the transaction question). A domain exception that must roll back needs to be unchecked, or use <code>rollbackFor</code>.</li><li><b>Security:</b> never put SQL, stack traces or internal IDs in the response body.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 205
+    },
+    {
+      "id": "oo13",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Is a Spring singleton bean thread-safe? What state is allowed in a service?",
+      "answerHtml": "<div class=\"ans\">\n<p>A normal Spring bean is a <b>singleton: one instance shared by all request threads</b>. Spring does not make it thread-safe. It is thread-safe only if <b>you</b> do not keep changing shared state in it.</p>\n<ul><li><b>Safe:</b> stateless services; <code>final</code> fields that are immutable or thread-safe (<code>Clock</code>, a <code>Repository</code>, an immutable config object).</li><li><b>Dangerous:</b> a mutable field that holds request data (<code>private User currentUser;</code>), a shared <code>SimpleDateFormat</code> (not thread-safe), an <code>ArrayList</code> or <code>HashMap</code> used as a cache, a counter with <code>count++</code>. Two requests mix data. These bugs are rare, hard to reproduce, and often show only in production under load.</li><li><b>Fixes:</b> keep the service stateless and pass data as parameters. For shared state use <code>ConcurrentHashMap</code>, <code>AtomicLong</code>, or a proper cache (Caffeine). For per-request data use a <b>request-scoped</b> bean or a method parameter. <code>ThreadLocal</code> is a last resort, and it must be cleared, especially with thread pools (and it needs care with virtual threads and <code>@Async</code>).</li><li><b>Prototype scope</b> (a new instance each time) injected into a singleton is created only once. Use <code>ObjectProvider</code> or a scoped proxy.</li><li><b>Entities are not shared:</b> a JPA entity belongs to one persistence context and one thread. Do not put an entity in a shared cache or pass it to another thread.</li><li><b>Multi-pod:</b> in-memory state exists once <b>per pod</b>, so it is not a source of truth.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 214
+    },
+    {
+      "id": "oo14",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Name five code smells you see in Spring projects, the refactoring for each, and how you refactor safely when tests are weak.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Smell</th><th>What it looks like</th><th>Refactoring</th></tr>\n<tr><td>God class</td><td>One <code>*Service</code> with 2000 lines and 15 dependencies</td><td>Extract class by reason to change; events for side effects</td></tr>\n<tr><td>Primitive obsession</td><td><code>String tenantId, String orderId</code> swapped by mistake</td><td>Value objects (<code>TenantId</code>, <code>OrderId</code>)</td></tr>\n<tr><td>Feature envy / Demeter chains</td><td><code>a.getB().getC().getD()</code></td><td>Move the method to the class that owns the data</td></tr>\n<tr><td>Switch on type everywhere</td><td>The same <code>switch (type)</code> in 5 places</td><td>Strategy, or a sealed type with one exhaustive switch</td></tr>\n<tr><td>Leaky layers</td><td>JPA entities returned from controllers; HTTP types in services</td><td>DTOs at the border; ports and adapters</td></tr>\n<tr><td>Boolean flags, long parameter lists</td><td><code>process(order, true, false, null)</code></td><td>Parameter object, builder, separate methods</td></tr>\n</table></div>\n<p><b>Refactor safely with weak tests:</b></p>\n<ul><li><b>Characterisation tests first:</b> write tests that record what the code <b>does now</b> (even if it is odd). They are a safety net, not a statement of what is right.</li><li><b>Tiny steps</b> with an automated IDE refactoring (extract method, move method). Run the tests after every step. Commit often.</li><li><b>Strangler approach</b> inside the code: create the new class, route one caller to it, compare results (a &quot;shadow&quot; call or a feature flag), and then remove the old code.</li><li><b>Do not mix</b> a refactoring and a behaviour change in one commit. Reviewers cannot see the difference.</li><li><b>Prioritise</b> by <b>change frequency</b> and bug history (the code that changes often and breaks often), not by what looks ugly.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 208
+    },
+    {
+      "id": "sr-oo1",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Exceptions vs result types (sealed interfaces, Optional) vs error codes. How do you model expected failures in a service?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Exceptions</th><th>Result type (sealed)</th><th>Error codes / null</th></tr>\n<tr><td>Visible in the signature?</td><td>Only checked ones</td><td><b>Yes</b>: the return type lists the outcomes</td><td>No (easy to ignore)</td></tr>\n<tr><td>Forced to handle?</td><td>No (unchecked)</td><td><b>Yes</b>: an exhaustive <code>switch</code> fails to compile if a case is missed</td><td>No</td></tr>\n<tr><td>Cost</td><td>Stack trace creation is costly if used in hot paths</td><td>Cheap object</td><td>Cheap</td></tr>\n<tr><td>Transactions in Spring</td><td>Unchecked exception → rollback (default)</td><td>No automatic rollback: you must decide</td><td>No rollback</td></tr>\n<tr><td>Best for</td><td><b>Unexpected or technical</b> failures (database down, bug), and failures that should abort the whole operation</td><td><b>Expected business outcomes</b> that callers must treat: declined, out of stock, validation errors</td><td>Almost never in modern Java</td></tr>\n</table></div>\n<ul><li><b>Rule of thumb:</b> if the caller is expected to handle it in normal operation, make it a <b>value in the return type</b>. If it means &quot;something is wrong and we cannot continue&quot;, throw.</li><li><b>Example:</b> <code>PaymentResult = Approved | Declined | NeedsAuth</code> is a result. A lost database connection is an exception.</li><li><b>Mixing:</b> inside the domain use results for business outcomes. At the HTTP border map each case to a status code (<code>Declined</code> → 402 or 422), and let unexpected exceptions go to a global handler (500).</li><li><b>Validation errors:</b> collect them all in one result (a list of violations) and not just the first, so the user fixes everything at once.</li><li><b>Do not over-use:</b> wrapping everything in a result adds noise. Do not return <code>Optional</code> as a field or parameter, and do not use <code>Optional.get()</code> without a check.</li><li><b>Consistency matters:</b> the team should pick a convention and document it, so code reviews do not argue each time.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 243
+    },
+    {
+      "id": "sr-oo2",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why is the wrong abstraction worse than duplication? What does \"DRY\" really mean, and what about shared libraries between microservices?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>DRY means &quot;one source of truth for each piece of knowledge&quot;</b>, not &quot;never repeat similar text&quot;. Two code blocks that look the same but change for <b>different reasons</b> are not duplicates of knowledge. Joining them creates <b>coupling</b>.</li><li><b>How the wrong abstraction grows:</b> two similar features share a helper. Then one needs a small difference, so a flag or a parameter is added. Then another. After a year the helper has 9 parameters and many <code>if</code> branches, every change risks all callers, and nobody dares to split it. This is expensive, and it hurts more than a bit of duplicated code.</li><li><b>Rule of three:</b> copy once, abstract at the third occurrence, when you can see the real pattern and which parts vary. &quot;Duplication is far cheaper than the wrong abstraction&quot; (Sandi Metz).</li><li><b>When to abstract at once:</b> rules that <b>must</b> stay in sync (a tax calculation, a security check, a validation rule used in several places). Here a single source is the point of DRY.</li><li><b>If the abstraction is wrong:</b> inline it back into the callers (undo it), remove the parts each caller does not use, and then see what is really common.</li><li><b>Shared libraries between microservices:</b> a shared library with <b>business model classes</b> couples all services to one release train (a &quot;distributed monolith&quot;). Share <b>contracts</b> (OpenAPI, Protobuf, event schemas) and keep each service's internal model separate. Shared libraries are fine for technical, stable, small things (logging format, security setup, a client SDK that the owning team maintains with versioning).</li><li><b>Deciding questions:</b> &quot;Do these change for the same reason and at the same time?&quot;, &quot;Who owns this code?&quot;, &quot;What is the cost of a change in both places versus in the shared place?&quot;</li><li><b>Also remember:</b> an abstraction has a cost in reading and in indirection. An interface with one implementation and no reason to vary is just noise.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 300
+    },
+    {
+      "id": "dd-oo1",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does polymorphism work in the JVM? Explain virtual dispatch, inline caches, default-method conflicts, initialisation order bugs, and array vs generics variance.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Virtual dispatch:</b> the bytecode <code>invokevirtual</code> (class method) and <code>invokeinterface</code> (interface method) pick the method by the <b>runtime type</b> of the object, using a method table (vtable, and itable for interfaces). This costs a lookup, but the JIT optimises it with <b>inline caches</b> based on observed types at each call site: <b>monomorphic</b> (one type seen: inlined and fast), <b>bimorphic</b> (two types), <b>megamorphic</b> (many types: a real virtual call, no inlining). So a hot loop over a list of many different implementations is slower than over one. <code>final</code> classes and methods, <code>private</code>, and <code>static</code> methods are bound directly.</li><li><b>Default methods:</b> if two interfaces give the same default method, the class <b>must override</b> it (and can call <code>A.super.m()</code>). The rules: a <b>class method wins</b> over interface defaults; a <b>more specific interface wins</b> over a general one; otherwise it is a compile error.</li><li><b>Initialisation order bug:</b> field initialisers and the constructor of the <b>parent</b> run before the <b>child's</b> fields are set. If the parent constructor calls an <b>overridable method</b>, the child's override runs while the child's fields are still <code>null</code> or <code>0</code>. Never call overridable methods from constructors. (Frameworks that call <code>@PostConstruct</code> avoid this by design.)</li><li><b>Inner and anonymous classes</b> (non-static) keep a hidden reference to the outer instance. A long-lived callback or cache entry then keeps the whole outer object alive: a classic <b>memory leak</b>. Use <code>static</code> nested classes or lambdas that capture only what they need. (A lambda that uses <code>this</code> captures it too.)</li><li><b>Variance:</b> <b>arrays are covariant</b> (<code>String[]</code> is an <code>Object[]</code>), so <code>objs[0] = 1</code> compiles and fails at runtime with <code>ArrayStoreException</code>. <b>Generics are invariant</b> (<code>List&lt;String&gt;</code> is not a <code>List&lt;Object&gt;</code>), which is safe; use wildcards: <code>? extends T</code> to read, <code>? super T</code> to write (PECS).</li><li><b><code>equals</code> and <code>hashCode</code> contract:</b> reflexive, symmetric, transitive, consistent; equal objects have equal hash codes. A mutable field in <code>hashCode</code> breaks a <code>HashSet</code> after the object changes. Inheritance and <code>equals</code> clash (a subclass adds a field, symmetry breaks). Prefer final classes or records for value types.</li><li><b>Safe publication:</b> an object is safely visible to other threads if it is immutable with <code>final</code> fields (the JMM guarantees that, even without synchronisation), or it is published through a volatile field, a lock, or a concurrent collection. Otherwise another thread may see a half-built object.</li><li><b>Records, sealed types, enums:</b> records are final classes with generated <code>equals</code>, <code>hashCode</code>, <code>toString</code> and a canonical constructor; sealed types let the compiler know all subtypes; enums are singletons per constant, thread-safe to initialise, and can have behaviour (a lightweight strategy).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 409
+    },
+    {
+      "id": "dd-oo2",
+      "topic": "oop",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Design a discount and pricing engine step by step. When do you stay with if, when do you use strategies, and when do you need a rules engine? Which review questions do you ask?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Level 1: a simple <code>if</code> is fine.</b> Two rules (10 percent for premium customers, free shipping above 50 euros), rarely changing. Put them in one small, tested class, <code>PriceCalculator</code>. Do not add interfaces yet.</p>\n<p><b>Level 2: strategies, when rules multiply.</b> Ten rules, owned by different teams, added every month. Define:</p>\n<pre><code>public interface DiscountRule {\n    boolean applies(Cart cart, Customer customer);\n    Discount calculate(Cart cart);\n    int priority();                    // order matters!\n}\n// Spring injects all rules: List&lt;DiscountRule&gt;</code></pre>\n<ul><li><b>Questions to answer in the design:</b> Do rules stack or does the best one win? What is the order (a percentage on the price after a fixed discount, or before)? What are the rounding rules? Is there a maximum total discount? Can a rule be turned on by date or by tenant? Who can change a rule?</li><li><b>Make behaviour explicit:</b> an engine with a clear pipeline (collect applicable rules → sort by priority → apply with a stacking policy → round → apply caps) and a <b>result that explains itself</b> (which rules were applied and why), because support and customers will ask.</li><li><b>Money:</b> use a <code>Money</code> value object with currency and an explicit rounding mode, never <code>double</code>.</li><li><b>Testing:</b> table-driven tests for each rule, plus tests of combinations and edge cases (empty cart, zero price, maximum caps), and a <b>property test</b> (&quot;the total is never negative&quot;, &quot;the order of rules does not change the result if they commute&quot;).</li></ul>\n<p><b>Level 3: data-driven rules or a rules engine, when business users must change rules without a release.</b> Options: rules stored as data (conditions and actions in a table, with a small validated expression language), or a rules engine (Drools, or a simple DSL). Trade-offs: more flexibility and speed of change, but harder testing, versioning, debugging and performance, and a risk of a &quot;programming language in a database&quot;. Keep a <b>preview and audit trail</b> (who changed which rule, when), test rules before activation, and version them.</p>\n<p><b>How to choose:</b> change frequency, who changes it (developers or business), the number of rules, the cost of a wrong discount, and the need for explanations. Start at level 1 and move up when the pain is real.</p>\n<p><b>Review questions (a senior reviewer asks):</b></p>\n<ul><li>What are the <b>reasons for this code to change</b>, and are they separated?</li><li>Where are the <b>invariants</b> enforced, so no one can create an invalid state?</li><li>What happens at the <b>edges</b> (null, zero, huge, concurrent)?</li><li>Is the <b>abstraction earned</b> by at least two real variations, or is it speculation?</li><li>How will we <b>test, observe and roll back</b> this?</li><li>Would a new team member understand it in 10 minutes?</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 420
+    }
+  ],
+  "quiz": [
+    {
+      "id": "oop-1",
+      "topic": "oop",
+      "multi": false,
+      "question": "A class has a growing switch on payment type, repeated in three places. Which design follows Open/Closed best in Spring?",
+      "options": [
+        "One strategy bean per type, and Spring injects List<PaymentStrategy>",
+        "A bigger switch with comments",
+        "A base class with many protected fields",
+        "A static utility with a flag"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A new payment method becomes a new class. For two stable cases, a simple if or a sealed switch can be clearer."
+    },
+    {
+      "id": "oop-2",
+      "topic": "oop",
+      "multi": false,
+      "question": "A read-only repository class implements Repository, and its save() throws UnsupportedOperationException. Which principle does this break?",
+      "options": [
+        "Liskov Substitution",
+        "Single Responsibility",
+        "Open/Closed",
+        "Dependency Inversion"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A caller of Repository now crashes. Split into ReadRepository and WriteRepository (Interface Segregation helps here too)."
+    },
+    {
+      "id": "oop-3",
+      "topic": "oop",
+      "multi": true,
+      "question": "Why is constructor injection the best default in Spring?",
+      "options": [
+        "Dependencies are visible and fields can be final",
+        "Easy unit tests without Spring",
+        "Circular dependencies fail early at startup",
+        "It allows hidden dependencies"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Field injection hides dependencies and allows objects in an invalid state."
+    },
+    {
+      "id": "oop-4",
+      "topic": "oop",
+      "multi": false,
+      "question": "What is the difference between DI and DIP?",
+      "options": [
+        "DI is a technique to give dependencies from outside; DIP is a rule that rules depend on abstractions owned by the high-level side",
+        "They are the same thing",
+        "DIP is a Spring annotation",
+        "DI means using interfaces for everything"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "You can use DI and still break DIP, for example by injecting a concrete JPA repository into domain rules."
+    },
+    {
+      "id": "oop-5",
+      "topic": "oop",
+      "multi": false,
+      "question": "Which is a good reason to avoid records as JPA entities?",
+      "options": [
+        "Entities need a no-arg constructor, mutable state and proxies, and records are final and immutable",
+        "Records cannot have methods",
+        "Records cannot be serialized",
+        "Records are slower"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Records are great for DTOs, events, projections, config and value objects."
+    },
+    {
+      "id": "oop-6",
+      "topic": "oop",
+      "multi": true,
+      "question": "A Spring singleton service has a field private User currentUser that is set per request. What is wrong?",
+      "options": [
+        "One instance is shared by all request threads",
+        "Requests can see each other's data",
+        "It is a thread-safety bug that shows under load",
+        "Spring creates a new service for each request automatically"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Keep services stateless. Pass data as parameters, or use a request-scoped bean."
+    },
+    {
+      "id": "oop-7",
+      "topic": "oop",
+      "multi": false,
+      "question": "Why is a sealed interface with records often better than a class hierarchy for results like Approved, Declined, NeedsAuth?",
+      "options": [
+        "The compiler checks that every switch handles all cases",
+        "It runs faster at runtime",
+        "It allows anyone to add cases later",
+        "It removes the need for tests"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Closed sets of cases suit sealed types. Open behaviour that others extend suits interfaces."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Encapsulation",
+      "def": "data and the rules for it live together, and the outside world uses methods, not raw fields. The goal is to protect invariants (things that must always be true). Example: an Order cannot have a negative total, and a PAID order cannot go back to NEW ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Abstraction",
+      "def": "show what something does, hide how. Callers use PaymentGateway.charge() and do not know about HTTP, retries or the vendor",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Inheritance",
+      "def": "reuse and specialise. It is the most overused pillar, and it creates the strongest coupling",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Polymorphism",
+      "def": "one call, many behaviours chosen at runtime. This is the pillar behind strategy, plugins and Spring's injection of interfaces",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Gain",
+      "def": "a new method is a new class . No change in PaymentService , so no risk for the old cases. Each strategy has its own small test and its own dependencies (a PayPal client is not injected into card code)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fail fast",
+      "def": "the constructor can check that every enum value has a strategy, so a missing one fails at startup, not in production",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Too much when",
+      "def": "you have two cases that will never grow. A simple if or a Java 21 switch over a sealed type is clearer. The rule of three: abstract at the third repetition, not the first",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Careful",
+      "def": "the open/closed idea is only true for the variation you predicted . A change in a different direction (for example a new parameter for all payments) still touches everything",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Violation 1, \"not supported\"",
+      "def": "class ReadOnlyRepo implements Repository with save() throwing UnsupportedOperationException . A caller of Repository now crashes. (The JDK itself does this with List.of(...).add() , which is a known trade-off.) Fix: split the interface into ReadRepository a…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Violation 2, stronger precondition",
+      "def": "the parent method accepts any non-null amount, and the subclass rejects amounts over 1000. Code that works with the parent fails with the child",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Violation 3, changed behaviour",
+      "def": "a CachedPriceService extends PriceService that returns old prices without saying so, when the parent promised \"current price\". Or an equals that is not symmetric between a class and its subclass",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Square extends Rectangle",
+      "def": "the classic. Setting the width of a square also changes its height, which breaks code that expects independent sides",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Narrow repository interface",
+      "def": "declare only the methods you need, and let Spring Data implement them: interface CustomerReader extends Repository<Customer, Long> { // marker, no inherited methods Optional<Customer> findByEmail(String email); boolean existsByEmail(String email); }",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ports per use case",
+      "def": "LoadOrder and SaveOrder as small interfaces. One adapter class can implement both",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Same for services",
+      "def": "a client that only checks a price should not depend on a ProductService with 25 methods",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Value object",
+      "def": "defined by its values , not by identity: Money(100, EUR) equals any other Money(100, EUR) . It has no ID and it does not change; a new value is a new object",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why immutable",
+      "def": "safe to share between threads, safe as a map key or a cache value, no \"who changed it?\" bugs, and easy to reason about. Validation happens once, in the constructor, so an invalid object cannot exist",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fixes primitive obsession",
+      "def": "EmailAddress , TenantId , Money instead of String and BigDecimal . The compiler stops you from passing a tenant ID where an order ID is expected",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "High cohesion",
+      "def": "the things inside a class or module belong together and change together. Low coupling: modules know little about each other. This is the base of all the principles",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tell, don't ask",
+      "def": "do not pull data out of an object to decide for it. Tell it what to do. // Ask (logic outside) // Tell (logic inside) if (order.getStatus() == NEW && order.cancel(); // the order knows the rules order.getLines().size() > 0) { order.setStatus(CANCELLED); }",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Law of Demeter",
+      "def": "\"talk to friends, not to strangers\". order.getCustomer().getAddress().getCountry().getCode() makes your class depend on four classes. Give Order a method shipsTo() or customerCountry() ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Feature envy",
+      "def": "a method uses another class's data more than its own. It probably lives in the wrong class",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why sealed",
+      "def": "if you add a new case, every switch that does not handle it fails to compile . It replaces many uses of the Visitor pattern, and it models results without exceptions or magic strings. This is the opposite side of open/closed: use open for behaviour that wil…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "One place to translate",
+      "def": "a @RestControllerAdvice maps exceptions to HTTP status (404, 409, 422) and a ProblemDetail body. Domain code does not know about HTTP",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrap at boundaries",
+      "def": "catch a low-level exception (a JDBC or HTTP client error) and throw a meaningful one that keeps the cause . Never swallow an exception with an empty catch, and never log and rethrow the same one at every layer (log once, at the border)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Transactions",
+      "def": "only unchecked exceptions roll back by default (see the transaction question). A domain exception that must roll back needs to be unchecked, or use rollbackFor ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Safe",
+      "def": "stateless services; final fields that are immutable or thread-safe ( Clock , a Repository , an immutable config object)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dangerous",
+      "def": "a mutable field that holds request data ( private User currentUser; ), a shared SimpleDateFormat (not thread-safe), an ArrayList or HashMap used as a cache, a counter with count++ . Two requests mix data. These bugs are rare, hard to reproduce, and often sh…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Entities are not shared",
+      "def": "a JPA entity belongs to one persistence context and one thread. Do not put an entity in a shared cache or pass it to another thread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Multi-pod",
+      "def": "in-memory state exists once per pod , so it is not a source of truth",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Characterisation tests first",
+      "def": "write tests that record what the code does now (even if it is odd). They are a safety net, not a statement of what is right",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mixing",
+      "def": "inside the domain use results for business outcomes. At the HTTP border map each case to a status code ( Declined → 402 or 422), and let unexpected exceptions go to a global handler (500)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Validation errors",
+      "def": "collect them all in one result (a list of violations) and not just the first, so the user fixes everything at once",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Do not over-use",
+      "def": "wrapping everything in a result adds noise. Do not return Optional as a field or parameter, and do not use Optional.get() without a check",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consistency matters",
+      "def": "the team should pick a convention and document it, so code reviews do not argue each time",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "How the wrong abstraction grows",
+      "def": "two similar features share a helper. Then one needs a small difference, so a flag or a parameter is added. Then another. After a year the helper has 9 parameters and many if branches, every change risks all callers, and nobody dares to split it. This is exp…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rule of three",
+      "def": "copy once, abstract at the third occurrence, when you can see the real pattern and which parts vary. \"Duplication is far cheaper than the wrong abstraction\" (Sandi Metz)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When to abstract at once",
+      "def": "rules that must stay in sync (a tax calculation, a security check, a validation rule used in several places). Here a single source is the point of DRY",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "If the abstraction is wrong",
+      "def": "inline it back into the callers (undo it), remove the parts each caller does not use, and then see what is really common",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Shared libraries between microservices",
+      "def": "a shared library with business model classes couples all services to one release train (a \"distributed monolith\"). Share contracts (OpenAPI, Protobuf, event schemas) and keep each service's internal model separate. Shared libraries are fine for technical, s…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deciding questions",
+      "def": "\"Do these change for the same reason and at the same time?\", \"Who owns this code?\", \"What is the cost of a change in both places versus in the shared place?\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Also remember",
+      "def": "an abstraction has a cost in reading and in indirection. An interface with one implementation and no reason to vary is just noise",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Default methods",
+      "def": "if two interfaces give the same default method, the class must override it (and can call A.super.m() ). The rules: a class method wins over interface defaults; a more specific interface wins over a general one; otherwise it is a compile error",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Initialisation order bug",
+      "def": "field initialisers and the constructor of the parent run before the child's fields are set. If the parent constructor calls an overridable method , the child's override runs while the child's fields are still null or 0 . Never call overridable methods from …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Variance",
+      "def": "arrays are covariant ( String[] is an Object[] ), so objs[0] = 1 compiles and fails at runtime with ArrayStoreException . Generics are invariant ( List<String> is not a List<Object> ), which is safe; use wildcards: ? extends T to read, ? super T to write (P…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Safe publication",
+      "def": "an object is safely visible to other threads if it is immutable with final fields (the JMM guarantees that, even without synchronisation), or it is published through a volatile field, a lock, or a concurrent collection. Otherwise another thread may see a ha…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Records, sealed types, enums",
+      "def": "records are final classes with generated equals , hashCode , toString and a canonical constructor; sealed types let the compiler know all subtypes; enums are singletons per constant, thread-safe to initialise, and can have behaviour (a lightweight strategy)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Questions to answer in the design",
+      "def": "Do rules stack or does the best one win? What is the order (a percentage on the price after a fixed discount, or before)? What are the rounding rules? Is there a maximum total discount? Can a rule be turned on by date or by tenant? Who can change a rule?",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Make behaviour explicit",
+      "def": "an engine with a clear pipeline (collect applicable rules → sort by priority → apply with a stacking policy → round → apply caps) and a result that explains itself (which rules were applied and why), because support and customers will ask",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Money",
+      "def": "use a Money value object with currency and an explicit rounding mode, never double ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Testing",
+      "def": "table-driven tests for each rule, plus tests of combinations and edge cases (empty cart, zero price, maximum caps), and a property test (\"the total is never negative\", \"the order of rules does not change the result if they commute\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Level 1: a simple if is fine. Two rules (10 percent for premium customers, free shipping above 50 euros), rarely changing. Put them in one small, tested class, PriceCalculator. Do not add interfaces yet.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "oop"
+    },
+    {
+      "claim": "Would a new team member understand it in 10 minutes?",
+      "ref": null,
+      "kind": "extracted",
+      "source": "oop"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use events for side effects: OrderPlaced is published, and the mailer and the stock listener react. The order code does not know them.",
+      "source": "oop"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use field access (put @Id on the field), so you do not need getters or setters for every column.",
+      "source": "oop"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Required dependencies are visible , and the object is never half-built. A class with 9 constructor parameters tells you honestly that it does too much.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "oo7",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Circular dependencies fail at startup, so you notice the design problem.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "oo7",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Do not mix a refactoring and a behaviour change in one commit. Reviewers cannot see the difference.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "oo14",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Prioritise by change frequency and bug history (the code that changes often and breaks often), not by what looks ugly.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "oo14",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 18,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 7,
+    "glossary": 51,
+    "numbers": 2,
+    "pitfalls": 4,
+    "drills": 2
+  },
+  "words": 4743
+}

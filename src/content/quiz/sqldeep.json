@@ -1,0 +1,84 @@
+[
+  {
+    "id": "sqldeep-1",
+    "topic": "sqldeep",
+    "multi": false,
+    "question": "PostgreSQL's repeatable read isolation still allows which problem?",
+    "options": [
+      "Write skew",
+      "Dirty reads",
+      "Non-repeatable reads",
+      "Reading uncommitted rows"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "It is snapshot isolation. Two transactions can read overlapping rows and write different rows, which breaks a rule. Use constraints, locks, or serializable with retries."
+  },
+  {
+    "id": "sqldeep-2",
+    "topic": "sqldeep",
+    "multi": true,
+    "question": "What effects can a long-running or idle-in-transaction session have in PostgreSQL?",
+    "options": [
+      "VACUUM cannot remove dead rows that are newer than the oldest open snapshot",
+      "Tables and indexes can bloat",
+      "A standby with hot_standby_feedback can hold back cleanup in a similar way",
+      "It turns every query into a serializable one"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The oldest snapshot decides what VACUUM may remove. Alert on old transactions."
+  },
+  {
+    "id": "sqldeep-3",
+    "topic": "sqldeep",
+    "multi": false,
+    "question": "Why does keyset pagination need a unique tiebreaker such as id?",
+    "options": [
+      "Rows with equal sort values would otherwise be skipped or repeated between pages",
+      "It makes the index smaller",
+      "It allows jumping to page 400",
+      "It removes the need for ORDER BY"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A deterministic, unique sort order is required, for example ORDER BY created_at DESC, id DESC."
+  },
+  {
+    "id": "sqldeep-4",
+    "topic": "sqldeep",
+    "multi": false,
+    "question": "Why can a plain ALTER TABLE freeze a busy table?",
+    "options": [
+      "It waits for a strong lock, and new queries queue behind it",
+      "It always rewrites the whole table",
+      "It disables the WAL",
+      "It drops all indexes"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Set lock_timeout and retry. Use CREATE INDEX CONCURRENTLY and NOT VALID constraints to lower the impact."
+  },
+  {
+    "id": "sqldeep-5",
+    "topic": "sqldeep",
+    "multi": false,
+    "question": "Which index type fits a huge append-only table queried by time range, where physical order follows time?",
+    "options": [
+      "BRIN",
+      "GIN",
+      "Hash",
+      "GiST"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "BRIN stores the min and max per block of pages, so it is tiny. It degrades when rows arrive out of order."
+  }
+]

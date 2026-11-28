@@ -1,0 +1,650 @@
+{
+  "id": "tenancy",
+  "quizTopic": "tenancy",
+  "name": "Multi-tenant architecture",
+  "title": "Multi-tenant platforms and architecture",
+  "stage": "shape",
+  "role": "Chooses how tenants share or separate everything.",
+  "cv": "On your CV: Cadence, DTP4a, MDO, \"multi-tenant platforms, microservices, SOA\"",
+  "introHtml": "<p>This is the heart of a Solution Architect interview. Almost every answer has the same shape: <b>name the options, say what each costs, choose one for a reason, and say when you would change your mind.</b></p>",
+  "figures": [
+    {
+      "caption": "Moving right, you buy more isolation and pay with money and operations work.",
+      "label": "Three multi-tenant models: pool, bridge, silo, from cheapest to strongest isolation",
+      "svg": "<svg viewBox=\"0 0 760 244\" role=\"img\" aria-label=\"Three multi-tenant models: pool, bridge, silo, from cheapest to strongest isolation\">\n<text x=\"20\" y=\"24\" class=\"tl\">POOL: EVERYTHING SHARED</text>\n<rect x=\"20\" y=\"36\" width=\"220\" height=\"140\" rx=\"6\" class=\"bx\"></rect><text x=\"130\" y=\"58\" class=\"tx\" text-anchor=\"middle\">One app, one database</text>\n<rect x=\"38\" y=\"72\" width=\"184\" height=\"26\" rx=\"4\" class=\"bx ac\"></rect><text x=\"130\" y=\"89\" class=\"tm\" text-anchor=\"middle\">tenant A rows (tenant_id = 1)</text>\n<rect x=\"38\" y=\"104\" width=\"184\" height=\"26\" rx=\"4\" class=\"bx ac\"></rect><text x=\"130\" y=\"121\" class=\"tm\" text-anchor=\"middle\">tenant B rows (tenant_id = 2)</text>\n<rect x=\"38\" y=\"136\" width=\"184\" height=\"26\" rx=\"4\" class=\"bx ac\"></rect><text x=\"130\" y=\"153\" class=\"tm\" text-anchor=\"middle\">tenant C rows (tenant_id = 3)</text>\n<text x=\"270\" y=\"24\" class=\"tl\">BRIDGE: SHARED APP, SEPARATE DATA</text>\n<rect x=\"270\" y=\"36\" width=\"220\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"380\" y=\"63\" class=\"tx\" text-anchor=\"middle\">One app</text>\n<rect x=\"270\" y=\"106\" width=\"64\" height=\"70\" rx=\"6\" class=\"bx ac\"></rect><text x=\"302\" y=\"146\" class=\"tx\" text-anchor=\"middle\">DB A</text>\n<rect x=\"348\" y=\"106\" width=\"64\" height=\"70\" rx=\"6\" class=\"bx ac\"></rect><text x=\"380\" y=\"146\" class=\"tx\" text-anchor=\"middle\">DB B</text>\n<rect x=\"426\" y=\"106\" width=\"64\" height=\"70\" rx=\"6\" class=\"bx ac\"></rect><text x=\"458\" y=\"146\" class=\"tx\" text-anchor=\"middle\">DB C</text>\n<path d=\"M302 80V104\" class=\"ar\"></path><path d=\"M380 80V104\" class=\"ar\"></path><path d=\"M458 80V104\" class=\"ar\"></path>\n<text x=\"520\" y=\"24\" class=\"tl\">SILO: SEPARATE STACKS</text>\n<rect x=\"520\" y=\"36\" width=\"220\" height=\"36\" rx=\"6\" class=\"bx ac\"></rect><text x=\"630\" y=\"59\" class=\"tx\" text-anchor=\"middle\">App + DB · tenant A</text>\n<rect x=\"520\" y=\"84\" width=\"220\" height=\"36\" rx=\"6\" class=\"bx ac\"></rect><text x=\"630\" y=\"107\" class=\"tx\" text-anchor=\"middle\">App + DB · tenant B</text>\n<rect x=\"520\" y=\"132\" width=\"220\" height=\"36\" rx=\"6\" class=\"bx ac\"></rect><text x=\"630\" y=\"155\" class=\"tx\" text-anchor=\"middle\">App + DB · tenant C</text>\n<text x=\"20\" y=\"200\" class=\"tm\">cheapest, easiest to run</text>\n<text x=\"740\" y=\"200\" class=\"tm\" text-anchor=\"end\">strongest isolation, highest cost</text>\n<path d=\"M20 212H738\" class=\"ar\"></path>\n<text x=\"380\" y=\"236\" class=\"tm\" text-anchor=\"middle\">You can mix them: most tenants in the pool, a few large or strict ones in silos.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "the three models",
+      "caption": "ModelCostIsolationNoisy-neighbour riskUpgradesPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Model</th><th>Cost</th><th>Isolation</th><th>Noisy-neighbour risk</th><th>Upgrades</th><th>Pick when</th></tr>\n<tr><td>Pool</td><td>Lowest</td><td>Logical only (a bug can leak)</td><td>High</td><td>One deploy for all</td><td>Many small tenants, similar needs</td></tr>\n<tr><td>Bridge</td><td>Medium</td><td>Data is separate, app is shared</td><td>Medium</td><td>One app deploy, many DB migrations</td><td>Data rules differ, but code is the same</td></tr>\n<tr><td>Silo</td><td>Highest</td><td>Strongest</td><td>Very low</td><td>Hard: N stacks to upgrade</td><td>Few large clients, strict contracts, custom builds</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "mt1",
+      "topic": "tenancy",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Monolith vs microservices vs SOA. Why is \"microservices\" not always the answer?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Monolith:</b> one deployable unit. Simple to build, test, and run. Hard to scale parts separately when it grows large.</li><li><b>SOA:</b> services around business functions, often shared through a central bus (for example an ESB). Reuse is high, but the central bus can become a bottleneck.</li><li><b>Microservices:</b> small services, each owns its data and deploys alone. Teams move independently, but you pay with network calls, distributed failures, and heavy operations.</li></ul>\n<p>Microservices solve an <b>organisation</b> problem (many teams blocking each other) more than a technical one. A team of five with microservices often gets all the pain and none of the benefit.</p>\n<div class=\"say\"><b>Say it like this</b>I start with a well-structured modular monolith and split a module out only when it has a clear reason: different scaling, a different team, or a different risk level.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I start with a well-structured modular monolith and split a module out only when it has a clear reason: different scaling, a different team, or a different risk level.</div>",
+      "example": "",
+      "words": 130
+    },
+    {
+      "id": "mt2",
+      "topic": "tenancy",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is multi-tenancy and why is it hard to do well?",
+      "answerHtml": "<div class=\"ans\">\n<p>One platform serves many customers (tenants), and each must feel it is theirs: their data, their settings, their speed. It is hard because you must get four things right at the same time:</p>\n<ul><li><b>Isolation:</b> tenant A must never see tenant B's data. One missing filter is a security incident.</li><li><b>Fairness:</b> a heavy tenant must not slow the others.</li><li><b>Customisation:</b> tenants want different behaviour without forks of the code.</li><li><b>Operations:</b> upgrades, backups, and monitoring must work for all tenants without N times the effort.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 80
+    },
+    {
+      "id": "mt3",
+      "topic": "tenancy",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Pool, bridge, or silo. How do you choose for a new platform?",
+      "answerHtml": "<div class=\"ans\">\n<p>Ask these questions in order:</p>\n<ul><li><b>Contract and law:</b> does any client require physical separation or a specific region? If yes, that client gets a silo (or bridge).</li><li><b>Size and number:</b> hundreds of small tenants point to a pool. Five huge ones point to silos.</li><li><b>Differences:</b> if tenants need different schema or versions, pool becomes painful.</li><li><b>Team ability:</b> silos need strong automation (infrastructure as code, GitOps). Without it, they become a maintenance <c>[quagmire]</c>.</li></ul>\n<p>A practical answer is <b>tiering</b>: pool by default, silo as a paid or compliance option. Design the code so the same app can run in both modes, with tenant context in every request.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 102
+    },
+    {
+      "id": "mt4",
+      "topic": "tenancy",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why does the noisy-neighbour problem happen, and how do you control it?",
+      "answerHtml": "<div class=\"ans\">\n<p>Tenants share CPU, database connections, queues, and LLM quota. If tenant A runs a huge import, tenant B's pages get slow even though B did nothing wrong.</p>\n<ul><li><b>Rate limits per tenant</b> at the API gateway.</li><li><b>Quotas</b> for expensive resources: LLM tokens, crawl pages, storage.</li><li><b>Separate queues or priorities</b> per tenant or per tier, so a big batch cannot block small jobs. Use fair scheduling.</li><li><b>Connection pool limits</b> per tenant.</li><li><b>Per-tenant metrics</b> (latency, errors, cost). You cannot fix what you cannot see.</li><li><b>Escape hatch:</b> move the heavy tenant to its own shard or silo.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 88
+    },
+    {
+      "id": "mt5",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you keep a plugin platform stable when tenants extend it?",
+      "answerHtml": "<div class=\"ans\">\n<p>The risk is that one plugin breaks everything, or that a platform upgrade breaks every plugin. You manage both with <b>contracts</b>.</p>\n<ul><li><b>Stable plugin interface:</b> a small, versioned API (what a plugin may declare, receive, and return). Add to it; avoid breaking changes.</li><li><b>Validation at load time:</b> reject a plugin whose declared nodes, tools, or config schema do not match the contract.</li><li><b>Failure isolation:</b> timeouts, error boundaries, and circuit breakers per plugin. A failing plugin degrades itself, not the chat.</li><li><b>Least privilege:</b> a plugin gets only the tools and data scopes it declares.</li><li><b>Compatibility tests:</b> run every plugin against the new platform version in CI before release.</li><li><b>Deprecation policy:</b> announce, support two versions, then remove.</li></ul>\n<div class=\"say\"><b>Say it like this</b>The contract is the product. Code behind it can change often, the contract only rarely.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The contract is the product. Code behind it can change often, the contract only rarely.</div>",
+      "example": "",
+      "words": 127
+    },
+    {
+      "id": "mt6",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "When do you split a service out of a monolith, and why not earlier?",
+      "answerHtml": "<div class=\"ans\">\n<p>Splitting early gives you the costs (network, deployment, tracing, data consistency) before you have the benefits. Good reasons to split:</p>\n<ul><li><b>Different scaling shape:</b> the crawler needs many cheap workers, the API needs few steady ones.</li><li><b>Different risk or release pace:</b> a payment module must not be redeployed with every experiment.</li><li><b>Team ownership:</b> a separate team needs to ship without waiting for others.</li><li><b>Different technology need:</b> for example a Python AI service next to a Java core.</li></ul>\n<p>Warning sign: a <b>distributed monolith</b>. Services that must deploy together or share one database get the pain of both styles. Before splitting, define the data ownership: each service owns its tables, and others use its API or events.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 111
+    },
+    {
+      "id": "mt7",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "DTP4a uses \"config in code\" for each source and tenant. Why not a UI, a database config, or no-code?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Approach</th><th>Good</th><th>Bad</th></tr>\n<tr><td>Config in code (reviewed in Git)</td><td>Versioned, code review, tests, type checks, easy rollback, supports complex logic</td><td>Needs a developer and a deploy</td></tr>\n<tr><td>Config in database / admin UI</td><td>Self-service, instant change</td><td>Hard to review or test, easy to break production by mistake, limited logic</td></tr>\n<tr><td>No-code builder</td><td>Non-technical users can build</td><td>Expensive to build, hits limits fast, still needs support</td></tr>\n</table></div>\n<p>For a data pipeline where a wrong rule can poison a vector index, review and tests are worth more than speed. If many customers later need self-service, add a thin UI that <i>generates</i> the code config, not a second system.</p>\n<div class=\"say\"><b>Say it like this</b>I chose the option that fails safely. I would revisit it when the number of sources makes developer time the bottleneck.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I chose the option that fails safely. I would revisit it when the number of sources makes developer time the bottleneck.</div>",
+      "example": "",
+      "words": 119
+    },
+    {
+      "id": "sr-ten1",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "RBAC vs ABAC vs ReBAC (relationship-based) for tenant authorisation. How do you choose, and where do you enforce it?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>RBAC (roles)</th><th>ABAC (attributes and policies)</th><th>ReBAC (relationships)</th></tr>\n<tr><td>Rule looks like</td><td>&quot;Editors can edit&quot;</td><td>&quot;Users in the same department, in EU, during office hours, can view documents with level below 3&quot;</td><td>&quot;Users can view a document if they are a member of a team that owns the folder that contains it&quot;</td></tr>\n<tr><td>Good</td><td>Simple, easy to audit and explain</td><td>Very flexible, central policies</td><td>Natural for sharing, hierarchies and &quot;who can see this&quot; (Google Drive style, Zanzibar)</td></tr>\n<tr><td>Bad</td><td>Role explosion (&quot;editor-for-project-12&quot;)</td><td>Policies hard to test and to debug; performance cost</td><td>Needs a graph store or a service (OpenFGA, SpiceDB), a new concept for the team</td></tr>\n<tr><td>Best for</td><td>Clear job functions</td><td>Compliance and context rules</td><td>Collaboration products with sharing</td></tr>\n</table></div>\n<ul><li><b>Start with RBAC</b> per tenant (roles are scoped to a tenant), and add attributes or relationships only where roles are not enough.</li><li><b>Separate</b> &quot;who is this user&quot; (authentication, identity provider, OIDC), &quot;what may they do&quot; (authorisation) and &quot;which tenant&quot; (a verified claim, never a client header).</li><li><b>Enforce in many places:</b> the gateway (coarse: is the token valid, is the tenant active), the service (fine: ownership and business rules), and the data layer (row-level security or tenant filters) as the last wall. A check only at the gateway fails when an internal service is called directly.</li><li><b>Central policy engine</b> (OPA, Cedar, OpenFGA) gives one place to review and test rules, but adds a network call or a sidecar. Cache decisions for a short time with care.</li><li><b>Test:</b> a matrix of tests: user of tenant A against data of tenant B must always fail, for every endpoint and every message handler.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 247
+    },
+    {
+      "id": "sr-ten2",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does tenant context get lost in async code, caches, logs and background jobs? How do you make it hard to forget?",
+      "answerHtml": "<div class=\"ans\">\n<p>Tenant ID is usually stored in a <b>thread-local or request-scoped variable</b>. Any code that leaves the request thread loses it.</p>\n<ul><li><b>Where it breaks:</b> <code>@Async</code> and executors, <code>CompletableFuture</code>, reactive chains, scheduled jobs (no request at all), message consumers, caches (key without tenant), file paths and object storage keys, search index names, metrics tags, and log lines.</li><li><b>Make the context explicit:</b> pass a <code>TenantContext</code> (or a <code>tenantId</code> value object) as a <b>method parameter</b> in the domain and application layers, and use thread-locals only at the edges. An explicit parameter cannot be forgotten without a compile error.</li><li><b>Propagate on every boundary:</b> a <code>TaskDecorator</code> that copies the context to worker threads and <b>clears it afterwards</b> (thread pools reuse threads, so a stale tenant would leak into the next task); a message header <code>tenantId</code> that consumers must read before work; a scheduled job that loops over tenants and sets the context for each.</li><li><b>Fail closed:</b> if the context is missing, <b>throw</b>. Never fall back to a default tenant. At the database level, row-level security with a session variable returns no rows when the variable is not set.</li><li><b>Connection reuse:</b> with a session variable or <code>search_path</code>, reset it when the connection returns to the pool (<code>SET LOCAL</code> inside a transaction is safest).</li><li><b>Caches and keys:</b> build keys through one helper that adds the tenant. Do the same for storage paths and index names. A lint or ArchUnit rule can forbid raw cache calls.</li><li><b>Logs and traces:</b> put <code>tenantId</code> in the MDC and as a span attribute, so you can filter. But do not put sensitive tenant data in logs.</li><li><b>Test for leaks:</b> an automatic test that runs the same operations as tenant A and B in parallel and checks that nothing crosses. Add a canary tenant in production that must never appear in other tenants' data.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 293
+    },
+    {
+      "id": "sr-ten3",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do you need per-tenant metering, quotas and cost attribution? How do you build them without slowing the system?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Business reasons:</b> pricing (usage-based billing), fair use (one tenant must not hurt others), capacity planning (which tenants drive the cost), and margin (&quot;is this big customer profitable?&quot;). For AI products this is critical: LLM tokens and vector storage are real costs per tenant.</li><li><b>What to meter:</b> API calls, tokens by model, documents and storage, crawled pages, compute seconds, and active users. Choose a few <b>billable units</b> that match how value is delivered and that customers understand.</li><li><b>How to collect:</b> emit a <b>usage event</b> from the place that does the work (<code>tenantId, unit, quantity, timestamp, eventId</code>), through a queue, into an aggregation store. Use the <b>event ID for deduplication</b> so retries do not bill twice. Do not write to the billing database in the request path.</li><li><b>Quotas and limits:</b> two kinds. <b>Rate limits</b> (requests per second, a token bucket in Redis, per tenant and per plan) protect the system now. <b>Quotas</b> (per month) protect the budget. Return <code>429</code> with <code>Retry-After</code> and clear headers. Allow a short burst. Warn the tenant at 80 percent.</li><li><b>Soft vs hard limits:</b> a soft limit alerts and bills extra, a hard limit blocks. Choose by plan and by risk. Always protect the system with a hard technical cap.</li><li><b>Cost attribution:</b> tag resources and metrics with <code>tenantId</code>; split shared costs by a driver (requests, rows, tokens). Shared infrastructure is hard to attribute exactly, so state your method and keep it simple.</li><li><b>Accuracy and trust:</b> usage must be <b>auditable</b>: keep raw events for a period, allow a customer to see their usage, and reconcile aggregates against raw data every day.</li><li><b>Noisy neighbour link:</b> the same data feeds a decision to move a heavy tenant to its own pool (silo).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 274
+    },
+    {
+      "id": "dd-ten1",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does PostgreSQL row-level security work inside? Explain policies, USING vs WITH CHECK, owner bypass, and the performance and leak traps.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Mechanism:</b> you enable RLS on a table (<code>ALTER TABLE t ENABLE ROW LEVEL SECURITY</code>) and create policies. The planner <b>adds the policy condition to every query</b> as a security qualifier. For a normal user, a table with RLS enabled and no policy returns no rows (default deny).</li><li><b><code>USING</code></b> filters the rows you may <b>see, update or delete</b> (existing rows). <b><code>WITH CHECK</code></b> validates <b>new or changed rows</b> (INSERT, and the new version of an UPDATE). A policy with only <code>USING</code> also uses it as the check. Without a proper check, a user could write a row for another tenant.</li><li><b>Who bypasses RLS:</b> superusers and roles with <code>BYPASSRLS</code>, and the <b>table owner</b> unless you run <code>ALTER TABLE t FORCE ROW LEVEL SECURITY</code>. The application must connect as a <b>non-owner, non-superuser role</b>. Migrations run as another role.</li><li><b>Passing the tenant:</b> typically a session variable set per transaction: <code>SET LOCAL app.tenant_id = '...'</code> and the policy uses <code>current_setting('app.tenant_id', true)::uuid</code>. <code>SET LOCAL</code> ends with the transaction, which is safe with connection pools. A plain <code>SET</code> can leak to the next user of the connection.</li><li><b>Performance:</b> the policy condition is just another <code>WHERE</code>, so <b>index tenant_id first</b> in composite indexes. Wrapping the setting in a sub-select, <code>(SELECT current_setting(...))</code>, lets the planner evaluate it once instead of per row. Functions used in policies should be cheap and <code>STABLE</code>.</li><li><b>Leak traps:</b><ul><li>Functions that are not marked <code>LEAKPROOF</code> are not pushed below the policy filter (this protects you, but it can change the plan).</li><li><b>Referential integrity checks</b> (foreign keys) and unique constraint violations run with higher rights, so they can reveal that a row exists in another tenant (a unique error says &quot;this key exists&quot;).</li><li><b>Views</b> run with the view owner's rights by default, so they can bypass RLS. Use <code>security_invoker</code> (PostgreSQL 15 and later) or avoid such views.</li><li>Aggregates, error messages and timing can still leak small facts. Treat RLS as a strong <b>second wall</b>, not the only one.</li></ul></li><li><b>Testing:</b> run the same queries as two tenants, test INSERT and UPDATE of foreign tenant rows (must fail), and test with the owner role to be sure the application does not use it.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 344
+    },
+    {
+      "id": "dd-ten2",
+      "topic": "tenancy",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "You design tenancy for a new B2B SaaS. How do you decide between pool, bridge and silo, and how do you plan the path from small tenants to big ones?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Ask these questions first:</b></p>\n<ul><li>How many tenants will you have in 2 years: 20 big companies or 20,000 small ones?</li><li>How different is their size (one tenant 100 times bigger than the median)?</li><li>Compliance and contracts: data residency (EU only), customer-managed keys, audits, &quot;dedicated environment&quot; demands?</li><li>Customisation needs: custom fields, custom workflows, plugins, different versions?</li><li>Budget per tenant: can a small tenant pay for a dedicated stack? (Usually not.)</li><li>Operations: how many people can run migrations, backups and upgrades for N environments?</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Situation</th><th>Choice</th><th>Why</th></tr>\n<tr><td>Thousands of small tenants, low price</td><td><b>Pool</b> (shared tables, <code>tenant_id</code>, RLS)</td><td>Lowest cost and operations</td></tr>\n<tr><td>Hundreds of tenants, some regulated</td><td><b>Bridge</b>: shared app, separate schema or database for some</td><td>Isolation where needed, shared elsewhere</td></tr>\n<tr><td>Few large enterprise tenants</td><td><b>Silo</b> (separate stacks) or dedicated database</td><td>Isolation, custom SLA, easier per-tenant backup and move</td></tr>\n</table></div>\n<ul><li><b>Design for promotion:</b> make the tenant ID part of every key and event from day one, and keep the code free of assumptions about &quot;one database&quot;. Then a big tenant can be <b>moved out</b> of the pool into its own database or cluster (a &quot;tier-up&quot;), using a tested migration tool: copy, verify, switch, with a short read-only window.</li><li><b>Tiers as product:</b> standard (pool) and enterprise (dedicated) with a different price makes the extra cost pay for itself.</li><li><b>Control plane vs data plane:</b> keep a separate <b>control plane</b> (tenant registry, plan, routing info, provisioning, billing) from the <b>data plane</b> (the app and data of tenants). The router reads the registry to find a tenant's database, region and limits.</li><li><b>Automate onboarding:</b> creating a tenant must be one API call or pipeline run, including config, quotas, keys, and a test. Manual onboarding does not scale.</li><li><b>Upgrades:</b> in a pool all tenants upgrade together (easy, but one bug hits all). In silos you roll out in waves (canary tenants first). Decide the support policy for old versions.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A SaaS starts with a pooled design. After two years a bank customer demands a separate database in a specific region. Because every query already carries the tenant ID and the router reads a registry, the team moves that tenant to its own database in a weekend and changes only the registry entry. Without these two early decisions, this would have been a six-month project.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A SaaS starts with a pooled design. After two years a bank customer demands a separate database in a specific region. Because every query already carries the tenant ID and the router reads a registry, the team moves that tenant to its own database in a weekend and changes only the registry entry. Without these two early decisions, this would have been a six-month project.</div>",
+      "words": 361
+    }
+  ],
+  "quiz": [
+    {
+      "id": "tenancy-1",
+      "topic": "tenancy",
+      "multi": false,
+      "question": "What is the main risk of the pool model, where all tenants share one app and one database?",
+      "options": [
+        "Isolation is only logical, so one missing filter can leak data, and heavy tenants affect others",
+        "It costs the most",
+        "It cannot scale",
+        "Upgrades are impossible"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Pool is the cheapest and the easiest to upgrade, but isolation depends on code, and noisy neighbours are possible."
+    },
+    {
+      "id": "tenancy-2",
+      "topic": "tenancy",
+      "multi": true,
+      "question": "Which controls reduce the noisy-neighbour problem?",
+      "options": [
+        "Per-tenant rate limits",
+        "Quotas for expensive resources such as LLM tokens",
+        "Separate queues or priorities per tenant tier",
+        "Buying one larger server and changing nothing else"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "A bigger server only delays the problem. Per-tenant metrics also help you see who uses what."
+    },
+    {
+      "id": "tenancy-3",
+      "topic": "tenancy",
+      "multi": false,
+      "question": "Which is a sign of a distributed monolith?",
+      "options": [
+        "Services must be deployed together or share one database",
+        "Each service owns its data",
+        "Services communicate through events",
+        "Each team deploys independently"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "You get the cost of network calls without the benefit of independent deployment."
+    },
+    {
+      "id": "tenancy-4",
+      "topic": "tenancy",
+      "multi": false,
+      "question": "How do you keep a plugin platform stable while tenants extend it?",
+      "options": [
+        "A small versioned contract, validation at load time, and failure isolation",
+        "Let plugins change core code",
+        "Turn off validation for speed",
+        "Release without compatibility tests"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "The contract is the product. Test every plugin against each new platform version in CI."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Monolith",
+      "def": "one deployable unit. Simple to build, test, and run. Hard to scale parts separately when it grows large",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "SOA",
+      "def": "services around business functions, often shared through a central bus (for example an ESB). Reuse is high, but the central bus can become a bottleneck",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Microservices",
+      "def": "small services, each owns its data and deploys alone. Teams move independently, but you pay with network calls, distributed failures, and heavy operations",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Isolation",
+      "def": "tenant A must never see tenant B's data. One missing filter is a security incident",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fairness",
+      "def": "a heavy tenant must not slow the others",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Customisation",
+      "def": "tenants want different behaviour without forks of the code",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Contract and law",
+      "def": "does any client require physical separation or a specific region? If yes, that client gets a silo (or bridge)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Size and number",
+      "def": "hundreds of small tenants point to a pool. Five huge ones point to silos",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Differences",
+      "def": "if tenants need different schema or versions, pool becomes painful",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Team ability",
+      "def": "silos need strong automation (infrastructure as code, GitOps). Without it, they become a maintenance [quagmire] ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Escape hatch",
+      "def": "move the heavy tenant to its own shard or silo",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stable plugin interface",
+      "def": "a small, versioned API (what a plugin may declare, receive, and return). Add to it; avoid breaking changes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Validation at load time",
+      "def": "reject a plugin whose declared nodes, tools, or config schema do not match the contract",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Failure isolation",
+      "def": "timeouts, error boundaries, and circuit breakers per plugin. A failing plugin degrades itself, not the chat",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Least privilege",
+      "def": "a plugin gets only the tools and data scopes it declares",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Compatibility tests",
+      "def": "run every plugin against the new platform version in CI before release",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deprecation policy",
+      "def": "announce, support two versions, then remove",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Different scaling shape",
+      "def": "the crawler needs many cheap workers, the API needs few steady ones",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Different risk or release pace",
+      "def": "a payment module must not be redeployed with every experiment",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Team ownership",
+      "def": "a separate team needs to ship without waiting for others",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Different technology need",
+      "def": "for example a Python AI service next to a Java core",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Enforce in many places",
+      "def": "the gateway (coarse: is the token valid, is the tenant active), the service (fine: ownership and business rules), and the data layer (row-level security or tenant filters) as the last wall. A check only at the gateway fails when an internal service is calle…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Where it breaks",
+      "def": "@Async and executors, CompletableFuture , reactive chains, scheduled jobs (no request at all), message consumers, caches (key without tenant), file paths and object storage keys, search index names, metrics tags, and log lines",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Propagate on every boundary",
+      "def": "a TaskDecorator that copies the context to worker threads and clears it afterwards (thread pools reuse threads, so a stale tenant would leak into the next task); a message header tenantId that consumers must read before work; a scheduled job that loops over…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fail closed",
+      "def": "if the context is missing, throw . Never fall back to a default tenant. At the database level, row-level security with a session variable returns no rows when the variable is not set",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Connection reuse",
+      "def": "with a session variable or search_path , reset it when the connection returns to the pool ( SET LOCAL inside a transaction is safest)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Caches and keys",
+      "def": "build keys through one helper that adds the tenant. Do the same for storage paths and index names. A lint or ArchUnit rule can forbid raw cache calls",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Logs and traces",
+      "def": "put tenantId in the MDC and as a span attribute, so you can filter. But do not put sensitive tenant data in logs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Test for leaks",
+      "def": "an automatic test that runs the same operations as tenant A and B in parallel and checks that nothing crosses. Add a canary tenant in production that must never appear in other tenants' data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Business reasons",
+      "def": "pricing (usage-based billing), fair use (one tenant must not hurt others), capacity planning (which tenants drive the cost), and margin (\"is this big customer profitable?\"). For AI products this is critical: LLM tokens and vector storage are real costs per …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What to meter",
+      "def": "API calls, tokens by model, documents and storage, crawled pages, compute seconds, and active users. Choose a few billable units that match how value is delivered and that customers understand",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "How to collect",
+      "def": "emit a usage event from the place that does the work ( tenantId, unit, quantity, timestamp, eventId ), through a queue, into an aggregation store. Use the event ID for deduplication so retries do not bill twice. Do not write to the billing database in the r…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quotas and limits",
+      "def": "two kinds. Rate limits (requests per second, a token bucket in Redis, per tenant and per plan) protect the system now. Quotas (per month) protect the budget. Return 429 with Retry-After and clear headers. Allow a short burst. Warn the tenant at 80 percent",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Soft vs hard limits",
+      "def": "a soft limit alerts and bills extra, a hard limit blocks. Choose by plan and by risk. Always protect the system with a hard technical cap",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cost attribution",
+      "def": "tag resources and metrics with tenantId ; split shared costs by a driver (requests, rows, tokens). Shared infrastructure is hard to attribute exactly, so state your method and keep it simple",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Accuracy and trust",
+      "def": "usage must be auditable : keep raw events for a period, allow a customer to see their usage, and reconcile aggregates against raw data every day",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Noisy neighbour link",
+      "def": "the same data feeds a decision to move a heavy tenant to its own pool (silo)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mechanism",
+      "def": "you enable RLS on a table ( ALTER TABLE t ENABLE ROW LEVEL SECURITY ) and create policies. The planner adds the policy condition to every query as a security qualifier. For a normal user, a table with RLS enabled and no policy returns no rows (default deny)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Who bypasses RLS",
+      "def": "superusers and roles with BYPASSRLS , and the table owner unless you run ALTER TABLE t FORCE ROW LEVEL SECURITY . The application must connect as a non-owner, non-superuser role . Migrations run as another role",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Passing the tenant",
+      "def": "typically a session variable set per transaction: SET LOCAL app.tenant_id = '...' and the policy uses current_setting('app.tenant_id', true)::uuid . SET LOCAL ends with the transaction, which is safe with connection pools. A plain SET can leak to the next u…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Performance",
+      "def": "the policy condition is just another WHERE , so index tenant_id first in composite indexes. Wrapping the setting in a sub-select, (SELECT current_setting(...)) , lets the planner evaluate it once instead of per row. Functions used in policies should be chea…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Leak traps",
+      "def": "Functions that are not marked LEAKPROOF are not pushed below the policy filter (this protects you, but it can change the plan)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Testing",
+      "def": "run the same queries as two tenants, test INSERT and UPDATE of foreign tenant rows (must fail), and test with the owner role to be sure the application does not use it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Design for promotion",
+      "def": "make the tenant ID part of every key and event from day one, and keep the code free of assumptions about \"one database\". Then a big tenant can be moved out of the pool into its own database or cluster (a \"tier-up\"), using a tested migration tool: copy, veri…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tiers as product",
+      "def": "standard (pool) and enterprise (dedicated) with a different price makes the extra cost pay for itself",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Control plane vs data plane",
+      "def": "keep a separate control plane (tenant registry, plan, routing info, provisioning, billing) from the data plane (the app and data of tenants). The router reads the registry to find a tenant's database, region and limits",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Automate onboarding",
+      "def": "creating a tenant must be one API call or pipeline run, including config, quotas, keys, and a test. Manual onboarding does not scale",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Upgrades",
+      "def": "in a pool all tenants upgrade together (easy, but one bug hits all). In silos you roll out in waves (canary tenants first). Decide the support policy for old versions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Quotas and limits: two kinds. Rate limits (requests per second, a token bucket in Redis, per tenant and per plan) protect the system now. Quotas (per month) protect the budget. Return 429 with Retry-After and clear headers. Allow a short burst. Warn the tenant at 80 percent.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "tenancy"
+    },
+    {
+      "claim": "How many tenants will you have in 2 years: 20 big companies or 20,000 small ones?",
+      "ref": null,
+      "kind": "extracted",
+      "source": "tenancy"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Start with RBAC per tenant (roles are scoped to a tenant), and add attributes or relationships only where roles are not enough.",
+      "source": "tenancy"
+    },
+    {
+      "kind": "extracted",
+      "body": "Test: a matrix of tests: user of tenant A against data of tenant B must always fail, for every endpoint and every message handler.",
+      "source": "tenancy"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Quotas for expensive resources: LLM tokens, crawl pages, storage.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "mt4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Separate queues or priorities per tenant or per tier, so a big batch cannot block small jobs. Use fair scheduling.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "mt4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Per-tenant metrics (latency, errors, cost). You cannot fix what you cannot see.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "mt4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Aggregates, error messages and timing can still leak small facts. Treat RLS as a strong second wall , not the only one.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-ten1",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 12,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 48,
+    "numbers": 2,
+    "pitfalls": 4,
+    "drills": 2
+  },
+  "words": 2697
+}

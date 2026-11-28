@@ -1,0 +1,1597 @@
+[
+  { "route": "#/", "label": "Platform", "rank": 1 },
+  { "route": "#/path", "label": "Learning path", "rank": 1 },
+  { "route": "#/decisions", "label": "Decision index", "rank": 2 },
+  { "route": "#/numbers", "label": "Numbers sheet", "rank": 2 },
+  { "route": "#/stage/shape", "label": "Shape the system", "rank": 1 },
+  { "route": "#/skill/tenancy", "label": "Multi-tenant architecture", "rank": 1 },
+  {
+    "route": "#/q/mt1",
+    "label": "Monolith vs microservices vs SOA. Why is \"microservices\" not always the answer?",
+    "rank": 2
+  },
+  { "route": "#/q/mt2", "label": "What is multi-tenancy and why is it hard to do well?", "rank": 2 },
+  { "route": "#/q/mt3", "label": "Pool, bridge, or silo. How do you choose for a new platform?", "rank": 2 },
+  { "route": "#/q/mt4", "label": "Why does the noisy-neighbour problem happen, and how do you control it?", "rank": 2 },
+  { "route": "#/q/mt5", "label": "How do you keep a plugin platform stable when tenants extend it?", "rank": 3 },
+  { "route": "#/q/mt6", "label": "When do you split a service out of a monolith, and why not earlier?", "rank": 3 },
+  {
+    "route": "#/q/mt7",
+    "label": "DTP4a uses \"config in code\" for each source and tenant. Why not a UI, a database config, or no-code?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ten1",
+    "label": "RBAC vs ABAC vs ReBAC (relationship-based) for tenant authorisation. How do you choose, and where do you enforce it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ten2",
+    "label": "Why does tenant context get lost in async code, caches, logs and background jobs? How do you make it hard to forget?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ten3",
+    "label": "Why do you need per-tenant metering, quotas and cost attribution? How do you build them without slowing the system?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ten1",
+    "label": "How does PostgreSQL row-level security work inside? Explain policies, USING vs WITH CHECK, owner bypass, and the performance and leak traps.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ten2",
+    "label": "You design tenancy for a new B2B SaaS. How do you decide between pool, bridge and silo, and how do you plan the path from small tenants to big ones?",
+    "rank": 3
+  },
+  { "route": "#/skill/micro", "label": "Microservices patterns", "rank": 1 },
+  { "route": "#/q/ms1", "label": "How do you decide where one microservice ends and another begins?", "rank": 2 },
+  { "route": "#/q/ms2", "label": "Why should each service have its own database? What do you lose?", "rank": 2 },
+  { "route": "#/q/ms3", "label": "Synchronous REST vs asynchronous events. How do you choose?", "rank": 2 },
+  { "route": "#/q/ms4", "label": "API gateway vs service mesh vs BFF. What problem does each solve?", "rank": 2 },
+  {
+    "route": "#/q/ms5",
+    "label": "Why can retries make an outage worse? What do timeouts, circuit breakers, and bulkheads add?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/ms6",
+    "label": "Why not use a distributed transaction (2PC) across services? What is a saga?",
+    "rank": 3
+  },
+  { "route": "#/q/ms7", "label": "Saga orchestration vs choreography. When do you choose each?", "rank": 3 },
+  {
+    "route": "#/q/ms8",
+    "label": "You need data from three services for one screen. Why not just join across databases, and what are the options?",
+    "rank": 3
+  },
+  { "route": "#/q/ms9", "label": "Why is observability a must in microservices? What do you put in place?", "rank": 3 },
+  {
+    "route": "#/q/ms10",
+    "label": "How do teams change APIs without breaking others? Why is contract testing useful?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/ms11",
+    "label": "How would you move a large monolith to microservices without a \"big bang\" rewrite?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ms1",
+    "label": "REST vs gRPC vs GraphQL vs async messaging for service communication. How do you choose?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ms2",
+    "label": "Why do microservice projects fail for organisational reasons? Think about ownership, team topology and the platform.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ms1",
+    "label": "How do services find and call each other? Compare DNS, client-side and server-side load balancing, a service mesh, and an API gateway. Why can load balancing look fine and still overload one pod?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ms2",
+    "label": "You must break a monolith into services. How do you decide where to cut, what to extract first, and how to move the data safely?",
+    "rank": 3
+  },
+  { "route": "#/skill/arch", "label": "Patterns and clean architecture", "rank": 1 },
+  {
+    "route": "#/q/pa1",
+    "label": "What are design patterns, and why can they be bad? What are the three families?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/pa2",
+    "label": "Strategy vs Template Method vs State. They look similar. How do you tell them apart?",
+    "rank": 2
+  },
+  { "route": "#/q/pa3", "label": "Proxy vs Decorator vs Adapter vs Facade. What is the intent of each?", "rank": 2 },
+  {
+    "route": "#/q/pa4",
+    "label": "Builder, static factory, constructor: how do you create objects safely? What goes wrong with Lombok @Builder and @Data on entities?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/pa5",
+    "label": "Observer in Spring: ApplicationEvent vs @TransactionalEventListener vs a message broker. Which one for which job?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/pa6",
+    "label": "Repository vs DAO vs Active Record vs Spring Data. Should you hide Spring Data behind your own interface?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/pa7",
+    "label": "Layered vs Hexagonal vs Clean vs Onion architecture. What is the same, and what is different?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/pa8",
+    "label": "Show a package structure for hexagonal architecture in a Spring Boot service, and how you enforce it with ArchUnit.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa9",
+    "label": "Use case, application service, domain service, controller: what belongs where? Where do validation and mapping go?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa10",
+    "label": "DDD tactical design with JPA: entity, value object, aggregate, aggregate root. Why \"one transaction, one aggregate\", and how do aggregates refer to each other?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa11",
+    "label": "How do you protect your domain from an external API or a legacy model in a microservice? Explain the Anti-Corruption Layer and a \"gateway\" adapter.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa12",
+    "label": "Modular monolith vs microservices. How do package-by-feature and Spring Modulith fit? When do you split?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa13",
+    "label": "Microservice patterns as design patterns: map Strangler Fig, Sidecar, BFF, API Gateway, Saga, Outbox, CQRS and Bulkhead to the problem each one solves.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa14",
+    "label": "When is clean architecture over-engineering? How do you judge the cost of mapping layers, and what do you do for a simple CRUD service?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pa15",
+    "label": "Walk through \"place an order\" end to end in a clean design with Spring, JPA, outbox and events. Show where each pattern and principle appears.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ar1",
+    "label": "Layered vs hexagonal vs vertical slice architecture. When does organising code by feature (slices) beat organising by layer?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ar2",
+    "label": "Why write Architecture Decision Records (ADRs), and how do fitness functions keep an architecture honest over time?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ar1",
+    "label": "How does Spring really build your beans? Explain BeanDefinition, BeanPostProcessor, proxies (JDK vs CGLIB), why self-invocation skips @Transactional, and how circular dependencies and auto-configuration work.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ar2",
+    "label": "How do you choose an architecture style for a new product? Compare layered, hexagonal, modular monolith, microservices, and serverless with a decision method and an ADR.",
+    "rank": 3
+  },
+  { "route": "#/stage/collect", "label": "Collect data", "rank": 1 },
+  { "route": "#/skill/crawl", "label": "Web crawling", "rank": 1 },
+  { "route": "#/q/cr1", "label": "What is robots.txt, and why should a crawler obey it?", "rank": 2 },
+  {
+    "route": "#/q/cr2",
+    "label": "Static page vs JavaScript-rendered page. How do you know which one you have, and why not use a browser for everything?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/cr3",
+    "label": "Explain your ladder rules. How does the crawler know it should climb a step?",
+    "rank": 2
+  },
+  { "route": "#/q/cr4", "label": "Why do you need per-domain rate limits and a URL frontier?", "rank": 2 },
+  {
+    "route": "#/q/cr5",
+    "label": "URL normalisation vs content hash vs near-duplicate detection. Which duplicates does each one catch?",
+    "rank": 2
+  },
+  { "route": "#/q/cr6", "label": "Design a crawler for 10 million pages a day. Do the capacity maths.", "rank": 3 },
+  { "route": "#/q/cr7", "label": "Why output Markdown for AI, and how do you measure extraction quality?", "rank": 3 },
+  {
+    "route": "#/q/cr8",
+    "label": "Why not re-crawl everything every day? How do you decide when to re-crawl?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-cr1",
+    "label": "Sitemaps and feeds vs link discovery vs the site's own API vs a headless browser. How do you pick the cheapest reliable way to get data?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-cr2",
+    "label": "Why are legal and ethical limits part of crawler design? Think about terms of service, personal data, copyright and AI use.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-cr3",
+    "label": "Why must a crawler be resumable and idempotent? How do you handle spider traps, poison pages and lost work?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-cr1",
+    "label": "What does a fetch really involve at the network and HTTP level, and how does a headless browser work? Which details break real crawlers?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-cr2",
+    "label": "Scrapy vs Playwright vs Crawlee vs a custom crawler vs a managed service: how do you choose a crawl stack?",
+    "rank": 3
+  },
+  { "route": "#/stage/move", "label": "Move data safely", "rank": 1 },
+  { "route": "#/skill/events", "label": "Event-driven pipelines", "rank": 1 },
+  {
+    "route": "#/q/ev1",
+    "label": "Why put a queue between two services instead of calling an API directly?",
+    "rank": 2
+  },
+  { "route": "#/q/ev2", "label": "Work queue vs publish/subscribe. What is the difference?", "rank": 2 },
+  { "route": "#/q/ev3", "label": "Why do duplicate messages happen, and what does \"at-least-once\" mean?", "rank": 2 },
+  { "route": "#/q/ev4", "label": "How do you make a consumer idempotent? Give two ways.", "rank": 2 },
+  { "route": "#/q/ev5", "label": "Why not retry forever? What are backoff and a dead-letter queue for?", "rank": 2 },
+  {
+    "route": "#/q/ev6",
+    "label": "Is \"exactly-once\" real? What is the outbox pattern and why do we need it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/ev7",
+    "label": "RabbitMQ vs Kafka. Why would you choose RabbitMQ for a crawl and ETL pipeline?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/ev8",
+    "label": "Redis is fast, so why not use it as the main queue and as a lock service?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-evt1",
+    "label": "Redis Pub/Sub vs Redis Streams vs RabbitMQ vs Kafka. Which would you use for which job, and why?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-evt2",
+    "label": "Why does a dead-letter queue need an owner and a process? What goes wrong when nobody looks at it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-evt3",
+    "label": "Why do queues need capacity planning? Use Little's Law to size workers and explain what happens at 100 percent utilisation.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-evt1",
+    "label": "How does Redis work inside? Explain the single-threaded model, data encodings, RDB and AOF persistence, memory, and eviction. What blocks it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-evt2",
+    "label": "Which jobs belong in Redis and which do not? Design a rate limiter, a distributed lock, a session store and a leaderboard, and say what you would not do.",
+    "rank": 3
+  },
+  { "route": "#/skill/evdeep", "label": "Event-driven systems in depth", "rank": 1 },
+  {
+    "route": "#/q/evd1",
+    "label": "Event, command and message: what is the difference? Why do names like OrderPlaced and PlaceOrder matter?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd2",
+    "label": "How do you design a good event? Cover the envelope, the payload size, naming, and what not to put inside.",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd3",
+    "label": "How do you make a Kafka producer safe? Explain acks, replication, min.insync.replicas, idempotence, and what each protects against.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd4",
+    "label": "What does \"exactly-once\" really mean in Kafka? When does it work, and when is it only a marketing word?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd5",
+    "label": "How do you choose the partition key and the number of partitions? What happens with a hot key, and what if you must add partitions later?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd6",
+    "label": "Retention vs log compaction in Kafka. When do you use compacted topics, and what is a tombstone?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd7",
+    "label": "RabbitMQ in depth: exchanges, acknowledgements, publisher confirms, prefetch and quorum queues. What do you configure for a safe work queue?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd8",
+    "label": "Event sourcing in practice: event store design, optimistic concurrency, snapshots, projections, and upcasting. What are the real costs?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd9",
+    "label": "Stream processing: event time vs processing time, windows, watermarks and late data. Why can a \"count per minute\" be wrong?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd10",
+    "label": "How do you replay or reprocess events safely in production? Think about side effects, ordering, and how long it takes.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd11",
+    "label": "Change Data Capture with Debezium: how does it work, and what are the risks compared with a normal outbox?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd12",
+    "label": "Choreography vs orchestration, and \"who owns the flow?\" How do you debug a flow that no single service knows?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd13",
+    "label": "Design reliable webhooks (events sent to your customers' systems). What do they need that internal events do not?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd14",
+    "label": "Pushing events to browsers: WebSocket vs Server-Sent Events vs polling. How do you scale it with many pods?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/evd15",
+    "label": "How do you test an event-driven system? Cover unit, integration, contract, and failure tests.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/evd16",
+    "label": "How do you run multi-tenant events safely? Compare topic per tenant, shared topic with a tenant key, and tenant-aware consumers.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ev1",
+    "label": "Kafka vs Pulsar vs NATS JetStream vs cloud services (SQS/SNS, Google Pub/Sub, Kinesis). How do you choose a messaging platform?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ev2",
+    "label": "Why does an event platform need governance at scale? Think about ownership, naming, schemas, access, PII and retention.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ev1",
+    "label": "How is Kafka built inside? Explain log segments, indexes, page cache and zero-copy, replication (ISR, high watermark, leader epoch), KRaft, and the consumer group protocol.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ev2",
+    "label": "When do you choose Kafka, and when not? Size a Kafka cluster for a real workload with the maths.",
+    "rank": 3
+  },
+  { "route": "#/skill/microdeep", "label": "Microservices in depth", "rank": 1 },
+  {
+    "route": "#/q/md1",
+    "label": "How do you make an HTTP API idempotent? Why do payments need an Idempotency-Key?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/md2",
+    "label": "Design an order saga step by step: orchestrator state, compensations, timeouts. What is a pivot step?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md3",
+    "label": "Kafka consumers: partitions, ordering, offset commits, rebalances. How do you get safe processing, and what is a poison message?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md4",
+    "label": "How do you change an event schema without breaking consumers? Compare Avro, Protobuf and JSON Schema, and the compatibility modes.",
+    "rank": 3
+  },
+  { "route": "#/q/md5", "label": "Event-driven architecture vs event sourcing vs CQRS. Are they the same?", "rank": 2 },
+  {
+    "route": "#/q/md6",
+    "label": "How does a distributed trace work end to end? What breaks it, and how do you keep trace and tenant context across threads and queues?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md7",
+    "label": "Resilience4j settings in practice: how do you choose timeouts, the circuit breaker window, retry and bulkhead values? What is a retry budget?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md8",
+    "label": "How do you secure service-to-service calls? Compare network policy, mTLS, and tokens. How do you pass the user identity?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/md9",
+    "label": "Your read model for a search screen is built from events of three services. How do you build it, keep it fresh, and rebuild it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md10",
+    "label": "REST API versioning and N-1 compatibility: how do you deploy two versions of a service safely during a rolling update?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/md11",
+    "label": "What are the signs of a \"distributed monolith\"? How would you fix it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md12",
+    "label": "The testing strategy for microservices: why is the classic test pyramid not enough, and what do you run in CI vs in production?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/md13",
+    "label": "Backpressure and overload: what happens when a producer is faster than the consumer, and how do you protect a service?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/md14",
+    "label": "The CAP theorem in practice: which consistency does each part of a shop system need? Where do you accept eventual consistency?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-md1",
+    "label": "Temporal vs Camunda vs AWS Step Functions vs a hand-made saga table. How do you pick a workflow engine?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-md2",
+    "label": "Why do SLOs and error budgets drive architecture? Why does fan-out make tail latency (p99) so much worse?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-md1",
+    "label": "Why is time hard in distributed systems? Explain clock skew, logical and hybrid clocks, versions, leases and fencing tokens, and why \"last write wins by timestamp\" loses data.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-md2",
+    "label": "What does a mature microservice operation look like? List what must exist before you add the twentieth service.",
+    "rank": 3
+  },
+  { "route": "#/stage/store", "label": "Store the truth", "rank": 1 },
+  { "route": "#/skill/db", "label": "Databases", "rank": 1 },
+  { "route": "#/q/db1", "label": "SQL vs NoSQL. How do you choose without saying \"NoSQL is faster\"?", "rank": 2 },
+  { "route": "#/q/db2", "label": "What is an index, and why not index every column?", "rank": 2 },
+  {
+    "route": "#/q/db3",
+    "label": "How do you read an EXPLAIN plan? Why might the database ignore your index?",
+    "rank": 2
+  },
+  { "route": "#/q/db4", "label": "Isolation levels: what problem does each one fix?", "rank": 2 },
+  { "route": "#/q/db5", "label": "Why do you need connection pooling when you run many pods?", "rank": 2 },
+  {
+    "route": "#/q/db6",
+    "label": "How do you keep tenants apart in PostgreSQL? Why use row-level security, and what are its traps?",
+    "rank": 3
+  },
+  { "route": "#/q/db7", "label": "Why can a user see old data right after saving, and how do you fix it?", "rank": 3 },
+  {
+    "route": "#/q/db8",
+    "label": "Crawled pages have different fields per site. PostgreSQL JSONB or MongoDB?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-db1",
+    "label": "Read replicas vs caching vs materialized views vs CQRS: how do you scale reads, and what does each cost in consistency?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-db2",
+    "label": "Why is soft delete (deleted = true) a trap? What are the alternatives, and what does GDPR say about it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-db3",
+    "label": "Why would you choose PostgreSQL over MySQL, SQL Server, Oracle, or a cloud-native database? What are the honest trade-offs?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-db1",
+    "label": "How does PostgreSQL store a row on disk? Explain pages, tuples, MVCC versions, HOT updates, TOAST, the visibility map, and the buffer cache. What do they mean for performance?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-db2",
+    "label": "Schema design in real projects: which types, keys and constraints do you choose, and why? How do you make illegal states impossible?",
+    "rank": 3
+  },
+  { "route": "#/skill/sqldeep", "label": "SQL in depth", "rank": 1 },
+  { "route": "#/q/sq1", "label": "Why normalise tables, and when do you deliberately denormalise?", "rank": 2 },
+  {
+    "route": "#/q/sq2",
+    "label": "How does a B-tree index work? Why does column order in a composite index matter, and what is an index-only scan?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sq3",
+    "label": "Nested loop vs hash join vs merge join. How does the planner choose, and what do you do when it chooses wrong?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sq4",
+    "label": "GROUP BY vs window functions. Write \"the latest 3 orders per customer\".",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sq5",
+    "label": "CTE vs subquery vs temp table. Why did CTEs used to be an \"optimisation fence\"?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sq6",
+    "label": "How does MVCC work in PostgreSQL? Why does a table bloat, and what does VACUUM do?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq7",
+    "label": "Explain the write-ahead log (WAL). Why does it make commits fast and safe, and what does synchronous_commit = off trade?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq8",
+    "label": "What are lost update and write skew? Why does \"repeatable read\" not stop write skew, and how do you protect against each?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq9",
+    "label": "How do deadlocks happen, and how do you build a safe job queue with SKIP LOCKED? What makes schema changes dangerous?",
+    "rank": 3
+  },
+  { "route": "#/q/sq10", "label": "OFFSET pagination vs keyset pagination. Why does page 5,000 get slow?", "rank": 3 },
+  {
+    "route": "#/q/sq11",
+    "label": "Which index type would you use for JSONB, full-text, time-series logs, or \"only active rows\"? Why?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq12",
+    "label": "Physical vs logical replication, sync vs async, and how do you design failover?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq13",
+    "label": "Partitioning vs sharding. When is each the right step, and why is sharding so much harder?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sq14",
+    "label": "A query that took 50 ms now takes 30 s. Walk through your diagnosis, step by step.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-sq1",
+    "label": "Materialized views vs summary tables vs triggers vs streaming aggregation: how do you precompute results, and what do you pay?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-sq2",
+    "label": "Why does the planner choose a bad plan even when statistics are fresh? Think about correlated columns, skew and prepared statements.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-sq1",
+    "label": "How does a PostgreSQL query really run? Explain parse → plan → execute, statistics, join algorithms, why the planner picks a bad plan, and how to read EXPLAIN (ANALYZE, BUFFERS).",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-sq2",
+    "label": "How do you choose and design indexes and schema changes in a live system? How do you tune a slow query step by step, and how do you run zero-downtime migrations?",
+    "rank": 3
+  },
+  { "route": "#/skill/nosql", "label": "NoSQL databases", "rank": 1 },
+  {
+    "route": "#/q/nq1",
+    "label": "Why did NoSQL appear, what do you give up, and what does \"schemaless\" really mean?",
+    "rank": 2
+  },
+  { "route": "#/q/nq2", "label": "Explain CAP and PACELC correctly. What do people usually get wrong?", "rank": 2 },
+  {
+    "route": "#/q/nq3",
+    "label": "What are quorums? Why does R + W > N give you strong reads, and where does it still fail?",
+    "rank": 2
+  },
+  { "route": "#/q/nq4", "label": "LSM tree vs B-tree. What are write, read, and space amplification?", "rank": 3 },
+  {
+    "route": "#/q/nq5",
+    "label": "How do you model data in Cassandra? Why \"query first\", and what is a bad partition?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq6",
+    "label": "MongoDB: when do you embed and when do you reference? How do you choose a shard key and index order?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq7",
+    "label": "Why does consistent hashing exist? What go wrong with hash(key) % N, and what are virtual nodes?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq8",
+    "label": "Redis: why is it fast even though it is single-threaded? How do RDB and AOF persistence differ?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq9",
+    "label": "What are cache stampede, penetration, and avalanche? How do you prevent each?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq10",
+    "label": "CouchDB (and other multi-master stores): how are write conflicts detected and resolved?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nq11",
+    "label": "Polyglot persistence: how do you use several stores without losing the truth?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-nos1",
+    "label": "DynamoDB vs Cassandra vs MongoDB vs PostgreSQL JSONB. How do you pick when access patterns are known?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-nos2",
+    "label": "Why do deletes and TTLs cause problems in LSM-based stores such as Cassandra? What are tombstones, and how do you design around them?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ns1",
+    "label": "How do NoSQL stores work inside? Explain LSM trees vs B-trees, consistent hashing and replication, quorum (R+W>N), tunable consistency, CAP and PACELC, and how Redis and MongoDB differ in storage and persistence.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ns2",
+    "label": "How do you choose a database in real life? Give a decision method, a comparison of PostgreSQL, MongoDB, Redis, Cassandra and Elasticsearch, and a polyglot example with safeguards.",
+    "rank": 3
+  },
+  { "route": "#/stage/find", "label": "Make it findable", "rank": 1 },
+  { "route": "#/skill/vector", "label": "Vector search with Qdrant", "rank": 1 },
+  { "route": "#/q/vs1", "label": "What is an embedding? Why do we compare vectors with cosine similarity?", "rank": 2 },
+  { "route": "#/q/vs2", "label": "Why do vector databases use approximate search instead of exact search?", "rank": 2 },
+  { "route": "#/q/vs3", "label": "Explain HNSW. What do m, ef_construct, and ef change?", "rank": 2 },
+  {
+    "route": "#/q/vs4",
+    "label": "Why is filtering inside the vector search better than filtering the results afterwards?",
+    "rank": 2
+  },
+  { "route": "#/q/vs5", "label": "Collection per tenant vs one shared collection. How do you decide?", "rank": 3 },
+  { "route": "#/q/vs6", "label": "Vectors do not fit in RAM. What do you do, and what is the trade-off?", "rank": 3 },
+  {
+    "route": "#/q/vs7",
+    "label": "You want to change the embedding model. Why is this hard, and how do you do it without downtime?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-vec1",
+    "label": "HNSW vs IVF vs flat (brute force) vs disk-based indexes. When is each right?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-vec2",
+    "label": "Why can filtered vector search lose recall or become slow? What do payload indexes change?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-vec3",
+    "label": "Why can the \"best\" model on a leaderboard be the wrong embedding model for you? What do you test before you choose?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-vec1",
+    "label": "How does an HNSW search work step by step, and how does a vector database like Qdrant store and index data (segments, WAL, quantization, memory-mapping)?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-vec2",
+    "label": "How do you size a vector database for 10 million documents? Do the memory maths. When would you choose pgvector, Qdrant, or Elasticsearch/OpenSearch?",
+    "rank": 3
+  },
+  { "route": "#/skill/es", "label": "Elasticsearch", "rank": 1 },
+  {
+    "route": "#/q/es1",
+    "label": "What is an inverted index, and what does an analyzer do? Why must index-time and query-time analysis match?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/es2",
+    "label": "text vs keyword. Why does a term query often fail on a text field, and why is dynamic mapping risky?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/es3",
+    "label": "Query context vs filter context. How do you structure a product search with bool?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/es4",
+    "label": "How does BM25 score documents? Why can scores look wrong on small indices, and how do you debug relevance?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/es5",
+    "label": "Why is ES \"near real-time\"? Explain refresh, flush, translog, and segment merging.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es6",
+    "label": "How do you choose the number of shards? What is wrong with too many, or too few?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es7",
+    "label": "Why is deep pagination a problem in ES? When do you use search_after, scroll, or point in time?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es8",
+    "label": "Why are terms aggregation counts approximate? What are doc_values, and why is aggregating on a text field a mistake?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es9",
+    "label": "How does cluster health work? Why yellow or red, how is split-brain avoided, and what are disk watermarks?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es10",
+    "label": "How do you keep Elasticsearch in sync with PostgreSQL? Why is dual write dangerous?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es11",
+    "label": "How do you change a mapping or analyzer with zero downtime? Why use aliases?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/es12",
+    "label": "Hybrid search: ES alone, or ES plus Qdrant? How do you combine BM25 and vector scores?",
+    "rank": 3
+  },
+  { "route": "#/q/es13", "label": "Search is slow, or indexing is slow. How do you investigate?", "rank": 3 },
+  {
+    "route": "#/q/sr-es1",
+    "label": "Elasticsearch vs OpenSearch vs PostgreSQL full-text search vs Typesense or Meilisearch. How do you choose?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-es2",
+    "label": "Why do you need a judged query set and metrics (NDCG, MRR) to tune search relevance? What are the traps of boosting and synonyms?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-es1",
+    "label": "How does Elasticsearch work inside? Explain Lucene segments, the inverted index, refresh/flush/merge, near real-time search, BM25 scoring, doc values vs fielddata, and why deep pagination and mapping explosions hurt.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-es2",
+    "label": "When do you use Elasticsearch, and how do you design a search feature end to end? Cover the data flow, relevance tuning, reindexing, testing, and operations.",
+    "rank": 3
+  },
+  { "route": "#/stage/answer", "label": "Answer and act", "rank": 1 },
+  { "route": "#/skill/rag", "label": "RAG and GraphRAG", "rank": 1 },
+  { "route": "#/q/rag1", "label": "Why use RAG instead of fine-tuning the model on your data?", "rank": 2 },
+  { "route": "#/q/rag2", "label": "Why do we split documents into chunks? How do you pick the size?", "rank": 2 },
+  { "route": "#/q/rag3", "label": "Vector search vs BM25 vs hybrid. Why is hybrid usually the best?", "rank": 2 },
+  { "route": "#/q/rag4", "label": "Why add a reranker if the vector search already returns scores?", "rank": 2 },
+  {
+    "route": "#/q/rag5",
+    "label": "How do you evaluate a RAG system? Why is \"the answers look good\" not enough?",
+    "rank": 3
+  },
+  { "route": "#/q/rag6", "label": "RAG vs GraphRAG. When is the graph worth its cost?", "rank": 3 },
+  {
+    "route": "#/q/rag7",
+    "label": "Your chatbot gives a wrong answer in production. In what order do you debug?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-rag1",
+    "label": "Chunking strategies: fixed size, recursive, semantic, small-to-big (parent document), and contextual chunks. How do you choose?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-rag2",
+    "label": "Long-context model vs RAG vs a hybrid. When can you just put all documents into the prompt?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-rag3",
+    "label": "Why is RAG a security problem? Think about prompt injection in documents and about user permissions.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-rag1",
+    "label": "Walk through one RAG request stage by stage. Where does the time go, where is quality lost, and what do you log at each stage?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-rag2",
+    "label": "You must design a RAG assistant for an enterprise knowledge base (thousands of documents, many teams). What do you decide, in what order? When is RAG the wrong tool?",
+    "rank": 3
+  },
+  { "route": "#/skill/langgraph", "label": "LangGraph and agents", "rank": 1 },
+  {
+    "route": "#/q/lg1",
+    "label": "What are nodes, edges, and state? Why use a graph instead of a simple loop?",
+    "rank": 2
+  },
+  { "route": "#/q/lg2", "label": "Supervisor vs swarm. Why did you choose a supervisor for Pluggy?", "rank": 2 },
+  { "route": "#/q/lg3", "label": "Why do you need a checkpointer? What problems does it solve?", "rank": 2 },
+  {
+    "route": "#/q/lg4",
+    "label": "Cadence runs one orchestrator per tenant. How do you build and run that safely?",
+    "rank": 3
+  },
+  { "route": "#/q/lg5", "label": "Why do multi-agent systems fail in production, and how do you stop it?", "rank": 3 },
+  { "route": "#/q/lg6", "label": "When should you NOT use an agent at all?", "rank": 3 },
+  {
+    "route": "#/q/sr-lg1",
+    "label": "LangGraph vs plain code vs a workflow engine (Temporal) vs a simple chain. How do you choose for a production agent?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-lg2",
+    "label": "Why must agent tools be idempotent and safe to repeat? What goes wrong when a run is retried or resumed from a checkpoint?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-lg3",
+    "label": "Why does agent state and context grow out of control, and how do you manage it (reducers, trimming, summaries, memory)?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-lg1",
+    "label": "How does LangGraph really execute a graph? Explain super-steps, state channels and reducers, checkpoints, interrupt, Command and Send.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-lg2",
+    "label": "Workflow or agent? Choose the right LLM application pattern for a real task: chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer, full agent.",
+    "rank": 3
+  },
+  { "route": "#/stage/learn", "label": "Learn from users", "rank": 1 },
+  { "route": "#/skill/recsys", "label": "Recommendation and analytics", "rank": 1 },
+  { "route": "#/q/rs1", "label": "Content-based vs collaborative filtering. When would you choose each?", "rank": 2 },
+  { "route": "#/q/rs2", "label": "What is the cold-start problem and how do you reduce it?", "rank": 2 },
+  {
+    "route": "#/q/rs3",
+    "label": "Why do real systems use two stages (candidate generation, then ranking)?",
+    "rank": 2
+  },
+  { "route": "#/q/rs4", "label": "Which events do you track, and why is \"clicks\" a weak signal alone?", "rank": 2 },
+  {
+    "route": "#/q/rs5",
+    "label": "Offline metrics vs A/B tests. Why can a model win offline and lose online?",
+    "rank": 2
+  },
+  { "route": "#/q/rs6", "label": "Why do recommenders drift into a \"bubble\", and how do you fix it?", "rank": 3 },
+  { "route": "#/q/rs7", "label": "Why Matomo, and how do you track users in the EU without breaking GDPR?", "rank": 3 },
+  {
+    "route": "#/q/sr-rec1",
+    "label": "Item-to-item co-occurrence vs matrix factorization vs two-tower models vs sequence models. What would a small team start with?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-rec2",
+    "label": "Why do position bias and feedback loops make your click data lie? What are exploration and bandits, and how do they differ from A/B tests?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-rec3",
+    "label": "Why does GDPR change how you build recommendation features and training data? What about the right to erasure and consent?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-rec1",
+    "label": "How does a production recommender really work inside? Explain implicit-feedback ALS, two-tower training with in-batch negatives, feature stores, and training-serving skew.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-rec2",
+    "label": "You must add recommendations to a mid-size online shop in a few months. What do you build in phase 1, 2 and 3, and what do you log from day one?",
+    "rank": 3
+  },
+  { "route": "#/stage/build", "label": "Build the services", "rank": 1 },
+  { "route": "#/skill/oop", "label": "OOP and SOLID", "rank": 1 },
+  {
+    "route": "#/q/oo1",
+    "label": "The four OOP pillars: why do they matter in daily work? Give an example of encapsulation that protects a business rule.",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo2",
+    "label": "Composition vs inheritance. Why does the advice say \"prefer composition\"?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo3",
+    "label": "Single Responsibility: \"a class should do one thing\" is wrong. What is the real meaning, and how do you split a fat OrderService?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo4",
+    "label": "Open/Closed: replace a growing switch on payment type with strategies in Spring. What do you gain, and when is it too much?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo5",
+    "label": "Liskov Substitution: give three real violations, and explain how to detect them.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/oo6",
+    "label": "Interface Segregation: why should you not inject JpaRepository everywhere? What do you do instead?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo7",
+    "label": "Dependency Inversion vs Dependency Injection vs Inversion of Control. Why is constructor injection the best default?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo8",
+    "label": "Anemic domain model vs rich domain model. How does JPA push you to the anemic style, and is it always wrong?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/oo9",
+    "label": "Why prefer immutable value objects and Java records? Where do records fit and not fit?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo10",
+    "label": "Cohesion and coupling, \"Tell, don't ask\", and the Law of Demeter. How do they look in real code?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo11",
+    "label": "Interface vs abstract class vs sealed type. When do you use each in modern Java?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo12",
+    "label": "How do you design exceptions in a Spring application? Checked vs unchecked, domain exceptions, and what happens to a transaction?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/oo13",
+    "label": "Is a Spring singleton bean thread-safe? What state is allowed in a service?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/oo14",
+    "label": "Name five code smells you see in Spring projects, the refactoring for each, and how you refactor safely when tests are weak.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-oo1",
+    "label": "Exceptions vs result types (sealed interfaces, Optional) vs error codes. How do you model expected failures in a service?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-oo2",
+    "label": "Why is the wrong abstraction worse than duplication? What does \"DRY\" really mean, and what about shared libraries between microservices?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-oo1",
+    "label": "How does polymorphism work in the JVM? Explain virtual dispatch, inline caches, default-method conflicts, initialisation order bugs, and array vs generics variance.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-oo2",
+    "label": "Design a discount and pricing engine step by step. When do you stay with if, when do you use strategies, and when do you need a rules engine? Which review questions do you ask?",
+    "rank": 3
+  },
+  { "route": "#/skill/java", "label": "Java and Spring Boot", "rank": 1 },
+  {
+    "route": "#/q/jv1",
+    "label": "What does Spring Boot add on top of Spring? Why did it become the default?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jv2",
+    "label": "Why is constructor injection better than field injection (@Autowired on a field)?",
+    "rank": 2
+  },
+  { "route": "#/q/jv3", "label": "JDK vs JRE vs JVM. Heap vs stack. What does the garbage collector do?", "rank": 2 },
+  { "route": "#/q/jv4", "label": "Why must you override equals and hashCode together?", "rank": 2 },
+  {
+    "route": "#/q/jv5",
+    "label": "HashMap vs ConcurrentHashMap vs Collections.synchronizedMap vs Hashtable.",
+    "rank": 2
+  },
+  { "route": "#/q/jv6", "label": "Why does @Transactional sometimes not work? Name at least four causes.", "rank": 2 },
+  {
+    "route": "#/q/jv7",
+    "label": "How does Spring Boot auto-configuration work? Why can you override it so easily?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jv8",
+    "label": "What is the N+1 query problem in JPA, why does it happen, and how do you fix it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jv9",
+    "label": "Virtual threads vs WebFlux. Why are virtual threads attractive, and when do they not help?",
+    "rank": 3
+  },
+  { "route": "#/q/jv10", "label": "G1 vs ZGC vs Parallel GC. How do you choose, and what do you measure?", "rank": 3 },
+  {
+    "route": "#/q/jv11",
+    "label": "A Spring Boot service gets slow after a few hours. How do you investigate?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jv12",
+    "label": "Normal JVM vs GraalVM native image for a microservice. Why not use native everywhere?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-jv1",
+    "label": "synchronized vs ReentrantLock vs volatile vs atomics vs concurrent collections. What does the Java Memory Model guarantee?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-jv2",
+    "label": "Why can a thread pool deadlock or starve? What is wrong with the common pool in CompletableFuture?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-jv1",
+    "label": "How does the JVM run your code? Explain class loading, tiered JIT compilation, warm-up, escape analysis, generics erasure, and object layout.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-jv2",
+    "label": "How do you choose a Java version, a framework (Spring Boot, Quarkus, Micronaut) and a language (Java, Kotlin, Go, Node) for a real project? How do you plan an upgrade?",
+    "rank": 3
+  },
+  { "route": "#/skill/springdeep", "label": "Spring Boot in depth", "rank": 1 },
+  {
+    "route": "#/q/sb1",
+    "label": "@Component, @Service, @Repository, @Controller, @Configuration with @Bean: are they just names?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb2",
+    "label": "What happens inside SpringApplication.run? Why is startup sometimes slow?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb3",
+    "label": "What is a BeanPostProcessor, and why are AOP proxies created there? What does \"not eligible for getting processed by all BeanPostProcessors\" mean?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb4",
+    "label": "Why does a call inside the same class skip @Transactional, @Cacheable or @Async? Give the fixes and their trade-offs.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb5",
+    "label": "Why does Spring Boot refuse circular dependencies, and how do you fix them properly?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb6",
+    "label": "How does auto-configuration choose beans, in what order, and how would you write your own starter?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb7",
+    "label": "@Value vs @ConfigurationProperties. What is the order of property sources, and how do you configure on Kubernetes?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb8",
+    "label": "Filter vs interceptor vs @ControllerAdvice. Why can't @ControllerAdvice catch an exception thrown in a filter?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb9",
+    "label": "How does a JWT request pass through Spring Security 6? What do you do about tenants, CSRF and sessions?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb10",
+    "label": "What can go wrong with @Async and @Scheduled in a multi-pod deployment?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb11",
+    "label": "What makes a Spring Boot service production-ready on Kubernetes? Cover health, shutdown and metrics.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb12",
+    "label": "How do you size the connection pool and thread pools? Why can a bigger pool make things slower?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sb13",
+    "label": "Unit test, slice test, @SpringBootTest, Testcontainers: how do you build a fast and honest test suite?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sb14",
+    "label": "What are the traps of @Cacheable, and how do you cache safely in a multi-tenant service?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/sr-sd1",
+    "label": "RestClient vs WebClient vs RestTemplate vs HTTP Interface vs OpenFeign. How do you call other services safely?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-sd2",
+    "label": "Why does a Spring Boot container get OOMKilled although the heap is fine? Explain JVM memory areas and how to size them in Kubernetes.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-sd1",
+    "label": "What happens inside Spring MVC and Tomcat for one request, and how does @Transactional bind a connection to a thread?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-sd2",
+    "label": "You start a new Spring Boot service tomorrow. What is on your baseline checklist, and how do you decide between blocking MVC, virtual threads and WebFlux?",
+    "rank": 3
+  },
+  { "route": "#/skill/jpa", "label": "JPA and Hibernate", "rank": 1 },
+  {
+    "route": "#/q/jpa1",
+    "label": "What is the persistence context? Why does an entity update without calling save()?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa2",
+    "label": "persist vs merge vs Spring Data save. Why can save() run an extra SELECT?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa3",
+    "label": "What is the N+1 problem? How do you find it, and which fix do you choose?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa4",
+    "label": "Why do you get MultipleBagFetchException or a \"HHH000104: firstResult/maxResults specified with collection fetch; applying in memory\" warning? How do you paginate correctly?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa5",
+    "label": "Why do you get LazyInitializationException? Why is \"Open Session in View\" controversial?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa6",
+    "label": "@Transactional in depth: propagation, rollback rules and read-only. What are the traps?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa7",
+    "label": "Optimistic vs pessimistic locking in JPA. How do you handle a lost update in a REST API?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa8",
+    "label": "Why does GenerationType.IDENTITY break JDBC batching? What do you use instead?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa9",
+    "label": "How do you map a bidirectional relationship correctly? Why do equals and hashCode need care in entities?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa10",
+    "label": "First-level cache vs second-level cache vs query cache. When is a second-level cache a bad idea?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa11",
+    "label": "How do you do multi-tenancy in Hibernate? Compare the three strategies and name the leak risks.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa12",
+    "label": "Inheritance mapping: single table, joined, table per class. Which would you choose, and why are embeddables and converters useful?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/jpa13",
+    "label": "When do you leave JPA for jOOQ, JdbcTemplate or native SQL? How does that fit with CQRS thinking?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/jpa14",
+    "label": "Schema changes in production: Flyway or Liquibase, ddl-auto, and zero-downtime migrations. Why is \"expand and contract\" the safe way?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-jpa1",
+    "label": "Entity vs interface projection vs DTO (record) projection vs Tuple vs native query. Which one for read endpoints?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-jpa2",
+    "label": "Why can deleting 100,000 rows with Spring Data take minutes? Compare deleteAll, JPQL bulk delete, database cascades and batch deletes.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-jpa1",
+    "label": "What does Hibernate do at flush time? Explain the action queue order, auto-flush before queries, how dirty checking compares state, proxies, and why \"delete then insert the same unique key\" can fail.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-jpa2",
+    "label": "How do you run Hibernate safely in production? What do you configure, test and monitor? When do you not use JPA at all?",
+    "rank": 3
+  },
+  { "route": "#/skill/node", "label": "Node.js", "rank": 1 },
+  {
+    "route": "#/q/nd1",
+    "label": "Node.js is single-threaded. Why can it still handle thousands of connections?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/nd2",
+    "label": "Callbacks vs Promises vs async/await. Why did the community move on from callbacks?",
+    "rank": 2
+  },
+  { "route": "#/q/nd3", "label": "CommonJS vs ES modules. Why do they cause so many problems together?", "rank": 2 },
+  {
+    "route": "#/q/nd4",
+    "label": "In what order do process.nextTick, a Promise, setTimeout(0) and setImmediate run? Why?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/nd5",
+    "label": "One request runs a heavy calculation and the whole server stops answering. Why, and how do you fix it?",
+    "rank": 2
+  },
+  { "route": "#/q/nd6", "label": "cluster vs worker_threads vs child_process. When do you use each?", "rank": 2 },
+  { "route": "#/q/nd7", "label": "Why use streams for big files? What is backpressure?", "rank": 2 },
+  { "route": "#/q/nd8", "label": "Express vs Fastify vs NestJS. How do you choose?", "rank": 2 },
+  {
+    "route": "#/q/nd9",
+    "label": "Why shouldn't you catch uncaughtException and keep running? How do you shut down properly?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/nd10",
+    "label": "A Node service uses more and more memory until it restarts. How do you find the leak?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nd11",
+    "label": "When would you choose Node.js over Spring Boot for a new service, and when the reverse?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nd12",
+    "label": "How do you scale a Node.js API horizontally? Why must it be stateless, and what about WebSockets?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nd13",
+    "label": "TypeScript already checks types. Why do you still need runtime validation on API input?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/nd14",
+    "label": "What are the main security risks specific to Node.js and npm, and why is the supply chain a big one?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-nd1",
+    "label": "REST + OpenAPI vs GraphQL vs tRPC for a TypeScript backend. What is the contract, and who owns it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-nd2",
+    "label": "Why is \"event loop delay\" the key Node.js health metric? What blocks the loop besides heavy calculation?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-nd1",
+    "label": "How does Node.js work inside? Explain libuv phases, microtasks vs macrotasks, the thread pool, backpressure in streams, and how V8 optimises (hidden classes, GC).",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-nd2",
+    "label": "When do you choose Node.js (and which framework), and when do you choose Java, Go or Python instead? How do you structure and operate a Node service in production?",
+    "rank": 3
+  },
+  { "route": "#/skill/py", "label": "Python", "rank": 1 },
+  {
+    "route": "#/q/py1",
+    "label": "list, tuple, set and dict: what is the difference, and why are only some of them allowed as dict keys?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py2",
+    "label": "Why is def add(item, bucket=[]) a bug? Show the trap, and one more \"surprising\" Python behaviour with closures.",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py3",
+    "label": "is vs ==, and assignment vs shallow copy vs deep copy. Why do changes sometimes appear in \"another\" variable?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py4",
+    "label": "What are generators and iterators, and why do they matter for big files, embeddings and ETL jobs?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py5",
+    "label": "venv, pip, pip-tools, Poetry and uv: how do you manage dependencies so a build is repeatable?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py6",
+    "label": "What is the GIL? Why do threads not speed up CPU work, and what do you do instead? What about free-threaded Python?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py7",
+    "label": "How does asyncio work? Why does one blocking call freeze the whole service, and how do you run many LLM calls safely (gather, TaskGroup, semaphore, timeout)?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py8",
+    "label": "Decorators and context managers: how do they work, and what do you use them for in real services (retry, timing, transactions, resources)?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py9",
+    "label": "Type hints, dataclass, Pydantic, TypedDict and attrs: what does each do, and why are type hints not checked at runtime?",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py10",
+    "label": "How does FastAPI work? Explain dependency injection, async def vs def endpoints, lifespan, background tasks, streaming and common production mistakes.",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py11",
+    "label": "How do you test Python services well? Explain pytest fixtures, parametrize, where to patch a mock, async tests, and how to test LLM-based code.",
+    "rank": 2
+  },
+  {
+    "route": "#/q/py12",
+    "label": "How does Python manage memory? Explain reference counting, the cycle collector, __slots__, weakref, typical leaks in long-running services, and how you find them.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/py13",
+    "label": "Python's data model: what are dunder methods, descriptors, properties, MRO and super()? Why must __eq__ and __hash__ go together?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/py14",
+    "label": "Design a Python service that calls LLMs, a vector database and a queue under load. What are the concurrency, rate limit, retry, streaming and shutdown rules?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/py15",
+    "label": "How do you package and ship Python to production? Cover Docker images, lock files, native wheels, start-up time, security and upgrades.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/py16",
+    "label": "Python is slow. When does it matter, and what are your options: profile first, NumPy/vectorise, caching, numba, Cython, Rust (PyO3), multiprocessing, or another language?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-py1",
+    "label": "What happens inside CPython when your code runs? Explain bytecode, the eval loop, the adaptive interpreter, dict and string internals, the import system, and what the GIL really protects.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-py2",
+    "label": "When do you choose Python, and how do you structure a production AI service so it stays maintainable? Give a layout, rules and a review checklist.",
+    "rank": 3
+  },
+  { "route": "#/stage/run", "label": "Run it", "rank": 1 },
+  { "route": "#/skill/infra", "label": "Kubernetes, Vault and CI/CD", "rank": 1 },
+  { "route": "#/q/in1", "label": "Image vs container. What makes a good Dockerfile, and why?", "rank": 2 },
+  { "route": "#/q/in2", "label": "Pod, Deployment, Service, Ingress: why are there so many objects?", "rank": 2 },
+  {
+    "route": "#/q/in3",
+    "label": "Readiness, liveness, and startup probes: what is the difference, and what can go wrong?",
+    "rank": 2
+  },
+  { "route": "#/q/in4", "label": "Requests vs limits. Why can wrong values slow your app or kill it?", "rank": 2 },
+  {
+    "route": "#/q/in5",
+    "label": "Nomad vs Kubernetes. Why did a team choose Nomad, Consul, and Vault for a national digital-office system?",
+    "rank": 2
+  },
+  { "route": "#/q/in6", "label": "Why use Vault instead of Kubernetes Secrets or environment variables?", "rank": 2 },
+  {
+    "route": "#/q/in7",
+    "label": "You moved from Rancher-managed clusters to Kubernetes-native. Why, and how do you migrate safely?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/in8",
+    "label": "Push-based CI/CD vs GitOps, and rolling vs blue-green vs canary. How do you choose?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-inf1",
+    "label": "Helm vs Kustomize vs plain YAML vs an operator. And Argo CD vs Flux. How do you manage config for many environments?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-inf2",
+    "label": "Why can autoscaling fail? Compare HPA, KEDA, VPA and the cluster autoscaler, and what to scale on.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-inf3",
+    "label": "Why is the CI/CD pipeline a security target? What do you do about the software supply chain: images, dependencies, secrets and permissions?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-inf1",
+    "label": "What happens inside Kubernetes from kubectl apply until a user request reaches your pod? Name every component.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-inf2",
+    "label": "Kubernetes or not? Compare Kubernetes, a managed container service, Nomad, and plain VMs for a real team. When is Kubernetes too much?",
+    "rank": 3
+  },
+  { "route": "#/stage/lead", "label": "Lead it", "rank": 1 },
+  { "route": "#/skill/lead", "label": "AI lead: delivery", "rank": 1 },
+  { "route": "#/q/ld1", "label": "What changes when you move from senior engineer to AI team lead?", "rank": 2 },
+  {
+    "route": "#/q/ld2",
+    "label": "A manager says \"add an AI assistant\". How do you decide if the project is worth doing?",
+    "rank": 2
+  },
+  { "route": "#/q/ld3", "label": "Hosted API, self-hosted model, or fine-tuning: how do you decide?", "rank": 2 },
+  { "route": "#/q/ld4", "label": "How do you define \"done\" and measure quality for an LLM feature?", "rank": 2 },
+  {
+    "route": "#/q/ld5",
+    "label": "A senior stakeholder says: \"The bot must never be wrong.\" How do you respond?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/ld6",
+    "label": "Your AI feature gives wrong or harmful answers in production, or the model provider is down. What do you do?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/ld7",
+    "label": "The monthly LLM bill doubled. How do you control cost without hurting quality?",
+    "rank": 3
+  },
+  { "route": "#/q/ld8", "label": "How do you estimate and plan AI work when the result is uncertain?", "rank": 3 },
+  {
+    "route": "#/q/ld9",
+    "label": "How do you handle privacy, GDPR and responsible AI for a European customer base?",
+    "rank": 3
+  },
+  { "route": "#/q/ld10", "label": "AI changes every month. How do you keep up without chasing hype?", "rank": 3 },
+  {
+    "route": "#/q/ld11",
+    "label": "How would you structure an AI team: platform vs product, and who owns evaluation?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ld1",
+    "label": "Build vs buy vs open source for AI components (vector database, evaluation tools, LLM gateway, orchestration). How do you decide?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-ld2",
+    "label": "Why do you need a model upgrade and exit strategy? What breaks when a provider changes or retires a model?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ld1",
+    "label": "How do you manage the delivery system of an AI team (not only tasks)? Explain flow metrics, WIP limits and queues, estimation and uncertainty, technical debt accounting, and evaluation-driven development for LLM features.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-ld2",
+    "label": "You become AI Team Lead of a new team. What do you do in the first 30, 60 and 90 days? How do you decide build vs buy, and how do you say no to a stakeholder?",
+    "rank": 3
+  },
+  { "route": "#/skill/people", "label": "AI lead: people", "rank": 1 },
+  { "route": "#/q/pp1", "label": "How do you run your team week to week?", "rank": 2 },
+  { "route": "#/q/pp2", "label": "How do you onboard a new AI engineer so they are useful quickly?", "rank": 2 },
+  { "route": "#/q/pp3", "label": "How do you delegate, and how do you avoid doing everything yourself?", "rank": 2 },
+  {
+    "route": "#/q/pp4",
+    "label": "How do you hire AI engineers? What do you look for, and how do you keep the process fair?",
+    "rank": 2
+  },
+  { "route": "#/q/pp5", "label": "How do you build a review and quality culture in an AI team?", "rank": 2 },
+  {
+    "route": "#/q/pp6",
+    "label": "Two senior engineers disagree on an architecture decision. What do you do?",
+    "rank": 2
+  },
+  { "route": "#/q/pp7", "label": "One of your engineers is under-performing. What do you do?", "rank": 3 },
+  {
+    "route": "#/q/pp8",
+    "label": "Data scientists and software engineers in your team do not work well together. How do you fix it?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/pp9",
+    "label": "Leadership asks for a new AI feature every week. How do you prioritise and say no?",
+    "rank": 3
+  },
+  { "route": "#/q/pp10", "label": "How do you explain AI results and risks to non-technical executives?", "rank": 3 },
+  {
+    "route": "#/q/pp11",
+    "label": "How do you keep the team healthy during hype, tight deadlines, and constant change?",
+    "rank": 3
+  },
+  { "route": "#/q/pp12", "label": "Tell me about a project that failed or a decision you got wrong.", "rank": 3 },
+  { "route": "#/q/pp13", "label": "You were a CTO. Why do you want an AI team lead role now?", "rank": 3 },
+  {
+    "route": "#/q/sr-pe1",
+    "label": "Engineering manager vs tech lead vs architect vs principal engineer: how do the roles differ, and which fits you?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/sr-pe2",
+    "label": "Why do your best engineers leave, and what can a lead do early? How do you retain people without only using money?",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-pp1",
+    "label": "What lies under good people leadership? Explain psychological safety, delegation levels, feedback models, motivation, how to run performance and conflict conversations, and how to avoid hero culture and burnout.",
+    "rank": 3
+  },
+  {
+    "route": "#/q/dd-pp2",
+    "label": "Real situations: how do you handle a brilliant but difficult engineer, an underperformer, a junior who is stuck, a team in conflict with product, and a request to cut the budget?",
+    "rank": 3
+  },
+  { "route": "#/progress", "label": "Progress", "rank": 1 },
+  { "route": "#/done", "label": "Review", "rank": 1 }
+]

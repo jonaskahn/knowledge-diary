@@ -1,0 +1,530 @@
+{
+  "id": "langgraph",
+  "quizTopic": "langgraph",
+  "name": "LangGraph and agents",
+  "title": "LangGraph and multi-agent design",
+  "stage": "answer",
+  "role": "Controls the steps when one call is not enough.",
+  "cv": "On your CV: Pluggy supervisor node, Cadence multi-tenant orchestrators",
+  "introHtml": "<p>This is your strongest AI story, so expect the hardest questions here. The key idea: an agent system is a <b>graph with shared state</b>, and the hard part is control, not prompts.</p>",
+  "figures": [
+    {
+      "caption": "The supervisor is a node that decides the next node. Every step reads and writes the same state, and the checkpointer saves it.",
+      "label": "Supervisor routes a request to specialist agents; state is saved by a checkpointer",
+      "svg": "<svg viewBox=\"0 0 760 280\" role=\"img\" aria-label=\"Supervisor routes a request to specialist agents; state is saved by a checkpointer\">\n<rect x=\"20\" y=\"88\" width=\"92\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"66\" y=\"112\" class=\"tx\" text-anchor=\"middle\">User</text><text x=\"66\" y=\"128\" class=\"tm\" text-anchor=\"middle\">message</text>\n<rect x=\"170\" y=\"78\" width=\"136\" height=\"72\" rx=\"6\" class=\"bx ac\"></rect><text x=\"238\" y=\"106\" class=\"tx\" text-anchor=\"middle\">Supervisor</text><text x=\"238\" y=\"124\" class=\"tm\" text-anchor=\"middle\">picks next node</text><text x=\"238\" y=\"138\" class=\"tm\" text-anchor=\"middle\">or finishes</text>\n<rect x=\"400\" y=\"18\" width=\"150\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"475\" y=\"46\" class=\"tx\" text-anchor=\"middle\">Product advisor</text>\n<rect x=\"400\" y=\"92\" width=\"150\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"475\" y=\"120\" class=\"tx\" text-anchor=\"middle\">Compare agent</text>\n<rect x=\"400\" y=\"166\" width=\"150\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"475\" y=\"194\" class=\"tx\" text-anchor=\"middle\">FAQ / policy</text>\n<rect x=\"628\" y=\"88\" width=\"112\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"684\" y=\"112\" class=\"tx\" text-anchor=\"middle\">Answer</text><text x=\"684\" y=\"128\" class=\"tm\" text-anchor=\"middle\">streamed</text>\n<path d=\"M112 114H168\" class=\"ar\"></path>\n<path d=\"M306 100L398 44\" class=\"ar\"></path><path d=\"M306 114H398\" class=\"ar\"></path><path d=\"M306 128L398 188\" class=\"ar\"></path>\n<path d=\"M550 41L626 100\" class=\"ar\"></path><path d=\"M550 115H626\" class=\"ar\"></path><path d=\"M550 189L626 128\" class=\"ar\"></path>\n<path d=\"M475 64V78H238V76\" class=\"ar d\"></path>\n<text x=\"330\" y=\"74\" class=\"tm\">dashed: specialist reports back, supervisor may call another</text>\n<rect x=\"20\" y=\"238\" width=\"720\" height=\"32\" rx=\"6\" class=\"bx wn\"></rect>\n<text x=\"380\" y=\"259\" class=\"tx\" text-anchor=\"middle\">Shared state + checkpointer, saved by tenant_id + thread_id</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "how much freedom does the LLM get?",
+      "caption": "PatternWho picks the next stepPredictable?Cost / latencyUse when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Pattern</th><th>Who picks the next step</th><th>Predictable?</th><th>Cost / latency</th><th>Use when</th></tr>\n<tr><td>Fixed workflow</td><td>Your code</td><td>Very</td><td>Low</td><td>Steps are known: extract, validate, save</td></tr>\n<tr><td>Single agent + tools</td><td>The LLM, in a loop</td><td>Medium</td><td>Medium</td><td>One role, a few tools</td></tr>\n<tr><td>Supervisor + specialists</td><td>A router LLM or rules</td><td>Good (one decision point)</td><td>Medium to high</td><td>Clear domains, need to log and test routing</td></tr>\n<tr><td>Swarm / peer handoff</td><td>Agents pass control to each other</td><td>Low</td><td>High</td><td>Open-ended work, you accept <c>[unpredictable]</c> paths</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "lg1",
+      "topic": "langgraph",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are nodes, edges, and state? Why use a graph instead of a simple loop?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Node:</b> a function that does one step (call the LLM, call a tool, check a rule).</li><li><b>Edge:</b> the rule for what runs next. It can be fixed or conditional (&quot;if the router says FAQ, go to the FAQ node&quot;).</li><li><b>State:</b> a typed object that every node reads and updates (messages, tenant, retrieved docs, step count).</li></ul>\n<p>A plain <code>while</code> loop works for a demo, but in production you need to <b>see</b> the steps, <b>stop</b> at a point, <b>resume</b> after a crash, and <b>test</b> each step alone. A graph makes the flow explicit, so these things come almost for free.</p>\n<div class=\"say\"><b>Say it like this</b>The graph turns hidden agent behaviour into a map I can draw, log, and test.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The graph turns hidden agent behaviour into a map I can draw, log, and test.</div>",
+      "example": "",
+      "words": 114
+    },
+    {
+      "id": "lg2",
+      "topic": "langgraph",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Supervisor vs swarm. Why did you choose a supervisor for Pluggy?",
+      "answerHtml": "<div class=\"ans\">\n<p>In a <b>supervisor</b> design, one node decides who works next, and specialists always report back. In a <b>swarm</b>, agents hand control to each other directly.</p>\n<ul><li><b>Pro supervisor:</b> one place to log, test, and tune routing. Easy to add a new specialist. Easy to enforce limits (max steps, allowed tools).</li><li><b>Con supervisor:</b> every hop goes through the router, so there is extra latency and the router can become a bottleneck or a single point of confusion.</li><li><b>Pro swarm:</b> fewer hops, flexible.</li><li><b>Con swarm:</b> paths are hard to predict, loops are likely, and debugging is painful.</li></ul>\n<p>For an advisory chatbot with clear domains (products, comparison, policy) and enterprise clients who ask &quot;why did it say that?&quot;, predictability wins. I accept the extra hop.</p>\n<div class=\"say\"><b>Say it like this</b>I optimise for being able to explain every answer. The supervisor gives me one decision point to audit.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I optimise for being able to explain every answer. The supervisor gives me one decision point to audit.</div>",
+      "example": "",
+      "words": 139
+    },
+    {
+      "id": "lg3",
+      "topic": "langgraph",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do you need a checkpointer? What problems does it solve?",
+      "answerHtml": "<div class=\"ans\">\n<p>A checkpointer saves the graph state after each step. Without it, every request starts from zero and the server remembers nothing.</p>\n<ul><li><b>Conversation memory:</b> the next message continues the same thread.</li><li><b>Crash recovery:</b> a pod restarts and the run resumes from the last step.</li><li><b>Human-in-the-loop:</b> pause before a risky action, wait for approval, then continue.</li><li><b>Debugging:</b> replay or inspect any past step (&quot;time travel&quot;).</li></ul>\n<p>Production detail: use a shared store (Postgres or Redis), not memory, because Kubernetes may send the next message to another pod. Key it by <code>tenant_id + thread_id</code> and set a retention time, because state can hold personal data.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 98
+    },
+    {
+      "id": "lg4",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Cadence runs one orchestrator per tenant. How do you build and run that safely?",
+      "answerHtml": "<div class=\"ans\">\n<p>The goal is that tenants get different behaviour without different code and without seeing each other's data.</p>\n<ul><li><b>Config-driven graphs:</b> a tenant config (enabled plugins, prompts, tools, limits) builds the graph at startup. The code is shared, only the config differs.</li><li><b>Compile cache:</b> building a graph is not free, so cache the compiled graph per tenant and config version. Invalidate when config changes.</li><li><b>Isolation:</b> tenant ID goes in the state, in every search filter, in the checkpointer key, and in log fields. Tools get tenant-scoped credentials, never global ones.</li><li><b>Plugins with a contract:</b> a plugin declares its nodes, tools, and state fields. The platform validates them before they join a graph, so one bad plugin cannot break the rest.</li><li><b>Fair use:</b> per-tenant rate limits, token budgets, and a max step count, so one tenant cannot <c>[monopolise]</c> the LLM quota.</li><li><b>Versioning:</b> run old and new graph versions side by side during a rollout, and roll back per tenant.</li></ul>\n<div class=\"say\"><b>Say it like this</b>One platform, many tenants: shared code, tenant config, hard isolation at four points (state, search, tools, logs).</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>One platform, many tenants: shared code, tenant config, hard isolation at four points (state, search, tools, logs).</div>",
+      "example": "",
+      "words": 171
+    },
+    {
+      "id": "lg5",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do multi-agent systems fail in production, and how do you stop it?",
+      "answerHtml": "<div class=\"ans\">\n<table><tr><th>Failure</th><th>Why it happens</th><th>Control</th></tr>\n<tr><td>Infinite loop</td><td>Router keeps calling the same agent</td><td>Max steps, loop detection, fallback answer</td></tr>\n<tr><td>Wrong routing</td><td>Vague agent descriptions, no examples</td><td>Routing test set, few-shot examples, confidence threshold</td></tr>\n<tr><td>Context blow-up</td><td>Every agent appends its full output</td><td>Summarise, keep only needed fields in state</td></tr>\n<tr><td>Tool errors</td><td>API timeout, bad arguments</td><td>Retries with limits, typed tool schemas, graceful message</td></tr>\n<tr><td>Prompt injection</td><td>Retrieved page says &quot;ignore your rules&quot;</td><td>Treat retrieved text as data, limit tool rights, output checks</td></tr></table>\n<p>The common thread: each LLM decision needs a <b>budget</b> and a <b>fallback</b>. I also trace every run (for example with Langfuse or LangSmith) so I can find the step that went wrong.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 100
+    },
+    {
+      "id": "lg6",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "When should you NOT use an agent at all?",
+      "answerHtml": "<div class=\"ans\">\n<p>This question tests judgement. An agent is slower, costs more, and is harder to test than normal code. Use one only when the <b>path itself is unknown in advance</b>.</p>\n<ul><li><b>Use a fixed workflow</b> when you can write the steps down (extract, validate, save). It is cheaper, faster, and can be unit tested.</li><li><b>Use an LLM step inside a workflow</b> when only one part needs language skills (classify a message, write a summary).</li><li><b>Use an agent</b> when the model must choose tools and order depending on what it finds.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I give the model the least freedom that still solves the problem. Freedom is a cost, not a feature.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I give the model the least freedom that still solves the problem. Freedom is a cost, not a feature.</div>",
+      "example": "",
+      "words": 108
+    },
+    {
+      "id": "sr-lg1",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "LangGraph vs plain code vs a workflow engine (Temporal) vs a simple chain. How do you choose for a production agent?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Plain code / chain</th><th>LangGraph</th><th>Temporal or similar</th></tr>\n<tr><td>Model</td><td>Functions that call each other</td><td>Graph of nodes with shared state, loops, branches</td><td>Durable workflows in code (activities, retries, timers)</td></tr>\n<tr><td>Strength</td><td>Simple, easy to test and debug</td><td>Agent loops, human-in-the-loop interrupts, checkpoints, streaming, tracing</td><td>Reliability over hours or days, exactly the retry and timeout rules you set</td></tr>\n<tr><td>Weak</td><td>Loops and pausing become messy</td><td>Framework concepts to learn; the checkpoint is not a full workflow engine; fast-moving API</td><td>Heavier to run; not agent-aware</td></tr>\n<tr><td>Best for</td><td>Fixed steps (retrieve → prompt → answer)</td><td>Decisions at runtime, tool use, a conversation that pauses and resumes</td><td>Business processes where every step must finish or compensate</td></tr>\n</table></div>\n<ul><li><b>Do not use a graph for a straight line.</b> A chain with three steps is clearer as three functions.</li><li><b>Use LangGraph</b> when the path depends on model output, the run can pause for a human, or you need replay and time travel from checkpoints.</li><li><b>Combine them</b> when needed: Temporal (or a queue) owns the long-running business process, and a LangGraph agent runs inside one activity.</li><li><b>Lock-in view:</b> keep business rules and tool code outside the framework (plain functions), and let the graph only wire them. Then you can change the orchestration later.</li><li><b>Check:</b> version pinning, upgrade tests, and how you persist and migrate state when the graph changes shape.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 201
+    },
+    {
+      "id": "sr-lg2",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why must agent tools be idempotent and safe to repeat? What goes wrong when a run is retried or resumed from a checkpoint?",
+      "answerHtml": "<div class=\"ans\">\n<p>An agent run can be <b>repeated</b> for many reasons: a node fails and is retried, a worker dies and the run resumes from the last checkpoint, a human edits the state and you &quot;time travel&quot;, or the model calls the same tool twice by mistake. The graph can replay a node, but it cannot undo what the tool already did outside.</p>\n<ul><li><b>The danger:</b> a &quot;send email&quot;, &quot;create order&quot; or &quot;charge card&quot; tool that runs twice gives double effects. A node that crashes after the tool call and before the checkpoint will run the tool again.</li><li><b>Make tools idempotent:</b> pass an <b>idempotency key</b> built from the run ID and the step (<code>thread_id + node + tool_call_id</code>); the downstream system returns the old result for the same key.</li><li><b>Separate &quot;decide&quot; from &quot;do&quot;:</b> the model proposes an action as data. A normal, tested code path executes it once with a key. This also gives a place to validate and to ask a human.</li><li><b>Human-in-the-loop interrupts:</b> in a graph, a node that asks for approval is re-run from the start when you resume. Code before the interrupt must have no side effects, or must be idempotent.</li><li><b>Classify tools:</b> read-only (retry freely), idempotent write, and non-idempotent write (never retry blindly, needs a confirmation or a reconciliation).</li><li><b>Timeouts and budgets:</b> each tool call has a timeout and a retry limit. The run has a maximum number of steps, tokens and money, so a looping agent stops.</li><li><b>Audit:</b> log each tool call with its key, arguments and result, so support can answer &quot;what did the agent do?&quot;.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 254
+    },
+    {
+      "id": "sr-lg3",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does agent state and context grow out of control, and how do you manage it (reducers, trimming, summaries, memory)?",
+      "answerHtml": "<div class=\"ans\">\n<p>Every step appends messages, tool results and notes to the state. After 30 steps the prompt is huge: <b>cost and latency grow</b>, the model gets <b>confused</b> by old or irrelevant text, and you may hit the context limit. Also the checkpoint grows, and every checkpoint saves the full state.</p>\n<ul><li><b>Reducers:</b> in LangGraph each state key has a rule for updates (append, replace, merge). Choose on purpose. A messages list that only appends will grow forever.</li><li><b>Trim:</b> keep the system prompt, the last N messages and the important ones. Trim by tokens, not only by count.</li><li><b>Summarise:</b> replace old turns with a summary written by a (cheaper) model. Risk: details are lost, so keep key facts (names, IDs, decisions) in <b>structured state fields</b>, not only in prose.</li><li><b>Keep big tool outputs out of the prompt:</b> store the large result (a page, a table) outside, in state or storage, and put only a short extract and a reference in the conversation. Let a tool fetch details when needed.</li><li><b>Short-term vs long-term memory:</b> the thread state is the short-term memory. Facts that should survive between conversations go to a <b>store</b> (a database or vector store) with a namespace per tenant and user, and with retention and deletion rules.</li><li><b>Sub-agents or sub-graphs</b> can work with their own small context and return only a result to the parent.</li><li><b>Measure:</b> tokens per run, steps per run, cost per task. Alert on outliers, because a looping run is the most expensive failure.</li><li><b>Privacy:</b> state and checkpoints hold user data. Encrypt, limit the retention, and make deletion per user possible.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 255
+    },
+    {
+      "id": "dd-lg1",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does LangGraph really execute a graph? Explain super-steps, state channels and reducers, checkpoints, interrupt, Command and Send.",
+      "answerHtml": "<div class=\"ans\">\n<p>LangGraph is inspired by the <b>Pregel</b> model (bulk-synchronous processing). Knowing this explains most of its behaviour.</p>\n<ul><li><b>State and channels:</b> the state is a set of <b>channels</b> (one per key). A node reads the state, runs, and returns a <b>partial update</b> (only the keys it changes). A <b>reducer</b> on each key decides how an update is merged (replace, append, add messages by ID, a custom merge). No reducer = last write wins, and two nodes writing the same key in the same step can raise an error.</li><li><b>Super-steps:</b> execution runs in rounds. In each round, all nodes that are <b>ready</b> (triggered by updates from the previous round) run <b>in parallel</b>. Their updates are applied together at the end of the round through the reducers. Then the next round starts. The run ends when no node is triggered, or at the <b>recursion limit</b> (set it on purpose, defaults differ between versions).</li><li><b>Checkpoints:</b> after each super-step, the checkpointer saves a snapshot (state + which nodes run next + metadata) under a <code>thread_id</code>. This gives: resume after a crash, memory across turns of one conversation, <b>time travel</b> (re-run from an earlier checkpoint), and human-in-the-loop. It saves at step boundaries, so work inside a running node is not saved: if a node dies midway, it runs again from its start.</li><li><b><code>interrupt()</code></b> pauses the run inside a node and saves the state. You resume with <code>Command(resume=value)</code>, and the node <b>restarts from its beginning</b>, with <code>interrupt()</code> now returning the value. So code before the interrupt in that node runs twice and must be safe to repeat.</li><li><b><code>Command</code></b> lets a node return a state update <b>and</b> a routing decision (<code>goto</code>) together, instead of using a separate conditional edge.</li><li><b><code>Send</code></b> creates dynamic fan-out (map-reduce): a node can send N copies of work with different inputs to another node, and the results merge through a reducer.</li><li><b>Streaming modes:</b> stream full state values, only updates, LLM tokens, or custom events. Choose the mode by what the UI needs.</li><li><b>Subgraphs</b> have their own state schema and can be embedded as a node. Pay attention to how state is mapped in and out.</li></ul>\n<p><b>Why this matters in practice:</b> parallel branches need reducers; side effects need idempotency (see the earlier question); big state makes every checkpoint big; and a bug that &quot;only appears after resume&quot; is usually code that is not safe to run twice.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 384
+    },
+    {
+      "id": "dd-lg2",
+      "topic": "langgraph",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Workflow or agent? Choose the right LLM application pattern for a real task: chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer, full agent.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Principle:</b> use the <b>simplest</b> pattern that works. More freedom for the model means more cost, more latency, and less predictability.</p>\n<div class=\"tw\"><table>\n<tr><th>Pattern</th><th>Use when</th><th>Example</th><th>Main risk</th></tr>\n<tr><td><b>Single call + good prompt + retrieval</b></td><td>One step is enough</td><td>Answer a FAQ with sources</td><td>-</td></tr>\n<tr><td><b>Prompt chaining</b></td><td>A task splits into fixed steps; each step checks the one before</td><td>Extract data → validate → write the summary</td><td>Errors pass down the chain; add gate checks</td></tr>\n<tr><td><b>Routing</b></td><td>Different input types need different handling</td><td>Classify a support mail: billing, technical, spam</td><td>Wrong classification; keep a &quot;not sure&quot; path</td></tr>\n<tr><td><b>Parallelization</b></td><td>Independent sub-tasks, or several opinions</td><td>Review a contract in 5 aspects at once; vote for critical answers</td><td>Cost multiplies</td></tr>\n<tr><td><b>Orchestrator-workers</b></td><td>Sub-tasks are not known in advance</td><td>Change code in many files; research with several searches</td><td>Orchestrator plans badly; cost and loops</td></tr>\n<tr><td><b>Evaluator-optimizer</b></td><td>Clear quality criteria and iteration helps</td><td>Translation or code that must pass tests</td><td>Endless loops without a stop rule</td></tr>\n<tr><td><b>Autonomous agent</b></td><td>Open-ended task, steps unknown, tools available, errors are cheap or reversible</td><td>Coding assistant working in a sandbox</td><td>Unpredictable cost, wrong actions, harder evaluation</td></tr>\n</table></div>\n<ul><li><b>Decision questions:</b> Is the path known in advance? (then a workflow.) Can a wrong action be undone? (if not, add approval and limits.) What is the budget per task? Can you test the result automatically? (without a test you cannot safely run an agent loop).</li><li><b>Guard rails for any agent:</b> maximum steps, tokens and time; allow-listed tools with least privilege; human approval for risky actions; logging of every tool call; and a fallback to a simpler path.</li><li><b>Evaluate trajectories:</b> not only the final answer, but also the steps (right tool? too many calls? repeated loops?).</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team builds a &quot;sales email agent&quot; that searches the CRM, reads the website and writes mails. It sometimes mails the wrong contact. They change it into a workflow: a fixed chain (find contact → verify against the CRM with plain code → draft → human approval). The agent-like part stays only in the drafting step. Quality goes up and cost goes down.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team builds a &quot;sales email agent&quot; that searches the CRM, reads the website and writes mails. It sometimes mails the wrong contact. They change it into a workflow: a fixed chain (find contact → verify against the CRM with plain code → draft → human approval). The agent-like part stays only in the drafting step. Quality goes up and cost goes down.</div>",
+      "words": 316
+    }
+  ],
+  "quiz": [
+    {
+      "id": "langgraph-1",
+      "topic": "langgraph",
+      "multi": true,
+      "question": "What does a checkpointer give you in LangGraph?",
+      "options": [
+        "Conversation memory across requests",
+        "Resume after a pod restart",
+        "Pause for human approval and continue later",
+        "Lower token cost per request"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "A checkpointer saves state after each step. It does not reduce tokens. Use a shared store (Postgres or Redis) and key it by tenant and thread."
+    },
+    {
+      "id": "langgraph-2",
+      "topic": "langgraph",
+      "multi": false,
+      "question": "Why choose a supervisor design over a swarm for an enterprise advisory chatbot?",
+      "options": [
+        "One routing decision point is easy to log, test and audit",
+        "It always has lower latency",
+        "It needs no limits on steps",
+        "It removes the need for specialist agents"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A supervisor adds a hop, but you can explain every route. A swarm has fewer hops but less predictable paths."
+    },
+    {
+      "id": "langgraph-3",
+      "topic": "langgraph",
+      "multi": false,
+      "question": "An agent keeps calling the same tool again and again. What is the best control?",
+      "options": [
+        "A maximum step count with a safe fallback answer",
+        "A longer prompt",
+        "A bigger model",
+        "Turn off logging"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Each LLM decision needs a budget and a fallback. Add loop detection and a maximum number of steps."
+    },
+    {
+      "id": "langgraph-4",
+      "topic": "langgraph",
+      "multi": false,
+      "question": "When should you NOT use an agent?",
+      "options": [
+        "When the steps are known in advance and can be written as a fixed workflow",
+        "When the task involves language",
+        "When you use more than one tool",
+        "When the user is a customer"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Agents are slower, cost more and are harder to test. Give the model the least freedom that still solves the problem."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Node",
+      "def": "a function that does one step (call the LLM, call a tool, check a rule)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Edge",
+      "def": "the rule for what runs next. It can be fixed or conditional (\"if the router says FAQ, go to the FAQ node\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "State",
+      "def": "a typed object that every node reads and updates (messages, tenant, retrieved docs, step count)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pro supervisor",
+      "def": "one place to log, test, and tune routing. Easy to add a new specialist. Easy to enforce limits (max steps, allowed tools)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Con supervisor",
+      "def": "every hop goes through the router, so there is extra latency and the router can become a bottleneck or a single point of confusion",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pro swarm",
+      "def": "fewer hops, flexible",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Con swarm",
+      "def": "paths are hard to predict, loops are likely, and debugging is painful",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Conversation memory",
+      "def": "the next message continues the same thread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Crash recovery",
+      "def": "a pod restarts and the run resumes from the last step",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Human-in-the-loop",
+      "def": "pause before a risky action, wait for approval, then continue",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Debugging",
+      "def": "replay or inspect any past step (\"time travel\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Config-driven graphs",
+      "def": "a tenant config (enabled plugins, prompts, tools, limits) builds the graph at startup. The code is shared, only the config differs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Compile cache",
+      "def": "building a graph is not free, so cache the compiled graph per tenant and config version. Invalidate when config changes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Isolation",
+      "def": "tenant ID goes in the state, in every search filter, in the checkpointer key, and in log fields. Tools get tenant-scoped credentials, never global ones",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Plugins with a contract",
+      "def": "a plugin declares its nodes, tools, and state fields. The platform validates them before they join a graph, so one bad plugin cannot break the rest",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fair use",
+      "def": "per-tenant rate limits, token budgets, and a max step count, so one tenant cannot [monopolise] the LLM quota",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Versioning",
+      "def": "run old and new graph versions side by side during a rollout, and roll back per tenant",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lock-in view",
+      "def": "keep business rules and tool code outside the framework (plain functions), and let the graph only wire them. Then you can change the orchestration later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Check",
+      "def": "version pinning, upgrade tests, and how you persist and migrate state when the graph changes shape",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "The danger",
+      "def": "a \"send email\", \"create order\" or \"charge card\" tool that runs twice gives double effects. A node that crashes after the tool call and before the checkpoint will run the tool again",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Make tools idempotent",
+      "def": "pass an idempotency key built from the run ID and the step ( thread_id + node + tool_call_id ); the downstream system returns the old result for the same key",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Separate \"decide\" from \"do\"",
+      "def": "the model proposes an action as data. A normal, tested code path executes it once with a key. This also gives a place to validate and to ask a human",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Human-in-the-loop interrupts",
+      "def": "in a graph, a node that asks for approval is re-run from the start when you resume. Code before the interrupt must have no side effects, or must be idempotent",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Classify tools",
+      "def": "read-only (retry freely), idempotent write, and non-idempotent write (never retry blindly, needs a confirmation or a reconciliation)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts and budgets",
+      "def": "each tool call has a timeout and a retry limit. The run has a maximum number of steps, tokens and money, so a looping agent stops",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Audit",
+      "def": "log each tool call with its key, arguments and result, so support can answer \"what did the agent do?\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Reducers",
+      "def": "in LangGraph each state key has a rule for updates (append, replace, merge). Choose on purpose. A messages list that only appends will grow forever",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trim",
+      "def": "keep the system prompt, the last N messages and the important ones. Trim by tokens, not only by count",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Summarise",
+      "def": "replace old turns with a summary written by a (cheaper) model. Risk: details are lost, so keep key facts (names, IDs, decisions) in structured state fields , not only in prose",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Short-term vs long-term memory",
+      "def": "the thread state is the short-term memory. Facts that should survive between conversations go to a store (a database or vector store) with a namespace per tenant and user, and with retention and deletion rules",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure",
+      "def": "tokens per run, steps per run, cost per task. Alert on outliers, because a looping run is the most expensive failure",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "State and channels",
+      "def": "the state is a set of channels (one per key). A node reads the state, runs, and returns a partial update (only the keys it changes). A reducer on each key decides how an update is merged (replace, append, add messages by ID, a custom merge). No reducer = la…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Super-steps",
+      "def": "execution runs in rounds. In each round, all nodes that are ready (triggered by updates from the previous round) run in parallel . Their updates are applied together at the end of the round through the reducers. Then the next round starts. The run ends when…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Streaming modes",
+      "def": "stream full state values, only updates, LLM tokens, or custom events. Choose the mode by what the UI needs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decision questions",
+      "def": "Is the path known in advance? (then a workflow.) Can a wrong action be undone? (if not, add approval and limits.) What is the budget per task? Can you test the result automatically? (without a test you cannot safely run an agent loop)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Guard rails for any agent",
+      "def": "maximum steps, tokens and time; allow-listed tools with least privilege; human approval for risky actions; logging of every tool call; and a fallback to a simpler path",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Evaluate trajectories",
+      "def": "not only the final answer, but also the steps (right tool? too many calls? repeated loops?)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use a fixed workflow when you can write the steps down (extract, validate, save). It is cheaper, faster, and can be unit tested.",
+      "source": "langgraph"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use an LLM step inside a workflow when only one part needs language skills (classify a message, write a summary).",
+      "source": "langgraph"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use an agent when the model must choose tools and order depending on what it finds.",
+      "source": "langgraph"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use LangGraph when the path depends on model output, the run can pause for a human, or you need replay and time travel from checkpoints.",
+      "source": "langgraph"
+    },
+    {
+      "kind": "extracted",
+      "body": "Check: version pinning, upgrade tests, and how you persist and migrate state when the graph changes shape.",
+      "source": "langgraph"
+    }
+  ],
+  "pitfalls": [],
+  "counts": {
+    "questions": 11,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 37,
+    "numbers": 0,
+    "pitfalls": 0,
+    "drills": 5
+  },
+  "words": 2503
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "db-1",
+    "topic": "db",
+    "multi": false,
+    "question": "You have an index on (tenant_id, created_at). Which query uses it poorly?",
+    "options": [
+      "WHERE created_at > some date, without tenant_id",
+      "WHERE tenant_id = 5",
+      "WHERE tenant_id = 5 AND created_at > some date",
+      "WHERE tenant_id = 5 ORDER BY created_at"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A composite index follows the leftmost-prefix rule. It is sorted by tenant_id first, so a filter on created_at alone cannot jump to the right place."
+  },
+  {
+    "id": "db-2",
+    "topic": "db",
+    "multi": false,
+    "question": "What is the default isolation level in PostgreSQL?",
+    "options": [
+      "Read committed",
+      "Repeatable read",
+      "Serializable",
+      "Read uncommitted"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Read committed prevents dirty reads. Higher levels give more safety but more conflicts and retries."
+  },
+  {
+    "id": "db-3",
+    "topic": "db",
+    "multi": true,
+    "question": "Why might the planner ignore your index?",
+    "options": [
+      "The query returns a large part of the table",
+      "The table statistics are outdated",
+      "The column is wrapped in a function without a matching expression index",
+      "The table has a primary key"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Run ANALYZE and check EXPLAIN. Estimated rows far from actual rows is the clue."
+  },
+  {
+    "id": "db-4",
+    "topic": "db",
+    "multi": false,
+    "question": "Why add a connection pooler such as PgBouncer when you run many pods?",
+    "options": [
+      "To stop hundreds of connections from overloading PostgreSQL, especially during autoscaling spikes",
+      "To make queries use indexes",
+      "To encrypt the data",
+      "To replace read replicas"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Each PostgreSQL connection is a process with its own memory. Pooling lets many clients share a few real connections."
+  }
+]

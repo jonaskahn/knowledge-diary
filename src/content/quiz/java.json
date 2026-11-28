@@ -1,0 +1,68 @@
+[
+  {
+    "id": "java-1",
+    "topic": "java",
+    "multi": false,
+    "question": "You override equals but not hashCode, and use the object as a HashMap key. What can happen?",
+    "options": [
+      "Lookups fail because equal keys land in different buckets",
+      "Nothing, it works fine",
+      "The map sorts the keys",
+      "A compile error"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Equal objects must have the same hash code. Java records generate both methods correctly."
+  },
+  {
+    "id": "java-2",
+    "topic": "java",
+    "multi": true,
+    "question": "When will @Transactional not take effect?",
+    "options": [
+      "A method calls another method of the same class (self-invocation)",
+      "The method is private",
+      "The code catches the exception and does not rethrow it",
+      "A public method is called from another Spring bean"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Spring uses a proxy, so only calls from outside the bean pass through it. The last case is the normal, working case."
+  },
+  {
+    "id": "java-3",
+    "topic": "java",
+    "multi": false,
+    "question": "You load 100 orders, and touching each order's lazy customer runs 100 more queries. Which is a good fix?",
+    "options": [
+      "A fetch join, an entity graph, or a DTO projection",
+      "Make every relation EAGER",
+      "Add more RAM",
+      "Increase the connection pool"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "This is the N+1 problem. EAGER everywhere loads too much data in every query."
+  },
+  {
+    "id": "java-4",
+    "topic": "java",
+    "multi": false,
+    "question": "Virtual threads help the most when your service is:",
+    "options": [
+      "I/O-bound, with many requests waiting on databases or other services",
+      "CPU-bound with heavy calculations",
+      "Limited by a tiny database connection pool",
+      "Serving only one request at a time"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "They make blocking cheap. They do not add CPU cores, and a small connection pool can still be the bottleneck."
+  }
+]

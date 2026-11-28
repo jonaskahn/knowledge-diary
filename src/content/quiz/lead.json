@@ -1,0 +1,68 @@
+[
+  {
+    "id": "lead-1",
+    "topic": "lead",
+    "multi": false,
+    "question": "A stakeholder says the bot must never be wrong. What is the best response?",
+    "options": [
+      "Agree an acceptable error rate per risk tier and add controls such as sources, fallbacks, and exact data for critical facts",
+      "Promise 100 percent accuracy",
+      "Say it is impossible and stop talking",
+      "Remove the bot"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "For prices, stock and legal text, read exact data instead of letting the model write it."
+  },
+  {
+    "id": "lead-2",
+    "topic": "lead",
+    "multi": false,
+    "question": "Your AI feature starts giving harmful answers in production. What do you do first?",
+    "options": [
+      "Contain it with a kill switch or fallback, then investigate with traces",
+      "Write the post-mortem first",
+      "Wait to see if it improves",
+      "Retrain the model immediately"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Contain, communicate, find the cause with evidence, hold a blameless post-mortem, and add the case to the golden set."
+  },
+  {
+    "id": "lead-3",
+    "topic": "lead",
+    "multi": true,
+    "question": "Which measures can reduce LLM cost without hurting quality?",
+    "options": [
+      "Route easy intents to a smaller model",
+      "Cache answers to very common questions",
+      "Trim the history and use fewer, better chunks",
+      "Remove the evaluation set to save time"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Always check quality on the golden set after each saving, so you know that nothing got worse."
+  },
+  {
+    "id": "lead-4",
+    "topic": "lead",
+    "multi": false,
+    "question": "When is fine-tuning a model the right step?",
+    "options": [
+      "After prompts and retrieval are exhausted, you have good labelled data, and the task is narrow and high-volume",
+      "As the first step of every project",
+      "When you have no evaluation data",
+      "Only when you use a hosted API"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Fine-tuning needs data, evaluation and operations. Start with a hosted model and a strong evaluation set."
+  }
+]

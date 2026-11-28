@@ -1,0 +1,118 @@
+[
+  {
+    "id": "springdeep-1",
+    "topic": "springdeep",
+    "multi": false,
+    "question": "A method with @Transactional calls another @Transactional method of the same class, and the second one needs REQUIRES_NEW. What happens?",
+    "options": [
+      "The call goes through no proxy, so REQUIRES_NEW is ignored and the same transaction is used",
+      "A new transaction starts as expected",
+      "Spring throws an exception at startup",
+      "The first transaction is committed automatically"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A self-call uses the raw object, so the proxy and its advice are skipped. Move the method to another bean, or use TransactionTemplate."
+  },
+  {
+    "id": "springdeep-2",
+    "topic": "springdeep",
+    "multi": true,
+    "question": "Which of these can cause a Spring annotation such as @Transactional or @Cacheable to have no effect?",
+    "options": [
+      "The method is called from inside the same class",
+      "The method is private or final (with a CGLIB proxy)",
+      "The object was created with new",
+      "The bean is a singleton"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Annotations that work through a proxy need a call that passes through the proxy. Singleton scope is the normal case and is not a problem."
+  },
+  {
+    "id": "springdeep-3",
+    "topic": "springdeep",
+    "multi": false,
+    "question": "Why is a liveness probe that includes the database a bad idea, and what should readiness do?",
+    "options": [
+      "A short database outage restarts all pods; readiness only removes the pod from traffic",
+      "Liveness probes cannot open connections",
+      "Readiness probes are never used on Kubernetes",
+      "Liveness must always return 200"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Liveness answers 'is the app stuck?'. Readiness answers 'can it serve traffic now?', and it can include needed dependencies."
+  },
+  {
+    "id": "springdeep-4",
+    "topic": "springdeep",
+    "multi": false,
+    "question": "Tomcat has up to 200 request threads and HikariCP has 10 connections by default. A slow query appears. What do users see first?",
+    "options": [
+      "Threads wait for a connection, then time out after connectionTimeout (30 s by default)",
+      "The pool grows to 200 automatically",
+      "Spring Boot rejects requests at once",
+      "The database creates more connections"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A bigger pool is not the first fix. Find the slow query, keep transactions short, and plan total connections over all pods."
+  },
+  {
+    "id": "springdeep-5",
+    "topic": "springdeep",
+    "multi": true,
+    "question": "Which settings help a Spring Boot pod shut down without dropping requests on Kubernetes?",
+    "options": [
+      "server.shutdown=graceful",
+      "A timeout for the shutdown phase",
+      "A short preStop delay before SIGTERM handling",
+      "terminationGracePeriodSeconds shorter than the shutdown timeout"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The grace period must be longer than the shutdown timeout, or Kubernetes kills the pod before it finishes."
+  },
+  {
+    "id": "springdeep-6",
+    "topic": "springdeep",
+    "multi": false,
+    "question": "In a multi-tenant service, a @Cacheable method uses only the product id as key. What is the risk?",
+    "options": [
+      "Tenant A can receive tenant B's cached data",
+      "The cache never stores anything",
+      "The method runs twice",
+      "Nothing, the key is unique anyway"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Put the tenant id in the cache key. This is a data leak, not just a bug."
+  },
+  {
+    "id": "springdeep-7",
+    "topic": "springdeep",
+    "multi": false,
+    "question": "A filter throws an exception. Why does your @ControllerAdvice not handle it?",
+    "options": [
+      "Filters run before DispatcherServlet, and @ControllerAdvice is part of Spring MVC",
+      "@ControllerAdvice only handles checked exceptions",
+      "Filters are not allowed to throw",
+      "@ControllerAdvice needs @Order(0)"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Handle it in the filter, use a HandlerExceptionResolver, or use the AuthenticationEntryPoint and AccessDeniedHandler in Spring Security."
+  }
+]

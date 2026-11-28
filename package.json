@@ -1,0 +1,46 @@
+{
+  "name": "knowledge-hub",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "echo ready",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "lint": "prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "data": "node scripts/extract-content.mjs && node scripts/make-diagrams.mjs && node scripts/make-indexes.mjs && node scripts/make-search-index.mjs",
+    "data:check": "node scripts/check-data.mjs",
+    "knowledge": "node scripts/lint-knowledge.mjs",
+    "knowledge:report": "node scripts/knowledge-report.mjs",
+    "diagrams": "node scripts/make-diagrams.mjs",
+    "budget": "node scripts/check-budget.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@types/node": "24.10.1",
+    "@types/three": "0.187.0",
+    "linkedom": "0.18.15",
+    "prettier": "3.7.4",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte": "5.59.2",
+    "svelte-check": "4.7.8",
+    "typescript": "6.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "5.3.0",
+    "three": "0.187.0"
+  }
+}

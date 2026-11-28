@@ -1,0 +1,67 @@
+[
+  {
+    "id": "rag-1",
+    "topic": "rag",
+    "multi": false,
+    "question": "Why do many RAG systems add a reranker after the first vector search?",
+    "options": [
+      "A cross-encoder reads the question and each chunk together, so it judges relevance better than vectors alone",
+      "It stores the embeddings more cheaply",
+      "It removes the need for chunking",
+      "It makes the language model faster"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The first search is fast but rough (bi-encoder). The reranker is slower but more accurate, so it only works on the top 50 or so candidates."
+  },
+  {
+    "id": "rag-2",
+    "topic": "rag",
+    "multi": true,
+    "question": "Which are real benefits of hybrid search (BM25 plus vectors)?",
+    "options": [
+      "Exact model numbers and rare names are still matched",
+      "Questions worded differently from the text can still match by meaning",
+      "You no longer need any embedding model",
+      "The model can never hallucinate"
+    ],
+    "answers": [
+      0,
+      1
+    ],
+    "why": "Keyword search covers exact terms and vector search covers meaning. Hybrid does not remove the embedding model and does not stop hallucination."
+  },
+  {
+    "id": "rag-3",
+    "topic": "rag",
+    "multi": false,
+    "question": "Your evaluation shows recall@5 is high, but faithfulness is low. Where do you look first?",
+    "options": [
+      "The prompt and how the model uses the context",
+      "The chunk size",
+      "The embedding model",
+      "The index settings"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "High recall means the right chunks were retrieved. If answers still contain unsupported claims, the problem is in generation: the prompt, the context order, or the model."
+  },
+  {
+    "id": "rag-4",
+    "topic": "rag",
+    "multi": false,
+    "question": "When is GraphRAG worth its extra cost?",
+    "options": [
+      "When your evaluation set shows many multi-hop questions that normal RAG fails",
+      "Always, because graphs are more modern",
+      "Only when the corpus has fewer than 100 documents",
+      "When you want to avoid building an evaluation set"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Graph building and updating are expensive. Start with hybrid RAG and add a graph only when you can measure a group of failing multi-hop questions."
+  }
+]

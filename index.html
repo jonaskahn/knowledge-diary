@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="paper" data-accent="blue">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Knowledge hub · one platform, from a web page to a trusted answer</title>
+    <meta
+      name="description"
+      content="A study system for the platform interview: 24 skills, 371 questions, 133 quiz cards, glossaries, cheat sheets, pitfalls and drills — with 3D illustrations of every pipeline."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2321409a'/%3E%3Ccircle cx='10' cy='11' r='2.6' fill='%23fff'/%3E%3Ccircle cx='22' cy='9' r='2.2' fill='%23fff' opacity='.75'/%3E%3Ccircle cx='16' cy='22' r='3' fill='%23fff' opacity='.9'/%3E%3Cpath d='M10 11 22 9M10 11l6 11M22 9l-6 13' stroke='%23fff' stroke-opacity='.5' stroke-width='1.2'/%3E%3C/svg%3E"
+    />
+    <script>
+      // set the theme before first paint so there is no flash
+      try {
+        var t = JSON.parse(localStorage.getItem('architect-walk-theme') || '"paper"');
+        var a = JSON.parse(localStorage.getItem('architect-walk-accent') || '"blue"');
+        if (t === 'night' || (t !== 'paper' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'night';
+        if (['blue', 'green', 'yellow', 'ink'].includes(a)) document.documentElement.dataset.accent = a;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript><p>This knowledge hub needs JavaScript. Turn it on and reload the page.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

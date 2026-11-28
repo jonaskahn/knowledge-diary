@@ -1,0 +1,68 @@
+[
+  {
+    "id": "crawl-1",
+    "topic": "crawl",
+    "multi": false,
+    "question": "In a crawl ladder, which step should run first for most pages?",
+    "options": [
+      "A plain HTTP request",
+      "A headless browser with actions",
+      "A managed scraping API",
+      "A manual review"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The cheapest method that works comes first. The browser is about ten times more expensive and is used only when needed."
+  },
+  {
+    "id": "crawl-2",
+    "topic": "crawl",
+    "multi": true,
+    "question": "Which results should make the crawler climb to the next step?",
+    "options": [
+      "HTTP 403 or a challenge page",
+      "An almost empty body where text is expected",
+      "A redirect to a consent or login wall",
+      "A fast 200 response with the full article text"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "The last case is a success and should stop the ladder. Cache the working step per domain."
+  },
+  {
+    "id": "crawl-3",
+    "topic": "crawl",
+    "multi": false,
+    "question": "Roughly how many pages per second is 10 million pages per day?",
+    "options": [
+      "About 116",
+      "About 12",
+      "About 1,160",
+      "About 11,600"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "10,000,000 divided by 86,400 seconds is about 116 per second. Do this maths first, then size the fetch and browser pools."
+  },
+  {
+    "id": "crawl-4",
+    "topic": "crawl",
+    "multi": false,
+    "question": "What is the cheapest way to check whether a known page changed?",
+    "options": [
+      "A conditional request with ETag or If-Modified-Since",
+      "Download and compare every page every day",
+      "Always use a headless browser",
+      "Ignore changes"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A 304 Not Modified response has no body. Combine it with the sitemap lastmod value and an adaptive schedule."
+  }
+]

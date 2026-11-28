@@ -1,0 +1,166 @@
+[
+  {
+    "id": "python-1",
+    "topic": "python",
+    "multi": false,
+    "question": "What does this print?  def add(x, bucket=[]): bucket.append(x); return bucket  then  add(1); print(add(2))",
+    "options": [
+      "[1, 2]",
+      "[2]",
+      "[1]",
+      "An error"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The default list is created once, when the function is defined, so all calls share it. Use None and create the list inside."
+  },
+  {
+    "id": "python-2",
+    "topic": "python",
+    "multi": false,
+    "question": "A FastAPI endpoint is declared with async def and calls requests.get() inside. What is the problem?",
+    "options": [
+      "The blocking call freezes the event loop, so all requests on that worker wait",
+      "Nothing, requests is async-safe",
+      "FastAPI will raise an error at start",
+      "It only affects the first request"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Inside async def, use an async client (httpx.AsyncClient), or use a plain def endpoint (runs in a thread pool), or asyncio.to_thread."
+  },
+  {
+    "id": "python-3",
+    "topic": "python",
+    "multi": false,
+    "question": "You have a pure Python loop that scores 5 million items on an 8-core machine. Which change gives real CPU parallelism in the standard CPython build?",
+    "options": [
+      "ProcessPoolExecutor (or move the loop to NumPy or native code)",
+      "ThreadPoolExecutor with 8 threads",
+      "asyncio.gather",
+      "Adding more await calls"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The GIL lets one thread run Python bytecode at a time. Processes have their own GIL. Vectorising or native code can also remove the Python loop."
+  },
+  {
+    "id": "python-4",
+    "topic": "python",
+    "multi": true,
+    "question": "Which statements about the GIL are true? (Select all that apply)",
+    "options": [
+      "Threads can still help for I/O-bound work, because waiting releases the GIL",
+      "It makes every Python operation thread-safe, so locks are never needed",
+      "Many C libraries (NumPy, hashing, compression) release it during heavy work",
+      "It limits CPU-bound pure Python code in threads"
+    ],
+    "answers": [
+      0,
+      2,
+      3
+    ],
+    "why": "counter += 1 is several bytecodes, so a race is still possible. The GIL protects the interpreter's internals, not your logic."
+  },
+  {
+    "id": "python-5",
+    "topic": "python",
+    "multi": false,
+    "question": "Why is x is None correct, but x is 1000 is a bad idea?",
+    "options": [
+      "None is a singleton; small numbers and strings may or may not be shared, so is on values is unreliable",
+      "is is faster, so use it everywhere",
+      "== does not work with None",
+      "1000 is a keyword"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use == for values and is only for singletons (None, True, False)."
+  },
+  {
+    "id": "python-6",
+    "topic": "python",
+    "multi": false,
+    "question": "You patch a function in a test with mock.patch. The service module does: from client import call. Where do you patch?",
+    "options": [
+      "service.call (where the name is used)",
+      "client.call (where it is defined)",
+      "builtins.call",
+      "Anywhere, it is the same"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "After the from-import, the service module holds its own reference. Patch the name in the module that uses it."
+  },
+  {
+    "id": "python-7",
+    "topic": "python",
+    "multi": false,
+    "question": "You call an LLM API from 500 coroutines and get many 429 errors. What is the best first fix?",
+    "options": [
+      "Limit concurrency with an asyncio.Semaphore and retry with backoff and jitter",
+      "Use more threads",
+      "Remove all timeouts",
+      "Retry immediately in a tight loop"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Also respect Retry-After, add a per-tenant limit, and use a deadline so requests do not wait forever."
+  },
+  {
+    "id": "python-8",
+    "topic": "python",
+    "multi": true,
+    "question": "Which are typical causes of memory growth in a long-running Python service? (Select all that apply)",
+    "options": [
+      "A module-level dict used as a cache with no size limit",
+      "lru_cache on an instance method",
+      "Reading a very large file completely into memory",
+      "Using a generator to stream the file in batches"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Generators keep memory flat. Unbounded caches, caches that hold self, and loading everything at once make memory grow."
+  },
+  {
+    "id": "python-9",
+    "topic": "python",
+    "multi": false,
+    "question": "Pydantic and type hints: a function is declared def f(x: int). A caller passes the string 'abc'. What happens at runtime in plain Python?",
+    "options": [
+      "Nothing special: hints are not enforced; a static checker or Pydantic is needed to catch it",
+      "A TypeError is raised at once",
+      "The string is converted to 0",
+      "The program does not start"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Hints are for tools and readers. Validate external data at the border with Pydantic."
+  },
+  {
+    "id": "python-10",
+    "topic": "python",
+    "multi": false,
+    "question": "Why is a plain Alpine base image often a poor choice for Python services with NumPy or cryptography?",
+    "options": [
+      "Alpine uses musl, many precompiled wheels target glibc, so builds are slower and more fragile",
+      "Alpine cannot run Python",
+      "Alpine images are always larger",
+      "Python is not allowed on Alpine"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A slim Debian image is a safer default. Use multi-stage builds and a lock file."
+  }
+]

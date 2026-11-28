@@ -1,0 +1,884 @@
+{
+  "id": "microdeep",
+  "quizTopic": "microdeep",
+  "name": "Microservices in depth",
+  "title": "Microservices in depth",
+  "stage": "move",
+  "role": "Sagas, idempotency and tracing across services.",
+  "cv": "The first microservices section gave you the ideas. This one asks \"how exactly, and what breaks?\"",
+  "introHtml": "<p>Senior interviews on microservices are about <b>failure</b> <c>[resilience]</c>. The network is slow, a message arrives twice, a service is down for a minute, two services disagree for a while. A good answer names the failure, then gives the <b>mechanism</b> that handles it, then the <b>price</b> you pay. The picture shows the most important mechanism: how to change data and publish an event without losing either one.</p>",
+  "figures": [
+    {
+      "caption": "No broker or HTTP call can be part of the database transaction. The outbox moves the \"send\" into the database, so it cannot be lost.",
+      "label": "Transactional outbox: the service writes the order and an outbox row in one database transaction, a relay or CDC publishes to the broker, and consumers use an inbox table for deduplication",
+      "svg": "<svg viewBox=\"0 0 760 280\" role=\"img\" aria-label=\"Transactional outbox: the service writes the order and an outbox row in one database transaction, a relay or CDC publishes to the broker, and consumers use an inbox table for deduplication\">\n<rect x=\"11\" y=\"30\" width=\"200\" height=\"110\" rx=\"6\" class=\"bx ac\"></rect><text x=\"111\" y=\"52\" class=\"tx\" text-anchor=\"middle\">Order service</text>\n<rect x=\"27\" y=\"64\" width=\"168\" height=\"30\" rx=\"4\" class=\"bx\"></rect><text x=\"111\" y=\"84\" class=\"tm\" text-anchor=\"middle\">orders table</text>\n<rect x=\"27\" y=\"102\" width=\"168\" height=\"30\" rx=\"4\" class=\"bx\"></rect><text x=\"111\" y=\"122\" class=\"tm\" text-anchor=\"middle\">outbox table</text>\n<text x=\"111\" y=\"156\" class=\"tm\" text-anchor=\"middle\">1 One local transaction:</text><text x=\"111\" y=\"171\" class=\"tm\" text-anchor=\"middle\">both rows, or none</text>\n<rect x=\"268\" y=\"52\" width=\"150\" height=\"66\" rx=\"6\" class=\"bx\"></rect><text x=\"343\" y=\"76\" class=\"tx\" text-anchor=\"middle\">2 Relay</text><text x=\"343\" y=\"93\" class=\"tm\" text-anchor=\"middle\">poll the outbox, or CDC</text><text x=\"343\" y=\"107\" class=\"tm\" text-anchor=\"middle\">reads the DB log</text>\n<rect x=\"475\" y=\"52\" width=\"110\" height=\"66\" rx=\"6\" class=\"bx\"></rect><text x=\"530\" y=\"76\" class=\"tx\" text-anchor=\"middle\">3 Broker</text><text x=\"530\" y=\"93\" class=\"tm\" text-anchor=\"middle\">Kafka or</text><text x=\"530\" y=\"107\" class=\"tm\" text-anchor=\"middle\">RabbitMQ</text>\n<rect x=\"642\" y=\"30\" width=\"107\" height=\"110\" rx=\"6\" class=\"bx\"></rect><text x=\"695\" y=\"52\" class=\"tx\" text-anchor=\"middle\">4 Consumer</text>\n<rect x=\"652\" y=\"64\" width=\"87\" height=\"30\" rx=\"4\" class=\"bx\"></rect><text x=\"695\" y=\"84\" class=\"tm\" text-anchor=\"middle\">inbox table</text><text x=\"695\" y=\"116\" class=\"tm\" text-anchor=\"middle\">skip seen IDs</text>\n<path d=\"M211 85H266\" class=\"ar\"></path><path d=\"M418 85H473\" class=\"ar\"></path><path d=\"M585 85H640\" class=\"ar\"></path>\n<rect x=\"11\" y=\"196\" width=\"738\" height=\"70\" rx=\"6\" class=\"bx wn\"></rect>\n<text x=\"24\" y=\"217\" class=\"tx\">The relay can crash after publishing and before marking the row as sent. So the event can be sent twice.</text>\n<text x=\"24\" y=\"236\" class=\"tm\">This gives at-least-once delivery. Exactly-once is built by the consumer: stable event ID + inbox table or upsert.</text>\n<text x=\"24\" y=\"254\" class=\"tm\">Events for one entity need one ordering key (for example the order ID as the Kafka message key).</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "ways to get data to other services",
+      "caption": "Outbox + polling relayOutbox + CDC (Debezium)Publish in AFTER_COMMIT listener",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>Outbox + polling relay</th><th>Outbox + CDC (Debezium)</th><th>Publish in <code>AFTER_COMMIT</code> listener</th></tr>\n<tr><td>Can lose an event?</td><td>No</td><td>No</td><td><b>Yes</b>: crash after commit, before publish</td></tr>\n<tr><td>Latency</td><td>Poll interval (about 100 ms to seconds)</td><td>Very low</td><td>Lowest</td></tr>\n<tr><td>Extra parts</td><td>A scheduler. Needs locking with many pods (<code>SKIP LOCKED</code>).</td><td>Kafka Connect, Debezium, connector care</td><td>None</td></tr>\n<tr><td>Load on the database</td><td>Polling queries</td><td>Reads the WAL, low</td><td>None</td></tr>\n<tr><td>Use when</td><td>Simple setup, medium volume</td><td>High volume, many services, Kafka already used</td><td>The event is &quot;nice to have&quot;, loss is acceptable</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "md1",
+      "topic": "microdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you make an HTTP API idempotent? Why do payments need an Idempotency-Key?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Idempotent</b> means that doing it twice has the same effect as doing it once. <code>GET</code>, <code>PUT</code> and <code>DELETE</code> should be idempotent by design. <code>POST</code> is not, and that is where clients retry after a timeout: the client does not know if the first request worked.</p>\n<p><b>Idempotency key pattern:</b></p>\n<ul><li>The client creates a unique key (a UUID) per <b>business action</b> and sends it in <code>Idempotency-Key</code>. It reuses the same key for every retry of that action.</li><li>The server saves the key together with a <b>hash of the request</b> and the <b>result</b>, in a table with a <b>unique constraint</b>, in the <b>same transaction</b> as the business change.</li><li>Same key, same request: return the <b>stored response</b>, do not run it again. Same key, <b>different</b> request body: return <code>422</code> (a client bug).</li><li><b>Parallel duplicates:</b> the unique constraint lets only one request win. The other waits or gets <code>409</code>.</li><li>Keys expire after a time window (for example 24 hours).</li></ul>\n<p>A natural key can replace the header: &quot;one payment per order ID&quot; enforced with a unique index. For messages, the same idea is the <b>inbox table</b> or an upsert.</p>\n<div class=\"say\"><b>Say it like this</b>Retries are certain, so duplicates are certain. I do not try to stop retries. I make the second execution harmless.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>Retries are certain, so duplicates are certain. I do not try to stop retries. I make the second execution harmless.</div>",
+      "example": "",
+      "words": 202
+    },
+    {
+      "id": "md2",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Design an order saga step by step: orchestrator state, compensations, timeouts. What is a pivot step?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Flow:</b> create order → reserve stock → authorise payment → confirm shipping slot → mark order confirmed.</p>\n<ul><li><b>Orchestrator</b> (a state machine persisted in a table or a workflow engine such as Temporal, Camunda or Axon): it stores <code>sagaId, state, step, payload, deadline</code>. Each transition is saved <b>in the same transaction</b> as the outgoing command (use the outbox).</li><li><b>Commands and replies:</b> the orchestrator sends <code>ReserveStock</code>, waits for a reply event. Every service handles commands <b>idempotently</b>, keyed by <code>sagaId + step</code>.</li><li><b>Compensation</b> = a new business action that undoes the effect, in reverse order: <code>ReleaseStock</code>, <code>VoidPayment</code>. It is <b>not</b> a database rollback. It must also be idempotent, and it must be safe if the original step never happened (a compensation can arrive before the command it cancels).</li><li><b>Timeouts:</b> every wait has a deadline. A scheduler finds overdue sagas and either retries or starts compensation. Without this, a lost reply leaves the saga stuck forever.</li><li><b>Semantic locks:</b> while the saga runs, the order has a status such as <code>PENDING</code>, so other flows know that it can still change.</li></ul>\n<p><b>Pivot step:</b> the point of no return. Before it, all steps can be compensated. After it, the saga must go <b>forward</b> (retry until it works). Charging the card for real is often the pivot. Order steps so that the <b>hard-to-undo</b> ones come late, and the ones that cannot fail come after the pivot.</p>\n<p><b>What the user sees:</b> an honest asynchronous state (&quot;we are processing your order&quot;) and a final event. For steps that cannot be compensated automatically, create a <b>manual task</b> for support.</p>\n<p><b>Trade-offs:</b> sagas give no isolation, so you must handle reads of half-finished data. They add many states to test. Use them only for flows that truly cross services. If two services always change together, merge them.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 290
+    },
+    {
+      "id": "md3",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Kafka consumers: partitions, ordering, offset commits, rebalances. How do you get safe processing, and what is a poison message?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Ordering:</b> only <b>inside one partition</b>. Use the entity ID as the message key, so all events of one order go to the same partition, in order. There is no order across partitions.</li><li><b>Parallelism limit:</b> in one consumer group, one partition goes to one consumer. With 12 partitions, more than 12 consumers sit idle. Plan partition count early (you can add partitions but then key-to-partition mapping changes).</li><li><b>Offset commit:</b> commit <b>after</b> the work is done. Commit before the work gives at-most-once (a crash loses the message). Commit after gives at-least-once (a crash repeats the message), so the handler must be idempotent.</li><li><b>Rebalance:</b> when a consumer joins, leaves or is slow, partitions move. A consumer that takes longer than <code>max.poll.interval.ms</code> between polls is removed from the group, and its work is repeated by another one. Keep handlers short, lower <code>max.poll.records</code>, and use cooperative rebalancing and static membership to reduce the pain.</li><li><b>Poison message:</b> a message that always fails (bad data, bug). If you retry in place, the partition is <b>blocked</b> and the lag grows. Pattern: a few quick retries, then send to a <b>retry topic</b> with delay, then to a <b>dead-letter topic</b> with the error in headers, and alert. With Spring Kafka: <code>DefaultErrorHandler</code> with backoff, <code>DeadLetterPublishingRecoverer</code>, or <code>@RetryableTopic</code>. Separate errors that can be retried (a timeout) from those that cannot (a validation error).</li><li><b>Exactly-once:</b> Kafka transactions give it inside Kafka (read, process, write to Kafka). When a side effect leaves Kafka (a database, an email), you are back to idempotency.</li><li><b>Monitor:</b> consumer lag per partition, time since the last commit, DLT size.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 254
+    },
+    {
+      "id": "md4",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "How do you change an event schema without breaking consumers? Compare Avro, Protobuf and JSON Schema, and the compatibility modes.",
+      "answerHtml": "<div class=\"ans\">\n<p>Events live in logs and are read by <b>unknown</b> consumers, sometimes months later. So the schema is a <b>public contract</b>.</p>\n<div class=\"tw\"><table>\n<tr><th>Mode</th><th>Meaning</th><th>Allowed changes (typical)</th><th>Upgrade first</th></tr>\n<tr><td><b>BACKWARD</b></td><td>New schema can read old data</td><td>Add an optional field (with default), remove a field</td><td>Consumers</td></tr>\n<tr><td><b>FORWARD</b></td><td>Old schema can read new data</td><td>Add a field, remove an optional field</td><td>Producers</td></tr>\n<tr><td><b>FULL</b></td><td>Both</td><td>Only add or remove optional fields with defaults</td><td>Any order</td></tr>\n<tr><td>*_TRANSITIVE</td><td>Checks against all earlier versions, not only the last one</td><td>Safer when you replay old history</td><td></td></tr>\n</table></div>\n<ul><li><b>Schema registry</b> (Confluent or Apicurio) stores the schemas and <b>rejects</b> an incompatible one in CI, before it reaches production.</li><li><b>Formats:</b> Avro (compact, schema is needed to read, strong evolution rules, common with Kafka), Protobuf (field numbers make evolution clear, good for gRPC too), JSON Schema (readable, larger, rules are weaker). Plain JSON without a schema works until the first breaking change.</li><li><b>Rules:</b> never reuse a field name or number with a new meaning; add, do not rename; consumers ignore unknown fields (tolerant reader).</li><li><b>Real breaking change:</b> publish a <b>new event type or topic version</b> (<code>OrderPlaced.v2</code>), publish both for a time, move consumers, then retire the old one. Use an <b>upcaster</b> if you must read old events.</li><li><b>Event content:</b> a &quot;fat&quot; event (all data) reduces calls but couples schemas. A &quot;thin&quot; event (ID only) forces a callback and creates load. A middle way: the data that consumers usually need, plus an ID and version.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 223
+    },
+    {
+      "id": "md5",
+      "topic": "microdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Event-driven architecture vs event sourcing vs CQRS. Are they the same?",
+      "answerHtml": "<div class=\"ans\">\n<p>No. They solve different problems, and you can use one without the others.</p>\n<div class=\"tw\"><table>\n<tr><th></th><th>Event-driven</th><th>CQRS</th><th>Event sourcing</th></tr>\n<tr><td>Idea</td><td>Services talk with events, not direct calls</td><td>Different models for writing and reading</td><td>The <b>events are the stored truth</b>. Current state is built by replaying them.</td></tr>\n<tr><td>Gives you</td><td>Loose coupling, async flow</td><td>Fast, shaped read models; scale reads separately</td><td>Full history, audit, time travel, new projections from old events</td></tr>\n<tr><td>Costs</td><td>Eventual consistency, harder debugging</td><td>Two models, sync delay</td><td>Big mind shift, event versioning forever, snapshots, hard to fix wrong data, GDPR deletion is difficult</td></tr>\n<tr><td>Need the others?</td><td>No</td><td>No</td><td>Usually used with CQRS</td></tr>\n</table></div>\n<p><b>Honest advice:</b> most systems need event-driven communication, some need CQRS for a few read-heavy screens, and very few need event sourcing (finance ledgers, strong audit domains). Do not choose event sourcing &quot;because it is modern&quot;. An outbox with normal tables gives you events without the cost.</p>\n<p><b>Do not mix up</b> a &quot;domain event&quot; (a fact inside one service) with an &quot;integration event&quot; (a stable contract for other services). Publish integration events on purpose, with a schema you control.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 165
+    },
+    {
+      "id": "md6",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How does a distributed trace work end to end? What breaks it, and how do you keep trace and tenant context across threads and queues?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Trace</b> = one user request. A <b>span</b> = one step (an HTTP call, a query, a message handler). Spans form a tree through <code>parentId</code>.</li><li><b>Propagation:</b> the caller sends a header (W3C <code>traceparent</code>: trace ID, span ID, flags). The next service reads it and continues the same trace. In Spring Boot 3: Micrometer Tracing with the OpenTelemetry bridge, plus an OTLP exporter to Tempo, Jaeger or a vendor.</li><li><b>Auto-instrumentation</b> works for <code>RestClient</code>/<code>WebClient</code> built from the Boot builders, and for Kafka and RabbitMQ templates with observation enabled. If you build your own <code>HttpClient</code> or use a raw library, the header is not sent and the trace breaks.</li><li><b>What breaks it:</b> a new thread or an executor you create yourself (the context is thread-local), reactive chains without context propagation, a message producer that does not put the headers in the message, a gateway that drops the header.</li><li><b>Fix for threads:</b> use Spring's managed executors with a <code>TaskDecorator</code>, or <code>ContextSnapshot</code> from the context-propagation library, and wrap <code>CompletableFuture</code> tasks. The same for tenant ID in MDC and the security context.</li><li><b>Sampling:</b> tracing everything is expensive. <b>Head sampling</b> (decide at the start, for example 5 percent) is cheap but may miss rare errors. <b>Tail sampling</b> (decide at the end in a collector: keep all errors and slow traces) is better but needs more memory in the collector.</li><li><b>Correlate:</b> put <code>traceId</code> in every log line, and use <b>exemplars</b> to jump from a metric spike to an example trace.</li><li><b>Privacy:</b> do not put personal data or secrets in span attributes.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 245
+    },
+    {
+      "id": "md7",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Resilience4j settings in practice: how do you choose timeouts, the circuit breaker window, retry and bulkhead values? What is a retry budget?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Timeouts first:</b> every remote call has a connect and a read timeout. Choose it from the <b>p99 latency</b> of the dependency plus a margin, and make sure <b>inner timeouts are shorter than the outer ones</b>. If the gateway waits 3 s and the service waits 10 s for a dependency, the work continues after the user has given up.</li><li><b>Deadline propagation:</b> pass the remaining time budget down the chain, so a deep service does not start work that nobody waits for.</li><li><b>Circuit breaker:</b> <code>CLOSED</code> (normal) → <code>OPEN</code> when the failure rate (or slow-call rate) passes a threshold over a window, for example 50 percent of the last 20 calls, with a <b>minimum number of calls</b> so that 1 failure out of 2 does not open it → wait → <code>HALF_OPEN</code> lets a few probe calls through. Count <b>slow calls</b> as failures too: a slow dependency is often more dangerous than a dead one.</li><li><b>Retry:</b> only for <b>idempotent</b> calls and for <b>transient</b> errors (timeouts, 503, connection reset), not for 400 or 404. Use exponential backoff with <b>jitter</b>, and a small maximum (2 or 3).</li><li><b>Retry budget:</b> retry only at <b>one layer</b>, or allow retries up to about 10 percent of normal traffic. Three layers with three tries each turn 1 request into 27. During an outage a retry storm stops the dependency from recovering.</li><li><b>Bulkhead:</b> a separate thread pool or semaphore per dependency, so the slow one cannot use all threads. With virtual threads use the semaphore type, since threads are cheap but the downstream is not.</li><li><b>Fallback:</b> decide the business answer (cached value, default, &quot;try later&quot;). A silent wrong fallback (showing a price of zero) is worse than an error.</li><li><b>Rate limiter and load shedding:</b> protect yourself too. Return <code>429</code> or <code>503</code> with <code>Retry-After</code> when overloaded.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 289
+    },
+    {
+      "id": "md8",
+      "topic": "microdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "How do you secure service-to-service calls? Compare network policy, mTLS, and tokens. How do you pass the user identity?",
+      "answerHtml": "<div class=\"ans\">\n<p>&quot;It is inside the cluster, so it is safe&quot; is not enough: one compromised pod can call everything.</p>\n<div class=\"tw\"><table>\n<tr><th>Layer</th><th>What it proves</th><th>Typical tool</th></tr>\n<tr><td>Network policy</td><td>Which pods may talk (L3/L4)</td><td>Kubernetes NetworkPolicy, Cilium</td></tr>\n<tr><td>mTLS</td><td><b>Which service</b> is calling (workload identity), plus encryption in transit</td><td>Service mesh (Istio, Linkerd), SPIFFE</td></tr>\n<tr><td>Token (JWT)</td><td><b>Which user or client</b>, and what it may do</td><td>OAuth 2.0 / OIDC, Spring Security resource server</td></tr>\n</table></div>\n<ul><li><b>Two questions, two answers:</b> &quot;which service is it?&quot; (mTLS) and &quot;on behalf of whom?&quot; (token). Use both for sensitive paths.</li><li><b>Pass the user:</b> forward the user's token only if the downstream accepts it and the <b>audience</b> fits. A better way is <b>token exchange</b> (OAuth 2.0 RFC 8693): swap the incoming token for a new one with a narrow audience and scope for the next service.</li><li><b>Machine-to-machine</b> jobs (no user): the <b>client credentials</b> flow with a service account and minimal scopes.</li><li><b>Authorise at every service,</b> not only at the gateway. Check tenant and ownership in the service that owns the data.</li><li><b>Secrets:</b> short-lived credentials from Vault (dynamic database users), rotation, nothing in images.</li><li><b>Trusting headers:</b> never trust a plain <code>X-User-Id</code> header unless a verified component set it and the outside cannot set it.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 188
+    },
+    {
+      "id": "md9",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Your read model for a search screen is built from events of three services. How do you build it, keep it fresh, and rebuild it?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Build:</b> a projection service consumes events (order, customer, product) and writes <b>one denormalised document or row</b> per screen item into a store that fits the query (Elasticsearch, PostgreSQL view table, Redis).</li><li><b>Idempotent upserts:</b> key by entity ID. Store the <b>source version</b> (event sequence or timestamp) and ignore an update that is older than what you hold. Events can arrive out of order across topics.</li><li><b>Missing parts:</b> the order event may arrive before the customer data. Either keep a partial document and fill it later, or store the raw facts in separate tables and join at read time.</li><li><b>Freshness:</b> measure <b>projection lag</b> (event time vs applied time) and show it on a dashboard. Tell the product team the real delay (for example &quot;p95 under 3 seconds&quot;). For read-your-own-write needs, after a write the UI can show the returned data, or wait for a version marker.</li><li><b>Rebuild:</b> blue-green indexes. Create a new index, replay the topic from the start (or take a snapshot from the source) while live events keep going to both, then switch an <b>alias</b> and delete the old one. This needs a long retention or compacted topics, or a bulk export from the source service.</li><li><b>Deletes and privacy:</b> a deletion event (a tombstone) must remove the data from the projection too. A GDPR request touches every copy, so keep a list of where personal data lives.</li><li><b>Alternatives:</b> an API composition (the gateway or BFF calls three services in parallel) is simpler for low traffic, but the slowest service sets the latency and failures multiply.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 249
+    },
+    {
+      "id": "md10",
+      "topic": "microdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "REST API versioning and N-1 compatibility: how do you deploy two versions of a service safely during a rolling update?",
+      "answerHtml": "<div class=\"ans\">\n<p>During a rolling update, version N and N+1 run <b>together</b>, and other services call both. So every change must work with both versions. The rule is <b>N-1 compatibility</b>: the new version works with clients of the old one, and the old version survives data written by the new one.</p>\n<ul><li><b>Additive changes</b> are safe: a new optional field, a new endpoint. Consumers ignore unknown fields.</li><li><b>Breaking changes</b> (remove, rename, change meaning or type, new required input): a new version. Options: URL (<code>/v2/orders</code>, simple and visible), header or media type (cleaner URLs, harder to test and cache). Run both, measure the traffic of v1, announce a <b>sunset date</b> (the <code>Sunset</code> header), then remove.</li><li><b>Database:</b> expand and contract (add column first, switch code, remove column later), so the old pods still work against the new schema.</li><li><b>Messages:</b> the same: new optional fields, schema registry compatibility, and consumers upgraded before or after producers according to the mode.</li><li><b>Feature flags:</b> deploy the code dark, switch on per tenant, roll back by flag instead of a redeploy.</li><li><b>Contract tests</b> (Pact, Spring Cloud Contract): consumers publish what they use, so the provider's CI fails before a break reaches production. Consumer-driven contracts also show <b>who is still using</b> a field.</li><li><b>Safe rollout:</b> canary with automatic rollback on error rate and latency. Run <b>readiness checks</b> and graceful shutdown, or the update itself causes errors.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 219
+    },
+    {
+      "id": "md11",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are the signs of a \"distributed monolith\"? How would you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<p>It has the <b>costs</b> of microservices (network, deploy, observability) and none of the <b>benefits</b> (independent change and scale).</p>\n<ul><li><b>Lockstep releases:</b> service A cannot be released without B and C. Shared release train.</li><li><b>Shared database or shared tables</b> between services, so a column change affects many teams.</li><li><b>Long synchronous chains:</b> A calls B calls C calls D. The latency adds up and the availability multiplies (four services at 99.9 percent each give about 99.6 percent).</li><li><b>Chatty calls:</b> to show one screen a service makes 30 calls (a sign of wrong boundaries).</li><li><b>Shared &quot;common&quot; library</b> with business models that everyone must upgrade together.</li><li><b>One team owns many services,</b> or one service needs five teams to change. The boundary does not match the organisation (Conway's law).</li><li><b>Cascading failures:</b> one slow service stops all of them, since there are no timeouts or bulkheads.</li></ul>\n<p><b>How to fix:</b></p>\n<ul><li>Redraw boundaries around <b>business capabilities</b> and data ownership (DDD bounded contexts). Merge services that always change together. A &quot;modular monolith&quot; is a valid, cheaper target.</li><li>Replace sync chains with events or local copies of the needed data.</li><li>Split a shared database in steps: make one service the owner, move other readers to its API or to an event-fed copy.</li><li>Share <b>contracts</b>, not business classes. Keep the shared library technical (logging, security) and small.</li></ul>\n<div class=\"say\"><b>Say it like this</b>If I cannot deploy a service alone on a Tuesday afternoon, it is not independent. I start from that test.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>If I cannot deploy a service alone on a Tuesday afternoon, it is not independent. I start from that test.</div>",
+      "example": "",
+      "words": 229
+    },
+    {
+      "id": "md12",
+      "topic": "microdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "The testing strategy for microservices: why is the classic test pyramid not enough, and what do you run in CI vs in production?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Test</th><th>Scope</th><th>Catches</th><th>Cost</th></tr>\n<tr><td>Unit</td><td>One class, no framework</td><td>Business logic errors</td><td>Very low</td></tr>\n<tr><td>Component</td><td>One service, real database (Testcontainers), other services stubbed (WireMock)</td><td>Mapping, queries, config, error handling</td><td>Low</td></tr>\n<tr><td>Contract</td><td>Consumer ↔ provider agreement</td><td>Breaking API or event changes</td><td>Low</td></tr>\n<tr><td>End-to-end</td><td>Several real services</td><td>Wiring problems</td><td>High, slow, flaky. Keep a few &quot;happy path&quot; flows.</td></tr>\n<tr><td>In production</td><td>Canary, synthetic checks, feature flags, chaos tests</td><td>Real traffic and real failures</td><td>Needs good observability</td></tr>\n</table></div>\n<ul><li>Many full end-to-end suites become the bottleneck: they need all versions deployed, and one flaky test blocks everybody. <b>Contract tests plus component tests</b> replace most of them.</li><li><b>Test the failures:</b> inject timeouts, 500 errors, duplicate and out-of-order messages, a slow dependency, a restart in the middle of a saga. Toxiproxy or WireMock fault injection helps.</li><li><b>Async tests:</b> use <code>Awaitility</code> with a deadline instead of <code>Thread.sleep</code>.</li><li><b>Data:</b> each test creates its own data (own tenant or IDs), so tests can run in parallel.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 134
+    },
+    {
+      "id": "md13",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Backpressure and overload: what happens when a producer is faster than the consumer, and how do you protect a service?",
+      "answerHtml": "<div class=\"ans\">\n<p>If you do nothing, a <b>queue grows without limit</b> (memory or disk full, long delays), or threads pile up and the service falls over. A queue only moves a problem in time. It does not remove it.</p>\n<ul><li><b>Measure first:</b> queue depth, consumer lag, age of the oldest message, p99 latency. &quot;Age of the oldest message&quot; is the best signal for users.</li><li><b>Bound everything:</b> bounded queues and thread pools, with a clear rejection policy. An unbounded queue hides overload until it is too late.</li><li><b>Consumer side:</b> <code>prefetch</code> (RabbitMQ) or <code>max.poll.records</code> (Kafka) small enough that a slow consumer does not hold too many messages. Scale consumers on lag (KEDA on Kubernetes), but check the downstream limit: more consumers can push the database over.</li><li><b>Producer side:</b> slow down or reject when the queue is too deep (<code>429</code>, or a broker flow-control signal), and let clients retry with backoff.</li><li><b>Load shedding:</b> under overload, drop the work that matters least (a recommendation refresh) and keep the work that matters most (a payment). Use priorities or separate queues.</li><li><b>Rate limits per tenant:</b> one noisy tenant must not use all the capacity. Token bucket per tenant at the gateway, and fair queues in workers.</li><li><b>Bulkheads:</b> separate pools and queues for slow, heavy or low-priority jobs.</li><li><b>Reactive streams</b> (Reactor) give backpressure inside one process. Between processes, you need the signals above.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 216
+    },
+    {
+      "id": "md14",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "The CAP theorem in practice: which consistency does each part of a shop system need? Where do you accept eventual consistency?",
+      "answerHtml": "<div class=\"ans\">\n<p>CAP says: during a <b>network partition</b> you must choose between consistency (refuse or wait) and availability (answer, maybe with old data). Without a partition, the real trade-off is <b>latency vs consistency</b> (PACELC). It is a <b>per-feature</b> choice, not a per-system label.</p>\n<div class=\"tw\"><table>\n<tr><th>Feature</th><th>Choice</th><th>Why</th></tr>\n<tr><td>Payment capture, ledger</td><td>Strong consistency (CP). Reject or wait when unsure.</td><td>A wrong or double charge costs money and trust.</td></tr>\n<tr><td>Stock reservation</td><td>Strong on the reserve step (atomic decrement), eventual for the display</td><td>Overselling hurts. A stale &quot;5 left&quot; on a list page is fine.</td></tr>\n<tr><td>Product search, recommendations</td><td>Eventual (AP)</td><td>A few seconds of delay is invisible.</td></tr>\n<tr><td>Shopping cart</td><td>Available first (AP), merge on conflict</td><td>The classic Dynamo case: never refuse &quot;add to cart&quot;.</td></tr>\n<tr><td>Order history</td><td>Read-your-own-writes</td><td>The user just ordered and expects to see it.</td></tr>\n</table></div>\n<ul><li><b>Tools for the user experience:</b> show the pending state honestly, return the new data from the write call, <b>sticky reads</b> to the primary for a short time after a write, version markers.</li><li><b>Tools for correctness:</b> idempotent handlers, unique constraints as the last guard, <b>reconciliation jobs</b> that compare two systems and fix the differences (payments vs orders, stock vs warehouse), and compensations.</li><li><b>Clocks:</b> do not rely on timestamps from different machines to decide &quot;who is newer&quot;. Use versions, sequence numbers, or a single writer per entity.</li><li><b>Interview tip:</b> do not just say &quot;eventual consistency&quot;. Say <b>how long</b>, <b>what the user sees</b> in the meantime, and <b>what repairs the difference</b>.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 223
+    },
+    {
+      "id": "sr-md1",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Temporal vs Camunda vs AWS Step Functions vs a hand-made saga table. How do you pick a workflow engine?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Workflows are...</th><th>Good</th><th>Bad</th></tr>\n<tr><td><b>Temporal</b></td><td>Code (Java, Go, TypeScript and more); durable execution with replay</td><td>Developer-friendly, retries, timers, signals, long-running flows, strong testing</td><td>Strict <b>determinism</b> rules in workflow code; a cluster to run (or a cloud service); versioning needs care</td></tr>\n<tr><td><b>Camunda / BPMN engines</b></td><td>BPMN diagrams</td><td>Business people can read the process; human tasks, DMN decision tables</td><td>Diagram and code split; heavier; can become a &quot;low-code trap&quot;</td></tr>\n<tr><td><b>AWS Step Functions</b></td><td>JSON state machine (ASL)</td><td>Serverless, integrates with AWS services, no servers</td><td>AWS lock-in; logic in JSON; cost per transition; local testing is harder</td></tr>\n<tr><td><b>Saga table + queue</b> (hand-made)</td><td>A table of state and a worker</td><td>Simple, no new infrastructure, full control</td><td>You rebuild retries, timers, visibility and versioning; it grows into a bad workflow engine</td></tr>\n</table></div>\n<ul><li><b>Use a hand-made state machine</b> for a short flow with 3 to 4 steps and one team. It is cheap and clear.</li><li><b>Use an engine</b> when you have many flows, long waits (days), human approvals, complex retries, or a need to see &quot;where is every instance&quot; in a UI.</li><li><b>Temporal idea:</b> your code is replayed from the event history to rebuild its state, so workflow code must be deterministic (no random, no direct clock or network calls; do those in <b>activities</b>). Activities must be idempotent.</li><li><b>Versioning:</b> long-running instances run old code for weeks. Use the engine's versioning features, and design changes to be compatible. This is the hardest part in practice.</li><li><b>Operations:</b> who runs the cluster, backups, upgrades, retention of history, and the cost of storing every event?</li><li><b>Keep business logic in services</b> and use the engine only for orchestration, so you can change the engine later.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 253
+    },
+    {
+      "id": "sr-md2",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do SLOs and error budgets drive architecture? Why does fan-out make tail latency (p99) so much worse?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>SLI, SLO, SLA:</b> an <b>SLI</b> is a measurement (for example the share of requests under 300 ms and without error). An <b>SLO</b> is the target (99.9 percent over 30 days). An <b>SLA</b> is a contract with penalties. The <b>error budget</b> is 100 percent minus the SLO: 99.9 percent leaves 0.1 percent, about 43 minutes per month.</li><li><b>Why it drives architecture and process:</b> the budget gives a shared, objective rule. If the budget is healthy, teams may release faster and take risks. If it is spent, they slow down and invest in reliability. It ends &quot;reliability vs features&quot; arguments, and it tells you which services need redundancy, graceful degradation or simpler designs.</li><li><b>Serial dependencies multiply availability:</b> a request that needs 4 services in a row, each 99.9 percent, gets about <code>0.999^4 ≈ 99.6 percent</code>. Your service cannot be more available than its hard dependencies. Fixes: remove hard dependencies from the critical path (async events, local copies, caches), add fallbacks, and use redundancy (parallel replicas improve it).</li><li><b>Tail latency amplification:</b> if a request calls <b>N services in parallel</b> and waits for all, the chance that at least one is slow is high. If each call is slow (above its p99) 1 percent of the time, with 100 parallel calls the chance that at least one is slow is <code>1 − 0.99^100 ≈ 63 percent</code>. So your <b>p50 looks fine and your p99 is bad</b>.</li><li><b>Mitigations:</b> reduce fan-out (aggregate in a read model), set <b>tight timeouts and deadlines</b>, <b>hedged requests</b> (send a second request after the p95 time and use the first answer, only for idempotent reads), return <b>partial results</b>, and use caches.</li><li><b>Measure percentiles, not averages</b>, per endpoint and per dependency. Use histograms, not averages of averages.</li><li><b>Burn-rate alerts:</b> alert when the budget is being used too fast (for example 2 percent of the monthly budget in one hour), not on every spike. It reduces noise and wakes people only for real risk.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 315
+    },
+    {
+      "id": "dd-md1",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "Why is time hard in distributed systems? Explain clock skew, logical and hybrid clocks, versions, leases and fencing tokens, and why \"last write wins by timestamp\" loses data.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Wall clocks are not reliable:</b> every machine has its own clock. NTP keeps them close (milliseconds, sometimes much worse), but clocks can <b>drift, jump back</b> or be wrong after a VM pause. So you cannot use &quot;timestamp A &lt; timestamp B&quot; from two different machines to decide which event came first.</li><li><b>No global &quot;now&quot;:</b> messages take unknown time, and a slow node looks the same as a dead node. This is why distributed systems use <b>ordering by causality</b> instead of time.</li><li><b>Logical clocks:</b> a <b>Lamport clock</b> is a counter that each node increases on events and sets to <code>max(own, received) + 1</code> when it receives a message. It gives an order consistent with causality (if A caused B, then A's number is smaller), but it cannot tell that two events were <b>concurrent</b>. <b>Vector clocks</b> keep one counter per node and can detect concurrency (conflicts), at a higher cost. <b>Hybrid logical clocks</b> combine the physical time and a counter (used by some distributed databases).</li><li><b>Practical ordering tools:</b> a <b>per-entity version number</b> (optimistic locking: &quot;update if version = 5&quot;), a <b>sequence number</b> in events per aggregate, a single writer (leader) per entity, or the Kafka offset inside one partition.</li><li><b>Last write wins (LWW) by timestamp:</b> if two nodes update the same record at nearly the same time and one clock is 2 seconds ahead, the &quot;newer&quot; timestamp belongs to the wrong update, and the correct update is silently <b>discarded</b>. LWW is acceptable only when losing a concurrent write is fine (a last-seen time). Otherwise use versions, merge rules, or CRDTs.</li><li><b>Leases and locks:</b> a lease is a lock with an expiry. The holder must stop before the lease ends. But a process can <b>pause</b> (a long GC or a VM stall), wake up after the lease expired, and still think it holds the lock. Another node now holds it too.</li><li><b>Fencing tokens:</b> the lock service gives a <b>number that increases</b> with each grant. The protected resource (a database or storage) remembers the highest token it has seen and <b>rejects</b> writes with an older token. So a zombie holder cannot do harm. This is why a Redis lock alone is not enough for correctness.</li><li><b>Leader election</b> (ZooKeeper, etcd, Raft) uses consensus, so that at most one leader exists per term. A &quot;term&quot; or &quot;epoch&quot; number plays the same role as a fencing token.</li><li><b>Interview point:</b> say &quot;I do not trust timestamps across machines to order data. I use versions or a single writer, and I protect resources with fencing.&quot;</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 408
+    },
+    {
+      "id": "dd-md2",
+      "topic": "microdeep",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "What does a mature microservice operation look like? List what must exist before you add the twentieth service.",
+      "answerHtml": "<div class=\"ans\">\n<p>A senior engineer is judged by how they <b>run</b> systems, not only by how they design them. Check each item. If many are missing, do not add more services yet.</p>\n<div class=\"tw\"><table>\n<tr><th>Area</th><th>What it looks like</th></tr>\n<tr><td><b>Ownership</b></td><td>A service catalogue: owner team, contact, repository, runbook, dashboards, dependencies, tier (critical or not). No orphan services.</td></tr>\n<tr><td><b>Delivery</b></td><td>A standard pipeline (build, test, scan, deploy) from a template; deploy on demand; canary or blue-green; fast rollback; feature flags; database migrations that follow expand and contract.</td></tr>\n<tr><td><b>Contracts</b></td><td>OpenAPI or schemas in a registry; compatibility checks in CI; consumer-driven contract tests; a deprecation process.</td></tr>\n<tr><td><b>Observability</b></td><td>Logs, metrics, traces with a shared trace ID; dashboards from the &quot;golden signals&quot; (latency, traffic, errors, saturation); SLOs with burn-rate alerts; a dependency map.</td></tr>\n<tr><td><b>Resilience</b></td><td>Timeouts everywhere, retry budgets, circuit breakers, bulkheads, load shedding, graceful degradation; chaos or game-day tests for critical flows.</td></tr>\n<tr><td><b>Incidents</b></td><td>On-call rotation per team, severity levels, an incident commander role, a communication template, <b>blameless post-mortems</b> with action items that are tracked to the end.</td></tr>\n<tr><td><b>Security</b></td><td>Service identity (mTLS), least privilege, secret rotation, dependency and image scanning, audit logs.</td></tr>\n<tr><td><b>Data</b></td><td>Each service owns its data; backups and restore tested; retention and deletion rules (GDPR).</td></tr>\n<tr><td><b>Cost</b></td><td>Cost per service and per tenant is visible; right-sizing reviews.</td></tr>\n<tr><td><b>Platform and people</b></td><td>A platform team or a clear &quot;paved road&quot;; documentation; onboarding in days not weeks; a limit on the number of services per team.</td></tr>\n</table></div>\n<p><b>Measure delivery with DORA metrics:</b> deployment frequency, lead time for changes, change failure rate, and time to restore service (and many teams also track reliability). Use them to find problems in the <b>system</b>, not to rank people (a metric that becomes a target gets gamed).</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A company with 25 services has frequent night incidents. A review shows that 9 services have no owner, 12 have no alerts, and nobody tested a restore. The new rule: <b>no service goes to production without an owner, a dashboard, an SLO and a runbook</b>, and old services must reach this level or be merged or retired. Incidents drop in three months, mostly because of faster detection and clear ownership.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A company with 25 services has frequent night incidents. A review shows that 9 services have no owner, 12 have no alerts, and nobody tested a restore. The new rule: <b>no service goes to production without an owner, a dashboard, an SLO and a runbook</b>, and old services must reach this level or be merged or retired. Incidents drop in three months, mostly because of faster detection and clear ownership.</div>",
+      "words": 340
+    }
+  ],
+  "quiz": [
+    {
+      "id": "microdeep-1",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "A client retries a POST payment after a timeout. Which design protects the customer from being charged twice?",
+      "options": [
+        "An Idempotency-Key stored with the result and a unique constraint, in the same transaction as the charge",
+        "A longer client timeout",
+        "Disable retries on the client",
+        "A random delay before the charge"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Retries are certain, so make the second execution harmless. Same key and same request returns the stored response."
+    },
+    {
+      "id": "microdeep-2",
+      "topic": "microdeep",
+      "multi": true,
+      "question": "Which statements about the transactional outbox pattern are true?",
+      "options": [
+        "The event row is written in the same database transaction as the business data",
+        "A relay or CDC publishes the event later",
+        "Consumers can still receive the event twice",
+        "It makes the message broker part of the database transaction"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "It gives at-least-once delivery. Consumers need an inbox table or an idempotent upsert."
+    },
+    {
+      "id": "microdeep-3",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "In Kafka, how do you keep all events of one order in the right order?",
+      "options": [
+        "Use the order id as the message key, so they go to the same partition",
+        "Use one consumer thread for the whole topic",
+        "Use many topics, one per event",
+        "Ordering is guaranteed across all partitions"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Kafka orders messages only inside a partition. More consumers than partitions leave the extra ones idle."
+    },
+    {
+      "id": "microdeep-4",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "A Kafka consumer takes longer than max.poll.interval.ms between polls. What happens?",
+      "options": [
+        "It is removed from the group, a rebalance starts, and another consumer repeats the work",
+        "Kafka waits for it forever",
+        "The topic is deleted",
+        "Offsets are committed automatically"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Keep handlers short, lower max.poll.records, and make handlers idempotent."
+    },
+    {
+      "id": "microdeep-5",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "What is a pivot step in a saga?",
+      "options": [
+        "The point of no return: after it, the saga must go forward and not compensate",
+        "The first step of the saga",
+        "The step that is retried most often",
+        "The step that sends the final event"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Put steps that are hard to undo late, and steps that cannot fail after the pivot."
+    },
+    {
+      "id": "microdeep-6",
+      "topic": "microdeep",
+      "multi": true,
+      "question": "Which measures prevent a retry storm?",
+      "options": [
+        "Retry at only one layer of the call chain",
+        "Exponential backoff with jitter and a small maximum",
+        "Retry only idempotent calls and transient errors",
+        "Retry 3 times at every layer"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Three layers with three tries each turn 1 request into 27 calls to a dependency that is already struggling."
+    },
+    {
+      "id": "microdeep-7",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "You must change a field's meaning in an event used by many consumers. What is the safest way?",
+      "options": [
+        "Publish a new event type or version, run both for a time, move consumers, then retire the old one",
+        "Change the field and tell people in chat",
+        "Rename the field in the same topic",
+        "Delete old events from the topic"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A schema registry with compatibility checks in CI catches most breaking changes before production."
+    },
+    {
+      "id": "microdeep-8",
+      "topic": "microdeep",
+      "multi": false,
+      "question": "Which is a sign of a distributed monolith?",
+      "options": [
+        "Services must be released together in lockstep",
+        "Each service has its own database",
+        "Teams release independently on any day",
+        "Services communicate through contracts"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "If a service cannot be deployed alone, it is not independent. Shared databases and long synchronous chains are other signs."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Parallel duplicates",
+      "def": "the unique constraint lets only one request win. The other waits or gets 409 ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Commands and replies",
+      "def": "the orchestrator sends ReserveStock , waits for a reply event. Every service handles commands idempotently , keyed by sagaId + step ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts",
+      "def": "every wait has a deadline. A scheduler finds overdue sagas and either retries or starts compensation. Without this, a lost reply leaves the saga stuck forever",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Semantic locks",
+      "def": "while the saga runs, the order has a status such as PENDING , so other flows know that it can still change",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ordering",
+      "def": "only inside one partition . Use the entity ID as the message key, so all events of one order go to the same partition, in order. There is no order across partitions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Parallelism limit",
+      "def": "in one consumer group, one partition goes to one consumer. With 12 partitions, more than 12 consumers sit idle. Plan partition count early (you can add partitions but then key-to-partition mapping changes)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Offset commit",
+      "def": "commit after the work is done. Commit before the work gives at-most-once (a crash loses the message). Commit after gives at-least-once (a crash repeats the message), so the handler must be idempotent",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rebalance",
+      "def": "when a consumer joins, leaves or is slow, partitions move. A consumer that takes longer than max.poll.interval.ms between polls is removed from the group, and its work is repeated by another one. Keep handlers short, lower max.poll.records , and use coopera…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Exactly-once",
+      "def": "Kafka transactions give it inside Kafka (read, process, write to Kafka). When a side effect leaves Kafka (a database, an email), you are back to idempotency",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Monitor",
+      "def": "consumer lag per partition, time since the last commit, DLT size",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Formats",
+      "def": "Avro (compact, schema is needed to read, strong evolution rules, common with Kafka), Protobuf (field numbers make evolution clear, good for gRPC too), JSON Schema (readable, larger, rules are weaker). Plain JSON without a schema works until the first breaki…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rules",
+      "def": "never reuse a field name or number with a new meaning; add, do not rename; consumers ignore unknown fields (tolerant reader)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Real breaking change",
+      "def": "publish a new event type or topic version ( OrderPlaced.v2 ), publish both for a time, move consumers, then retire the old one. Use an upcaster if you must read old events",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Event content",
+      "def": "a \"fat\" event (all data) reduces calls but couples schemas. A \"thin\" event (ID only) forces a callback and creates load. A middle way: the data that consumers usually need, plus an ID and version",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Propagation",
+      "def": "the caller sends a header (W3C traceparent : trace ID, span ID, flags). The next service reads it and continues the same trace. In Spring Boot 3: Micrometer Tracing with the OpenTelemetry bridge, plus an OTLP exporter to Tempo, Jaeger or a vendor",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What breaks it",
+      "def": "a new thread or an executor you create yourself (the context is thread-local), reactive chains without context propagation, a message producer that does not put the headers in the message, a gateway that drops the header",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix for threads",
+      "def": "use Spring's managed executors with a TaskDecorator , or ContextSnapshot from the context-propagation library, and wrap CompletableFuture tasks. The same for tenant ID in MDC and the security context",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Sampling",
+      "def": "tracing everything is expensive. Head sampling (decide at the start, for example 5 percent) is cheap but may miss rare errors. Tail sampling (decide at the end in a collector: keep all errors and slow traces) is better but needs more memory in the collector",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Correlate",
+      "def": "put traceId in every log line, and use exemplars to jump from a metric spike to an example trace",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts first",
+      "def": "every remote call has a connect and a read timeout. Choose it from the p99 latency of the dependency plus a margin, and make sure inner timeouts are shorter than the outer ones . If the gateway waits 3 s and the service waits 10 s for a dependency, the work…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deadline propagation",
+      "def": "pass the remaining time budget down the chain, so a deep service does not start work that nobody waits for",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retry",
+      "def": "only for idempotent calls and for transient errors (timeouts, 503, connection reset), not for 400 or 404. Use exponential backoff with jitter , and a small maximum (2 or 3)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retry budget",
+      "def": "retry only at one layer , or allow retries up to about 10 percent of normal traffic. Three layers with three tries each turn 1 request into 27. During an outage a retry storm stops the dependency from recovering",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bulkhead",
+      "def": "a separate thread pool or semaphore per dependency, so the slow one cannot use all threads. With virtual threads use the semaphore type, since threads are cheap but the downstream is not",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fallback",
+      "def": "decide the business answer (cached value, default, \"try later\"). A silent wrong fallback (showing a price of zero) is worse than an error",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rate limiter and load shedding",
+      "def": "protect yourself too. Return 429 or 503 with Retry-After when overloaded",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Two questions, two answers",
+      "def": "\"which service is it?\" (mTLS) and \"on behalf of whom?\" (token). Use both for sensitive paths",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pass the user",
+      "def": "forward the user's token only if the downstream accepts it and the audience fits. A better way is token exchange (OAuth 2.0 RFC 8693): swap the incoming token for a new one with a narrow audience and scope for the next service",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Secrets",
+      "def": "short-lived credentials from Vault (dynamic database users), rotation, nothing in images",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trusting headers",
+      "def": "never trust a plain X-User-Id header unless a verified component set it and the outside cannot set it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Build",
+      "def": "a projection service consumes events (order, customer, product) and writes one denormalised document or row per screen item into a store that fits the query (Elasticsearch, PostgreSQL view table, Redis)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Idempotent upserts",
+      "def": "key by entity ID. Store the source version (event sequence or timestamp) and ignore an update that is older than what you hold. Events can arrive out of order across topics",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Missing parts",
+      "def": "the order event may arrive before the customer data. Either keep a partial document and fill it later, or store the raw facts in separate tables and join at read time",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rebuild",
+      "def": "blue-green indexes. Create a new index, replay the topic from the start (or take a snapshot from the source) while live events keep going to both, then switch an alias and delete the old one. This needs a long retention or compacted topics, or a bulk export…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deletes and privacy",
+      "def": "a deletion event (a tombstone) must remove the data from the projection too. A GDPR request touches every copy, so keep a list of where personal data lives",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Alternatives",
+      "def": "an API composition (the gateway or BFF calls three services in parallel) is simpler for low traffic, but the slowest service sets the latency and failures multiply",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Database",
+      "def": "expand and contract (add column first, switch code, remove column later), so the old pods still work against the new schema",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Messages",
+      "def": "the same: new optional fields, schema registry compatibility, and consumers upgraded before or after producers according to the mode",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Feature flags",
+      "def": "deploy the code dark, switch on per tenant, roll back by flag instead of a redeploy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Safe rollout",
+      "def": "canary with automatic rollback on error rate and latency. Run readiness checks and graceful shutdown, or the update itself causes errors",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lockstep releases",
+      "def": "service A cannot be released without B and C. Shared release train",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Long synchronous chains",
+      "def": "A calls B calls C calls D. The latency adds up and the availability multiplies (four services at 99.9 percent each give about 99.6 percent)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Chatty calls",
+      "def": "to show one screen a service makes 30 calls (a sign of wrong boundaries)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cascading failures",
+      "def": "one slow service stops all of them, since there are no timeouts or bulkheads",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Async tests",
+      "def": "use Awaitility with a deadline instead of Thread.sleep ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data",
+      "def": "each test creates its own data (own tenant or IDs), so tests can run in parallel",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure first",
+      "def": "queue depth, consumer lag, age of the oldest message, p99 latency. \"Age of the oldest message\" is the best signal for users",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bound everything",
+      "def": "bounded queues and thread pools, with a clear rejection policy. An unbounded queue hides overload until it is too late",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consumer side",
+      "def": "prefetch (RabbitMQ) or max.poll.records (Kafka) small enough that a slow consumer does not hold too many messages. Scale consumers on lag (KEDA on Kubernetes), but check the downstream limit: more consumers can push the database over",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Producer side",
+      "def": "slow down or reject when the queue is too deep ( 429 , or a broker flow-control signal), and let clients retry with backoff",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Load shedding",
+      "def": "under overload, drop the work that matters least (a recommendation refresh) and keep the work that matters most (a payment). Use priorities or separate queues",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rate limits per tenant",
+      "def": "one noisy tenant must not use all the capacity. Token bucket per tenant at the gateway, and fair queues in workers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bulkheads",
+      "def": "separate pools and queues for slow, heavy or low-priority jobs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tools for the user experience",
+      "def": "show the pending state honestly, return the new data from the write call, sticky reads to the primary for a short time after a write, version markers",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tools for correctness",
+      "def": "idempotent handlers, unique constraints as the last guard, reconciliation jobs that compare two systems and fix the differences (payments vs orders, stock vs warehouse), and compensations",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Clocks",
+      "def": "do not rely on timestamps from different machines to decide \"who is newer\". Use versions, sequence numbers, or a single writer per entity",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Interview tip",
+      "def": "do not just say \"eventual consistency\". Say how long , what the user sees in the meantime, and what repairs the difference ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Temporal idea",
+      "def": "your code is replayed from the event history to rebuild its state, so workflow code must be deterministic (no random, no direct clock or network calls; do those in activities ). Activities must be idempotent",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Versioning",
+      "def": "long-running instances run old code for weeks. Use the engine's versioning features, and design changes to be compatible. This is the hardest part in practice",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "SLI, SLO, SLA",
+      "def": "an SLI is a measurement (for example the share of requests under 300 ms and without error). An SLO is the target (99.9 percent over 30 days). An SLA is a contract with penalties. The error budget is 100 percent minus the SLO: 99.9 percent leaves 0.1 percent…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Keys expire after a time window (for example 24 hours).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Parallelism limit: in one consumer group, one partition goes to one consumer. With 12 partitions, more than 12 consumers sit idle. Plan partition count early (you can add partitions but then key-to-partition mapping changes).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Sampling: tracing everything is expensive. Head sampling (decide at the start, for example 5 percent) is cheap but may miss rare errors. Tail sampling (decide at the end in a collector: keep all errors and slow traces) is better but needs more memory in the collector.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Retry budget: retry only at one layer, or allow retries up to about 10 percent of normal traffic. Three layers with three tries each turn 1 request into 27. During an outage a retry storm stops the dependency from recovering.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Freshness: measure projection lag (event time vs applied time) and show it on a dashboard. Tell the product team the real delay (for example \"p95 under 3 seconds\"). For read-your-own-write needs, after a write the UI can show the returned data, or wait for a version marker.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Long synchronous chains: A calls B calls C calls D. The latency adds up and the availability multiplies (four services at 99.9 percent each give about 99.6 percent).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    },
+    {
+      "claim": "Burn-rate alerts: alert when the budget is being used too fast (for example 2 percent of the monthly budget in one hour), not on every spike. It reduces noise and wakes people only for real risk.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "microdeep"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Test the failures: inject timeouts, 500 errors, duplicate and out-of-order messages, a slow dependency, a restart in the middle of a saga. Toxiproxy or WireMock fault injection helps.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure first: queue depth, consumer lag, age of the oldest message, p99 latency. \"Age of the oldest message\" is the best signal for users.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use a hand-made state machine for a short flow with 3 to 4 steps and one team. It is cheap and clear.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use an engine when you have many flows, long waits (days), human approvals, complex retries, or a need to see \"where is every instance\" in a UI.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Keep business logic in services and use the engine only for orchestration, so you can change the engine later.",
+      "source": "microdeep"
+    }
+  ],
+  "pitfalls": [],
+  "counts": {
+    "questions": 18,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 8,
+    "glossary": 60,
+    "numbers": 7,
+    "pitfalls": 0,
+    "drills": 5
+  },
+  "words": 5087
+}

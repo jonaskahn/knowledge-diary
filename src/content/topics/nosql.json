@@ -1,0 +1,700 @@
+{
+  "id": "nosql",
+  "quizTopic": "nosql",
+  "name": "NoSQL databases",
+  "title": "NoSQL databases",
+  "stage": "store",
+  "role": "What you give up and what you gain.",
+  "cv": "On your CV: MongoDB, CouchDB. Also Redis and Qdrant in your platforms.",
+  "introHtml": "<p>&quot;NoSQL&quot; is not one thing. It is a group of stores that each gave up some SQL feature (joins, transactions, flexible queries) to gain something else (scale, write speed, simple operations). A deep answer always names <b>what was given up</b> and <b>what the access pattern is</b>.</p>",
+  "figures": [
+    {
+      "caption": "Cassandra, ScyllaDB, HBase, RocksDB and many others use this design. A classic B-tree database updates pages in place instead.",
+      "label": "LSM tree: writes go to commit log and memtable, flush to immutable SSTables, compaction merges them, reads check memtable then bloom filters then SSTables",
+      "svg": "<svg viewBox=\"0 0 760 262\" role=\"img\" aria-label=\"LSM tree: writes go to commit log and memtable, flush to immutable SSTables, compaction merges them, reads check memtable then bloom filters then SSTables\">\n<text x=\"20\" y=\"22\" class=\"tl\">WRITE PATH</text>\n<rect x=\"20\" y=\"34\" width=\"100\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"62\" class=\"tx\" text-anchor=\"middle\">Write</text>\n<rect x=\"170\" y=\"34\" width=\"140\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"240\" y=\"55\" class=\"tx\" text-anchor=\"middle\">Commit log</text><text x=\"240\" y=\"72\" class=\"tm\" text-anchor=\"middle\">append, for recovery</text>\n<rect x=\"360\" y=\"34\" width=\"140\" height=\"48\" rx=\"6\" class=\"bx ac\"></rect><text x=\"430\" y=\"55\" class=\"tx\" text-anchor=\"middle\">Memtable</text><text x=\"430\" y=\"72\" class=\"tm\" text-anchor=\"middle\">sorted, in RAM</text>\n<rect x=\"550\" y=\"34\" width=\"190\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"645\" y=\"55\" class=\"tx\" text-anchor=\"middle\">Flush to SSTable</text><text x=\"645\" y=\"72\" class=\"tm\" text-anchor=\"middle\">immutable file on disk</text>\n<path d=\"M120 58H168\" class=\"ar\"></path><path d=\"M310 58H358\" class=\"ar\"></path><path d=\"M500 58H548\" class=\"ar\"></path>\n<text x=\"20\" y=\"124\" class=\"tl\">BACKGROUND</text>\n<rect x=\"20\" y=\"136\" width=\"70\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"55\" y=\"161\" class=\"tm\" text-anchor=\"middle\">SSTable</text>\n<rect x=\"100\" y=\"136\" width=\"70\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"135\" y=\"161\" class=\"tm\" text-anchor=\"middle\">SSTable</text>\n<rect x=\"180\" y=\"136\" width=\"70\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"215\" y=\"161\" class=\"tm\" text-anchor=\"middle\">SSTable</text>\n<path d=\"M255 156H318\" class=\"ar\"></path><text x=\"258\" y=\"148\" class=\"tm\">compaction</text>\n<rect x=\"322\" y=\"130\" width=\"140\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"392\" y=\"153\" class=\"tx\" text-anchor=\"middle\">One merged file</text><text x=\"392\" y=\"170\" class=\"tm\" text-anchor=\"middle\">old versions and deletes gone</text>\n<text x=\"500\" y=\"124\" class=\"tl\">READ PATH</text>\n<text x=\"500\" y=\"146\" class=\"tm\">1 memtable</text><text x=\"500\" y=\"162\" class=\"tm\">2 bloom filter per SSTable</text><text x=\"500\" y=\"178\" class=\"tm\">3 only the SSTables that may hold the key</text>\n<text x=\"20\" y=\"222\" class=\"tm\">Writes are fast because they are sequential appends. The price is paid later: compaction work (write amplification)</text>\n<text x=\"20\" y=\"240\" class=\"tm\">and reads that may have to look in several files (read amplification). Deletes are tombstones until compaction removes them.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "the NoSQL families",
+      "caption": "FamilyExamplesData modelStrong atGives up",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Family</th><th>Examples</th><th>Data model</th><th>Strong at</th><th>Gives up</th></tr>\n<tr><td>Key-value</td><td>Redis, DynamoDB</td><td>Key to value</td><td>Very fast lookups, caching, sessions, counters</td><td>Queries by anything except the key</td></tr>\n<tr><td>Document</td><td>MongoDB, CouchDB</td><td>JSON-like documents</td><td>Flexible shape, data read together is stored together</td><td>Joins, strict constraints, cross-document rules</td></tr>\n<tr><td>Wide-column</td><td>Cassandra, ScyllaDB, HBase</td><td>Partition key plus sorted rows</td><td>Huge write volume, linear scaling, multi-datacentre</td><td>Ad hoc queries, joins, secondary indexes are weak</td></tr>\n<tr><td>Graph</td><td>Neo4j</td><td>Nodes and relationships</td><td>Deep relationship queries (friends of friends)</td><td>Simple horizontal scaling, bulk analytics</td></tr>\n<tr><td>Search / vector</td><td>Elasticsearch, Qdrant</td><td>Inverted index, vectors</td><td>Text relevance, similarity search</td><td>Being the source of truth, transactions</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "nq1",
+      "topic": "nosql",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why did NoSQL appear, what do you give up, and what does \"schemaless\" really mean?",
+      "answerHtml": "<div class=\"ans\">\n<p>Large web companies hit limits of one big relational server: write volume, data size, and availability across regions. Many NoSQL systems chose <b>horizontal scaling</b> and <b>simple operations</b> over rich queries and transactions. Today most of them also added features back (MongoDB has multi-document transactions, DynamoDB has transactions), so the line is less sharp.</p>\n<ul><li><b>Usually given up:</b> joins, flexible ad hoc queries, foreign keys, and cross-record transactions (or they are limited and slower).</li><li><b>&quot;Schemaless&quot; is really &quot;schema-on-read&quot;:</b> the database does not enforce a schema, so <b>your code</b> must handle every shape that ever existed in the data. The schema still exists. It just moved into the application.</li><li><b>Consequence:</b> old documents with old shapes stay forever unless you migrate them. Plan versioning (a <code>schemaVersion</code> field) and validation (MongoDB JSON schema validation) from day one.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I do not choose NoSQL because it is &quot;flexible&quot;. I choose it for a specific access pattern or scale need, and I accept that consistency rules become my code's job.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I do not choose NoSQL because it is &quot;flexible&quot;. I choose it for a specific access pattern or scale need, and I accept that consistency rules become my code's job.</div>",
+      "example": "",
+      "words": 163
+    },
+    {
+      "id": "nq2",
+      "topic": "nosql",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Explain CAP and PACELC correctly. What do people usually get wrong?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>CAP:</b> when a network <b>partition</b> happens (some nodes cannot talk to others), a replicated system must choose between <b>consistency</b> (reject or delay requests so every read sees the latest write) and <b>availability</b> (answer every request, maybe with stale data).</p>\n<ul><li><b>Common mistake 1, &quot;pick any two of three&quot;:</b> partitions will happen on a real network, so partition tolerance is not optional. The real choice is C or A <i>during a partition</i>.</li><li><b>Mistake 2:</b> treating CAP as a permanent label on a product. Many systems are <b>tunable</b> per request (Cassandra consistency levels, MongoDB write and read concerns).</li><li><b>Mistake 3:</b> forgetting that most of the time there is no partition. That is what <b>PACELC</b> adds: <b>P</b>artition: choose A or C. <b>E</b>lse (normal operation): choose <b>L</b>atency or <b>C</b>onsistency. Waiting for more replicas to confirm costs latency even when everything is healthy.</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Leaning</th><th>Behaviour in a partition</th><th>Examples (default settings)</th></tr>\n<tr><td>CP</td><td>The minority side stops accepting writes</td><td>MongoDB (majority writes), HBase, etcd, ZooKeeper</td></tr>\n<tr><td>AP</td><td>Both sides keep answering, conflicts fixed later</td><td>Cassandra, DynamoDB, CouchDB</td></tr>\n</table></div>\n<p>Note: &quot;consistency&quot; in CAP means <b>linearizability</b> (like a single copy). It is not the same as the &quot;C&quot; in ACID.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 181
+    },
+    {
+      "id": "nq3",
+      "topic": "nosql",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are quorums? Why does R + W > N give you strong reads, and where does it still fail?",
+      "answerHtml": "<div class=\"ans\">\n<p>With <b>N</b> replicas, a write waits for <b>W</b> acknowledgements and a read asks <b>R</b> replicas. If <b>R + W &gt; N</b>, every read set overlaps with every write set in at least one replica, so a read sees the latest acknowledged write.</p>\n<ul><li><b>N = 3, W = 2, R = 2:</b> 2 + 2 = 4 &gt; 3. Survives one node down for both reads and writes. A balanced default.</li><li><b>W = 1, R = N:</b> fast writes, slow reads. <b>W = N, R = 1:</b> fast reads, but one down node blocks writes.</li><li><b>W = 1, R = 1:</b> fastest, only eventual consistency.</li></ul>\n<p><b>Where it still fails:</b></p>\n<ul><li><b>Sloppy quorums and hinted handoff:</b> during failures, writes may go to other nodes, so the overlap guarantee is lost until repair.</li><li><b>Concurrent writes:</b> the quorum does not decide <i>which</i> write wins. You need a conflict rule (timestamps, versions).</li><li><b>Clock skew:</b> last-write-wins with timestamps can silently drop a newer write if a clock is wrong.</li><li><b>Partial failures:</b> a write that reaches fewer than W replicas reports failure but may still be visible later.</li></ul>\n<p>Repairs: <b>read repair</b> (fix stale replicas when a read finds a difference), <b>anti-entropy repair</b> (background comparison with Merkle trees), and hinted handoff.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 197
+    },
+    {
+      "id": "nq4",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "LSM tree vs B-tree. What are write, read, and space amplification?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>B-tree (PostgreSQL, MySQL InnoDB)</th><th>LSM tree (Cassandra, RocksDB)</th></tr>\n<tr><td>Write</td><td>Update pages in place: random I/O, plus a log</td><td>Append to log and memtable: sequential, very fast</td></tr>\n<tr><td>Read</td><td>One tree walk, predictable</td><td>May check memtable and several SSTables (bloom filters help)</td></tr>\n<tr><td>Space</td><td>Some page fragmentation</td><td>Old versions live until compaction (temporary extra space)</td></tr>\n<tr><td>Strength</td><td>Read-heavy, range scans, in-place updates</td><td>Write-heavy, time-series, ingestion</td></tr>\n<tr><td>Hidden cost</td><td>Random writes, bloat/vacuum</td><td>Compaction I/O spikes, tombstones</td></tr>\n</table></div>\n<ul><li><b>Write amplification:</b> bytes physically written per byte the user wrote. In LSM, data is rewritten again and again during compaction (can be 10 to 30 times). In B-trees, a small change rewrites a whole page.</li><li><b>Read amplification:</b> how many places must be checked for one read. LSM is higher without bloom filters.</li><li><b>Space amplification:</b> disk used per byte of live data.</li></ul>\n<p><b>Compaction strategies are the knobs:</b> size-tiered (less write amplification, more space and read cost, good for write-heavy), leveled (more write amplification, better reads and space, good for read-heavy), time-window (time-series with TTL, whole files expire together).</p>\n<p><b>Tombstone trap:</b> a delete writes a marker, and it must live for <code>gc_grace_seconds</code> (default 10 days in Cassandra) so replicas that missed the delete can learn it. Queues built on delete-heavy tables produce huge tombstone counts and slow reads.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 193
+    },
+    {
+      "id": "nq5",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you model data in Cassandra? Why \"query first\", and what is a bad partition?",
+      "answerHtml": "<div class=\"ans\">\n<p>In SQL you model the data, then write any query. In Cassandra you <b>list the queries first</b>, then design <b>one table per query</b>, and duplicate data between tables. There are no joins, and the only fast read is by <b>partition key</b>.</p>\n<ul><li><b>Partition key:</b> decides which nodes store the row (by hash). A query must give it, or it touches the whole cluster.</li><li><b>Clustering columns:</b> sort rows inside a partition, so range queries and &quot;latest N&quot; are fast and sequential.</li><li><b>Example:</b> &quot;last 20 messages in a chat room&quot;: <code>PRIMARY KEY ((room_id, month), sent_at)</code> with clustering order descending.</li></ul>\n<p><b>Bad partitions:</b></p>\n<ul><li><b>Unbounded growth:</b> <code>room_id</code> alone, forever. The partition becomes gigabytes. A common guideline is to keep partitions well under about 100 MB. Fix with a <b>time bucket</b> in the key (as in the example).</li><li><b>Hot partition:</b> one key gets most traffic (a celebrity user, a global counter). Fix with key salting or splitting.</li><li><b>Low cardinality:</b> a key like <code>country</code> puts everything on a few nodes.</li></ul>\n<p><code>ALLOW FILTERING</code> is a smell: it means a full scan. Secondary indexes only work well on low-load, low-cardinality cases. Counters and lightweight transactions (<code>IF NOT EXISTS</code>) exist but cost much more than normal writes.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 192
+    },
+    {
+      "id": "nq6",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "MongoDB: when do you embed and when do you reference? How do you choose a shard key and index order?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Embed vs reference:</b></p>\n<ul><li><b>Embed</b> when data is read together, the child belongs to one parent, and the list is small and bounded (order lines inside an order). One read, one atomic write.</li><li><b>Reference</b> when the child is shared, large, or grows without limit (a user's comments), or changes independently. Avoid <b>unbounded arrays</b>: documents have a 16 MB limit, and big arrays make updates slow.</li><li><b>Duplicate</b> a few stable fields (product name on an order line) to avoid lookups, and accept that a rename does not rewrite history.</li></ul>\n<p><b>Compound index order, the ESR rule:</b> <b>E</b>quality fields first, then <b>S</b>ort fields, then <b>R</b>ange fields. That lets the index serve the filter and the sort without an in-memory sort.</p>\n<p><b>Shard key</b> (hard to change, so choose carefully):</p>\n<ul><li><b>High cardinality:</b> many distinct values, so data can spread.</li><li><b>Even write distribution:</b> a monotonically increasing key (timestamp, ObjectId) sends all new writes to the last chunk, a <b>hot shard</b>. Use a <b>hashed</b> key for even writes (but range queries then scatter), or a compound key such as <code>(tenantId, hashedId)</code>.</li><li><b>Queries should include the shard key</b> (targeted), or they scatter-gather to every shard.</li></ul>\n<p><b>Consistency settings:</b> <code>w: &quot;majority&quot;</code> with <code>j: true</code> makes a write survive a primary failover. <code>readConcern: &quot;majority&quot;</code> avoids reading data that could be rolled back. Multi-document transactions work, but they are slower and a sign that the model may need rethinking.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 222
+    },
+    {
+      "id": "nq7",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why does consistent hashing exist? What go wrong with hash(key) % N, and what are virtual nodes?",
+      "answerHtml": "<div class=\"ans\">\n<p>With <code>node = hash(key) % N</code>, changing N from 5 to 6 changes the result for about <b>5 of 6 keys</b> (most of them). Nearly all data would have to move, and a cache cluster would lose almost its whole hit rate at once.</p>\n<p><b>Consistent hashing:</b> place nodes on a ring of hash values. A key belongs to the first node clockwise from its hash. When a node is added or removed, only the keys between it and its neighbour move, about <b>1/N</b> of the data.</p>\n<ul><li><b>Problem:</b> with few nodes, positions on the ring are uneven, so some nodes hold much more data.</li><li><b>Virtual nodes (vnodes):</b> each physical node takes many positions on the ring (for example 128). Load evens out, and a failed node's data spreads over many others instead of overloading one neighbour. A bigger machine can take more vnodes.</li><li><b>Replication:</b> the next N-1 distinct nodes on the ring hold the replicas.</li><li><b>Alternative:</b> fixed hash slots. Redis Cluster uses 16,384 slots, and moves slots between nodes.</li></ul>\n<p>Still not solved by hashing: a <b>hot key</b>. One very popular key lands on one node whatever the ring looks like. Use local caching, replicate that key, or split it into several sub-keys.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 198
+    },
+    {
+      "id": "nq8",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Redis: why is it fast even though it is single-threaded? How do RDB and AOF persistence differ?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Why fast:</b> all data is in memory, commands are simple operations on efficient data structures, and one thread executing commands means <b>no locks</b> and no context switching. Since Redis 6, extra I/O threads can handle network reading and writing, but commands still run on one thread.</li><li><b>Consequence:</b> one slow command (<code>KEYS *</code>, a huge <code>SMEMBERS</code>, a long Lua script) blocks <b>every</b> client. Use <code>SCAN</code>, bound your collections, and watch the slow log.</li><li><b>Data structures matter:</b> strings, hashes, lists, sets, <b>sorted sets</b> (leaderboards, rate limit windows, delayed jobs), <b>streams</b> (log with consumer groups), HyperLogLog (approximate unique counts in 12 KB), bitmaps.</li></ul>\n<div class=\"tw\"><table>\n<tr><th></th><th>RDB (snapshot)</th><th>AOF (append-only file)</th></tr>\n<tr><td>How</td><td>Point-in-time dump, fork and write</td><td>Logs every write command</td></tr>\n<tr><td>Data loss on crash</td><td>Everything since the last snapshot (minutes)</td><td><code>everysec</code>: about 1 second. <code>always</code>: almost none, slower.</td></tr>\n<tr><td>Restart speed</td><td>Fast, compact file</td><td>Slower, bigger file (rewrite compacts it)</td></tr>\n<tr><td>Cost</td><td>Fork can use extra memory (copy-on-write)</td><td>Disk writes, rewrite work</td></tr>\n</table></div>\n<p>Many setups use both. If Redis is only a cache, you may use neither. <b>Memory limit:</b> set <code>maxmemory</code> and an eviction policy (<code>allkeys-lru</code> for a cache). With <code>noeviction</code>, writes fail when memory is full. Never use a cache-configured Redis as the only copy of important data.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 190
+    },
+    {
+      "id": "nq9",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are cache stampede, penetration, and avalanche? How do you prevent each?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Problem</th><th>What happens</th><th>Defence</th></tr>\n<tr><td>Stampede (dog-pile)</td><td>A hot key expires, 5,000 requests all miss and hit the database together</td><td>Per-key lock or &quot;single flight&quot; (one request rebuilds, others wait). Serve slightly stale data while refreshing. Refresh before expiry.</td></tr>\n<tr><td>Penetration</td><td>Requests for keys that do not exist (random IDs, attacks) always miss and hit the database</td><td>Cache &quot;not found&quot; with a short TTL. Bloom filter of valid IDs. Input validation and rate limits.</td></tr>\n<tr><td>Avalanche</td><td>Many keys expire at the same moment, or the cache node dies, so the database takes all traffic</td><td>Random jitter on TTLs. Replicated cache. Rate limit and degrade gracefully when the cache is down.</td></tr>\n</table></div>\n<p><b>Cache patterns:</b> <b>cache-aside</b> (app reads cache, on miss reads DB and fills cache; most common, but there is a race where a stale value can be written back), <b>write-through</b> (write to cache and DB together), <b>write-behind</b> (write to cache, flush to DB later: fast, but data-loss risk).</p>\n<p><b>Invalidation</b> is the hard part. Prefer short TTLs plus delete-on-write, and accept a small staleness window that the business agrees to.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 167
+    },
+    {
+      "id": "nq10",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "CouchDB (and other multi-master stores): how are write conflicts detected and resolved?",
+      "answerHtml": "<div class=\"ans\">\n<p>CouchDB keeps a <b>revision tree</b> per document: each change has a <code>_rev</code> like <code>3-a1b2…</code> (a counter and a hash). An update must name the revision it is based on, otherwise the server answers <b>409 Conflict</b>. That is optimistic concurrency, like a version column.</p>\n<p>In a <b>multi-master</b> setup, two nodes (or an offline phone and a server) change the same document independently. When they replicate, both versions exist. CouchDB does <b>not</b> lose either:</p>\n<ul><li>It picks a <b>deterministic winner</b> (the same on every node) so reads agree, and keeps the other revisions as <b>conflicts</b>.</li><li>The application can look for conflicts and <b>merge</b> them, then delete the losing revisions.</li></ul>\n<p><b>Strategies in general:</b></p>\n<ul><li><b>Last-write-wins (LWW):</b> simple, but silently drops a write and depends on clocks.</li><li><b>Version vectors:</b> detect that two writes were concurrent (neither saw the other), so you know a conflict exists instead of guessing.</li><li><b>Application merge:</b> domain rules (union of two shopping carts).</li><li><b>CRDTs:</b> data types designed to merge automatically without conflicts (counters, sets, text). Good for collaborative or offline-first apps.</li></ul>\n<p><b>When CouchDB fits:</b> offline-first sync (mobile or edge devices that reconnect later). <b>When it does not:</b> complex queries, strict consistency, large analytics.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 187
+    },
+    {
+      "id": "nq11",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Polyglot persistence: how do you use several stores without losing the truth?",
+      "answerHtml": "<div class=\"ans\">\n<p>A real platform may use PostgreSQL (orders, users), Redis (cache, rate limits), Elasticsearch (search), Qdrant (vectors), and object storage (raw files). Each store is best at one access pattern. The danger is that the same fact lives in three places and they disagree.</p>\n<ul><li><b>One source of truth per fact.</b> Every other copy is a <b>derived view</b> that you can delete and rebuild. Write this down per entity.</li><li><b>Move changes by events, not by dual writes.</b> Writing to the DB and then to Elasticsearch in the same request fails halfway sooner or later. Use the <b>outbox pattern</b> or CDC (change data capture, for example Debezium) to publish changes reliably.</li><li><b>Idempotent, ordered consumers:</b> use the entity ID as the document ID and a version number, so a replayed or late event cannot overwrite newer data.</li><li><b>Rebuild path:</b> a job that re-reads the source and rebuilds the derived store (into a new index, then switch an alias). This is also your disaster recovery for that store.</li><li><b>Measure lag</b> between the source and each view, and tell the product team how stale each screen may be.</li><li><b>Cost of each new database:</b> backup, monitoring, upgrades, security, on-call skills. Add one only when you can name the requirement the others fail.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 200
+    },
+    {
+      "id": "sr-nos1",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "DynamoDB vs Cassandra vs MongoDB vs PostgreSQL JSONB. How do you pick when access patterns are known?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>DynamoDB</th><th>Cassandra</th><th>MongoDB</th><th>PostgreSQL + JSONB</th></tr>\n<tr><td>Model</td><td>Key-value / wide row; partition + sort key</td><td>Wide-column; partition + clustering key</td><td>Documents, rich queries and indexes</td><td>Relational + document columns</td></tr>\n<tr><td>Strength</td><td>Fully managed, predictable latency at any scale, serverless</td><td>Huge write throughput, multi-datacenter, you run it</td><td>Flexible schema, rich query language, aggregation pipeline, change streams</td><td>Transactions, joins, constraints, one system</td></tr>\n<tr><td>Weak</td><td>Query only by designed keys; hot partitions; cost surprises; AWS lock-in</td><td>Query-first modelling, no joins, tombstones, ops skill needed</td><td>Joins and multi-document transactions are costly; scale needs careful shard keys</td><td>Single-node write scale; large JSON updates rewrite the row</td></tr>\n<tr><td>Consistency</td><td>Eventual by default, strong reads option; transactions available</td><td>Tunable per query</td><td>Tunable (write and read concern)</td><td>Strong (ACID)</td></tr>\n<tr><td>Best for</td><td>Known key access at huge scale on AWS</td><td>Time series, messaging, IoT, always-on multi-region writes</td><td>Content and catalogs with varied fields</td><td>Most business apps, including flexible attributes</td></tr>\n</table></div>\n<ul><li><b>Start from the access patterns</b>: list the exact queries and their rate, the write rate, the data growth, the consistency need, and the transaction needs. If you cannot list queries yet, you are not ready for a key-value store.</li><li><b>Default:</b> PostgreSQL with JSONB for most products. Move to a specialised store only when a measured limit appears (write volume, latency at scale, multi-region).</li><li><b>DynamoDB single-table design</b> is powerful but makes new access patterns costly. Plan for index design (GSI) and think about migration paths.</li><li><b>Hidden costs:</b> operations skills (Cassandra), cost per request (DynamoDB), data modelling discipline, backup and restore, and the people who must be on call.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 228
+    },
+    {
+      "id": "sr-nos2",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do deletes and TTLs cause problems in LSM-based stores such as Cassandra? What are tombstones, and how do you design around them?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Immutable files:</b> an LSM store never changes a file in place. A delete writes a <b>tombstone</b> (a marker &quot;this key is deleted&quot;). The old value stays in older files until compaction removes it. A TTL expiry also becomes a tombstone.</li><li><b>Why tombstones must stay for a while (<code>gc_grace_seconds</code>, default 10 days in Cassandra):</b> a replica that was down must still learn about the delete. If the tombstone were removed too early, that replica could bring the deleted data back (&quot;zombie data&quot;).</li><li><b>Read problem:</b> a query that scans a partition must read <b>all tombstones</b> in its range, then ignore them. A queue-like pattern (insert, read, delete again and again in one partition) creates millions of tombstones, and reads become slow or fail (the tombstone failure threshold). This is a classic anti-pattern: <b>using Cassandra as a queue</b>.</li><li><b>Design around it:</b><ul><li><b>Time-bucketed partitions</b> (one partition per day or hour) and drop a whole bucket (expire it as a unit), instead of deleting row by row. With <b>TWCS</b> (TimeWindowCompactionStrategy) whole SSTables expire together at no cost.</li><li>Do not mix TTLs of very different lengths in one table or partition.</li><li>Avoid deleting individual cells in wide rows; prefer rewriting a full row, or model &quot;deleted&quot; as data with a later cleanup by bucket.</li><li>Query with narrow ranges; avoid unbounded scans.</li><li>Run repairs regularly (within <code>gc_grace_seconds</code>), so replicas agree before tombstones are purged.</li></ul></li><li><b>Same idea elsewhere:</b> in Elasticsearch deletes mark documents and merges clean them later; in PostgreSQL dead rows wait for vacuum; in RocksDB and Kafka compaction tombstones exist as well. A good answer links them: &quot;a delete is a write, and the space comes back later&quot;.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 263
+    },
+    {
+      "id": "dd-ns1",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How do NoSQL stores work inside? Explain LSM trees vs B-trees, consistent hashing and replication, quorum (R+W>N), tunable consistency, CAP and PACELC, and how Redis and MongoDB differ in storage and persistence.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>B-tree (most SQL engines):</b> data in sorted pages, updated <b>in place</b>. Fast reads and range scans; random writes cause page splits and random I/O; needs a WAL for safety.</li><li><b>LSM tree (Cassandra, RocksDB, HBase, ScyllaDB):</b> writes go to a <b>commit log</b> and an in-memory <b>memtable</b>, which is flushed as an immutable sorted file (<b>SSTable</b>). Background <b>compaction</b> merges files. Writes are sequential and fast. Reads may check several files, so <b>Bloom filters</b> and indexes avoid useless reads. Costs: <b>read amplification</b>, <b>write amplification</b> (compaction rewrites data), space amplification, and <b>tombstones</b> (deletes are markers that live until compaction; many tombstones slow reads).</li><li><b>Partitioning:</b> the key is hashed to decide the node. <b>Consistent hashing</b> places nodes (and virtual nodes) on a ring, so adding a node moves only a small part of the data. A bad partition key creates a <b>hot partition</b> (one celebrity, one tenant, a timestamp key that writes to one place). Design the key from the query: the partition key picks the node, the clustering key sorts data inside it.</li><li><b>Replication and quorum:</b> data is copied to N replicas. A write waits for W acknowledgements, a read asks R replicas. If <b>R + W &gt; N</b>, a read overlaps with the latest write (for example N=3, W=2, R=2). Lower values give speed and availability but possible stale reads. This is <b>tunable consistency</b> per request. Conflicts are resolved by timestamps (last write wins), version vectors, or CRDTs. Repair mechanisms: read repair, hinted handoff, anti-entropy (Merkle trees).</li><li><b>CAP:</b> during a network <b>partition</b> you choose consistency or availability. It says nothing about normal operation. <b>PACELC</b> adds: <b>E</b>lse (no partition), you still trade <b>L</b>atency for <b>C</b>onsistency. Most real choices are about this everyday trade-off.</li><li><b>MongoDB:</b> documents (BSON) in the WiredTiger engine (B-tree based, with compression and document-level concurrency). Replica set with a primary and automatic election; <b>write concern</b> (<code>majority</code>) and <b>read concern</b> control durability and visibility. Sharding with a shard key (a bad key means hot shards and scatter-gather queries; a shard key is hard to change). Multi-document transactions exist but cost more; model data so one document holds what changes together.</li><li><b>Redis:</b> data in <b>memory</b>, a single-threaded command executor (fast and simple, with no locks), rich types (hash, sorted set, stream). Persistence: <b>RDB</b> snapshots and/or <b>AOF</b> log (<code>appendfsync everysec</code> can lose about a second). Replication is asynchronous, so a failover can lose writes. Eviction policies (<code>allkeys-lru</code>) when memory is full. Big keys and slow commands (<code>KEYS *</code>) block everyone. Cluster mode shards by hash slots (16,384). It is a cache and a data structure server first; treat it as a primary store only if you accept its durability model.</li><li><b>Cassandra modelling rule:</b> <b>one table per query</b>, denormalise, no joins, and keep partitions bounded (for example, split time-series by day).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 448
+    },
+    {
+      "id": "dd-ns2",
+      "topic": "nosql",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "How do you choose a database in real life? Give a decision method, a comparison of PostgreSQL, MongoDB, Redis, Cassandra and Elasticsearch, and a polyglot example with safeguards.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Ask these questions in order:</b></p>\n<ol><li><b>What are the access patterns?</b> (Lookups by key, relational queries, text search, time-series, graph, analytics.) Write down the top 10 queries first.</li><li><b>What consistency do you need?</b> Money and stock: strong consistency and transactions. A feed or a counter: eventual is often fine.</li><li><b>How big and how fast?</b> Data size in 2 years, writes per second, read/write ratio, latency goals.</li><li><b>What shape is the data?</b> Fixed and related, or flexible documents?</li><li><b>Who operates it?</b> Skills, managed service availability, backup and restore, cost, licence (check the terms of your version), and where the data may live (GDPR, on-premise).</li></ol>\n<div class=\"tw\"><table>\n<tr><th>Store</th><th>Best for</th><th>Avoid for</th></tr>\n<tr><td><b>PostgreSQL</b></td><td>Default for most business systems: transactions, joins, JSONB, full text, extensions (pgvector)</td><td>Massive write scale across many nodes without extra tooling</td></tr>\n<tr><td><b>MongoDB</b></td><td>Document-shaped aggregates read and written together, flexible schema, product catalogues</td><td>Heavy cross-document relations and transactions</td></tr>\n<tr><td><b>Redis</b></td><td>Cache, sessions, rate limits, leaderboards, queues and locks (with care)</td><td>The only copy of important data</td></tr>\n<tr><td><b>Cassandra / Scylla</b></td><td>Huge write volume, time-series, known query patterns, multi-region</td><td>Ad-hoc queries, joins, small teams without experience</td></tr>\n<tr><td><b>Elasticsearch / OpenSearch</b></td><td>Full text, relevance, faceting, log search</td><td>Source of truth, transactions</td></tr>\n<tr><td><b>Vector DB or pgvector</b></td><td>Semantic search and RAG retrieval</td><td>Exact relational lookups</td></tr>\n</table></div>\n<p><b>Polyglot rules:</b> every new store adds operations, backups, monitoring, security, skills and failure modes. Add one only when the benefit is clear and PostgreSQL (with an extension) cannot do the job well enough. Keep one <b>source of truth</b>; other stores are <b>derived</b> copies that you can rebuild (events, CDC or outbox, with a reindex job).</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>An e-commerce platform keeps orders and stock in PostgreSQL (transactions), product search in Elasticsearch (relevance and facets), sessions and rate limits in Redis, and embeddings in Qdrant for recommendations. The product data flows from PostgreSQL through an outbox to Kafka and then to the search and vector indexes. When the search index is damaged, the team rebuilds it from PostgreSQL with a reindex job, so no data is lost.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>An e-commerce platform keeps orders and stock in PostgreSQL (transactions), product search in Elasticsearch (relevance and facets), sessions and rate limits in Redis, and embeddings in Qdrant for recommendations. The product data flows from PostgreSQL through an outbox to Kafka and then to the search and vector indexes. When the search index is damaged, the team rebuilds it from PostgreSQL with a reindex job, so no data is lost.</div>",
+      "words": 314
+    }
+  ],
+  "quiz": [
+    {
+      "id": "nosql-1",
+      "topic": "nosql",
+      "multi": false,
+      "question": "With N = 3 replicas, which setting gives strong reads through quorum overlap?",
+      "options": [
+        "W = 2 and R = 2",
+        "W = 1 and R = 1",
+        "W = 1 and R = 2",
+        "W = 0 and R = 3"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "R + W must be greater than N. 2 + 2 = 4 is greater than 3. W = 1 and R = 2 gives only 3. Sloppy quorums and clock skew can still cause surprises."
+    },
+    {
+      "id": "nosql-2",
+      "topic": "nosql",
+      "multi": true,
+      "question": "Which are traits of an LSM tree storage engine?",
+      "options": [
+        "Writes are sequential appends to a log and a memtable",
+        "Background compaction merges immutable files",
+        "Deletes create tombstones",
+        "Pages are updated in place on disk"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "In-place page updates are the B-tree style. An LSM tree trades read and write amplification for very fast writes."
+    },
+    {
+      "id": "nosql-3",
+      "topic": "nosql",
+      "multi": false,
+      "question": "What is wrong with node = hash(key) % N when you add a node?",
+      "options": [
+        "Most keys move to a different node",
+        "Nothing, it is ideal",
+        "It cannot hash strings",
+        "It always creates hot keys"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Consistent hashing moves only about 1/N of the keys. Virtual nodes even out the load."
+    },
+    {
+      "id": "nosql-4",
+      "topic": "nosql",
+      "multi": false,
+      "question": "A Cassandra table uses only room_id as the partition key, and some rooms grow forever. What is the usual fix?",
+      "options": [
+        "Add a time bucket (for example the month) to the partition key",
+        "Use ALLOW FILTERING",
+        "Add a secondary index on room_id",
+        "Store everything in one partition"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Unbounded partitions get huge and slow. A common guideline is to keep partitions well under about 100 MB."
+    },
+    {
+      "id": "nosql-5",
+      "topic": "nosql",
+      "multi": true,
+      "question": "Which measures help against cache stampede or avalanche?",
+      "options": [
+        "A per-key lock so only one request rebuilds the value",
+        "Random jitter on TTLs",
+        "Serving slightly stale data while refreshing in the background",
+        "Giving every key exactly the same TTL"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "The same TTL on every key makes many keys expire together, which causes an avalanche."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Usually given up",
+      "def": "joins, flexible ad hoc queries, foreign keys, and cross-record transactions (or they are limited and slower)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "\"Schemaless\" is really \"schema-on-read\"",
+      "def": "the database does not enforce a schema, so your code must handle every shape that ever existed in the data. The schema still exists. It just moved into the application",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consequence",
+      "def": "old documents with old shapes stay forever unless you migrate them. Plan versioning (a schemaVersion field) and validation (MongoDB JSON schema validation) from day one",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mistake 2",
+      "def": "treating CAP as a permanent label on a product. Many systems are tunable per request (Cassandra consistency levels, MongoDB write and read concerns)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mistake 3",
+      "def": "forgetting that most of the time there is no partition. That is what PACELC adds: P artition: choose A or C. E lse (normal operation): choose L atency or C onsistency. Waiting for more replicas to confirm costs latency even when everything is healthy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "W = 1, R = N",
+      "def": "fast writes, slow reads. W = N, R = 1: fast reads, but one down node blocks writes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "W = 1, R = 1",
+      "def": "fastest, only eventual consistency",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Sloppy quorums and hinted handoff",
+      "def": "during failures, writes may go to other nodes, so the overlap guarantee is lost until repair",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Concurrent writes",
+      "def": "the quorum does not decide which write wins. You need a conflict rule (timestamps, versions)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Clock skew",
+      "def": "last-write-wins with timestamps can silently drop a newer write if a clock is wrong",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Partial failures",
+      "def": "a write that reaches fewer than W replicas reports failure but may still be visible later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Write amplification",
+      "def": "bytes physically written per byte the user wrote. In LSM, data is rewritten again and again during compaction (can be 10 to 30 times). In B-trees, a small change rewrites a whole page",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Read amplification",
+      "def": "how many places must be checked for one read. LSM is higher without bloom filters",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Space amplification",
+      "def": "disk used per byte of live data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Partition key",
+      "def": "decides which nodes store the row (by hash). A query must give it, or it touches the whole cluster",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Clustering columns",
+      "def": "sort rows inside a partition, so range queries and \"latest N\" are fast and sequential",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unbounded growth",
+      "def": "room_id alone, forever. The partition becomes gigabytes. A common guideline is to keep partitions well under about 100 MB. Fix with a time bucket in the key (as in the example)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hot partition",
+      "def": "one key gets most traffic (a celebrity user, a global counter). Fix with key salting or splitting",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Low cardinality",
+      "def": "a key like country puts everything on a few nodes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "High cardinality",
+      "def": "many distinct values, so data can spread",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Even write distribution",
+      "def": "a monotonically increasing key (timestamp, ObjectId) sends all new writes to the last chunk, a hot shard . Use a hashed key for even writes (but range queries then scatter), or a compound key such as (tenantId, hashedId) ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Problem",
+      "def": "with few nodes, positions on the ring are uneven, so some nodes hold much more data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Virtual nodes (vnodes)",
+      "def": "each physical node takes many positions on the ring (for example 128). Load evens out, and a failed node's data spreads over many others instead of overloading one neighbour. A bigger machine can take more vnodes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Replication",
+      "def": "the next N-1 distinct nodes on the ring hold the replicas",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Alternative",
+      "def": "fixed hash slots. Redis Cluster uses 16,384 slots, and moves slots between nodes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why fast",
+      "def": "all data is in memory, commands are simple operations on efficient data structures, and one thread executing commands means no locks and no context switching. Since Redis 6, extra I/O threads can handle network reading and writing, but commands still run on…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data structures matter",
+      "def": "strings, hashes, lists, sets, sorted sets (leaderboards, rate limit windows, delayed jobs), streams (log with consumer groups), HyperLogLog (approximate unique counts in 12 KB), bitmaps",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Last-write-wins (LWW)",
+      "def": "simple, but silently drops a write and depends on clocks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Version vectors",
+      "def": "detect that two writes were concurrent (neither saw the other), so you know a conflict exists instead of guessing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Application merge",
+      "def": "domain rules (union of two shopping carts)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "CRDTs",
+      "def": "data types designed to merge automatically without conflicts (counters, sets, text). Good for collaborative or offline-first apps",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Idempotent, ordered consumers",
+      "def": "use the entity ID as the document ID and a version number, so a replayed or late event cannot overwrite newer data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rebuild path",
+      "def": "a job that re-reads the source and rebuilds the derived store (into a new index, then switch an alias). This is also your disaster recovery for that store",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cost of each new database",
+      "def": "backup, monitoring, upgrades, security, on-call skills. Add one only when you can name the requirement the others fail",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Default",
+      "def": "PostgreSQL with JSONB for most products. Move to a specialised store only when a measured limit appears (write volume, latency at scale, multi-region)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hidden costs",
+      "def": "operations skills (Cassandra), cost per request (DynamoDB), data modelling discipline, backup and restore, and the people who must be on call",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Immutable files",
+      "def": "an LSM store never changes a file in place. A delete writes a tombstone (a marker \"this key is deleted\"). The old value stays in older files until compaction removes it. A TTL expiry also becomes a tombstone",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Read problem",
+      "def": "a query that scans a partition must read all tombstones in its range, then ignore them. A queue-like pattern (insert, read, delete again and again in one partition) creates millions of tombstones, and reads become slow or fail (the tombstone failure thresho…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Design around it",
+      "def": "Time-bucketed partitions (one partition per day or hour) and drop a whole bucket (expire it as a unit), instead of deleting row by row. With TWCS (TimeWindowCompactionStrategy) whole SSTables expire together at no cost",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Same idea elsewhere",
+      "def": "in Elasticsearch deletes mark documents and merges clean them later; in PostgreSQL dead rows wait for vacuum; in RocksDB and Kafka compaction tombstones exist as well. A good answer links them: \"a delete is a write, and the space comes back later\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "B-tree (most SQL engines)",
+      "def": "data in sorted pages, updated in place . Fast reads and range scans; random writes cause page splits and random I/O; needs a WAL for safety",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Partitioning",
+      "def": "the key is hashed to decide the node. Consistent hashing places nodes (and virtual nodes) on a ring, so adding a node moves only a small part of the data. A bad partition key creates a hot partition (one celebrity, one tenant, a timestamp key that writes to…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "CAP",
+      "def": "during a network partition you choose consistency or availability. It says nothing about normal operation. PACELC adds: E lse (no partition), you still trade L atency for C onsistency. Most real choices are about this everyday trade-off",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cassandra modelling rule",
+      "def": "one table per query , denormalise, no joins, and keep partitions bounded (for example, split time-series by day)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Tombstone trap: a delete writes a marker, and it must live for gc_grace_seconds (default 10 days in Cassandra) so replicas that missed the delete can learn it. Queues built on delete-heavy tables produce huge tombstone counts and slow reads.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    },
+    {
+      "claim": "Unbounded growth: room_id alone, forever. The partition becomes gigabytes. A common guideline is to keep partitions well under about 100 MB. Fix with a time bucket in the key (as in the example).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    },
+    {
+      "claim": "Reference when the child is shared, large, or grows without limit (a user's comments), or changes independently. Avoid unbounded arrays: documents have a 16 MB limit, and big arrays make updates slow.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    },
+    {
+      "claim": "Data structures matter: strings, hashes, lists, sets, sorted sets (leaderboards, rate limit windows, delayed jobs), streams (log with consumer groups), HyperLogLog (approximate unique counts in 12 KB), bitmaps.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    },
+    {
+      "claim": "Why tombstones must stay for a while (gc_grace_seconds, default 10 days in Cassandra): a replica that was down must still learn about the delete. If the tombstone were removed too early, that replica could bring the deleted data back (\"zombie data\").",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    },
+    {
+      "claim": "How big and how fast? Data size in 2 years, writes per second, read/write ratio, latency goals.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "nosql"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Measure lag between the source and each view, and tell the product team how stale each screen may be.",
+      "source": "nosql"
+    },
+    {
+      "kind": "extracted",
+      "body": "Run repairs regularly (within gc_grace_seconds), so replicas agree before tombstones are purged.",
+      "source": "nosql"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Duplicate a few stable fields (product name on an order line) to avoid lookups, and accept that a rename does not rewrite history.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nq6",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Measure lag between the source and each view, and tell the product team how stale each screen may be.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "nq11",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Avoid deleting individual cells in wide rows; prefer rewriting a full row, or model &quot;deleted&quot; as data with a later cleanup by bucket.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-nos2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Query with narrow ranges; avoid unbounded scans.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-nos2",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 15,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 5,
+    "glossary": 44,
+    "numbers": 6,
+    "pitfalls": 4,
+    "drills": 2
+  },
+  "words": 3867
+}

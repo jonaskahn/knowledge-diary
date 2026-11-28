@@ -1,0 +1,74 @@
+{
+  "primer": "Isolation is a spectrum, and every point on it trades cost against blast radius. Shared everything is cheapest to run and upgrade but leaks when one query forgets a filter; a database per tenant costs the most and upgrades become an operations project. The interview answer is never one model for the whole system: pick per component, say what you give up, and name the one control that makes the cheap option safe.",
+  "pitch60": "I choose isolation per component, not per product. Shared app and schema for the many small tenants because operations dominate, with tenant id enforced in the data layer and a test that fails if a query misses it; separate schemas or a database for the few large or regulated ones. Then the noisy-neighbour controls: per-tenant rate limits, quotas on expensive resources, and separate queues by tier. Every choice I state the cost and the trigger that would make me revisit it.",
+  "prereqs": ["db"],
+  "explainer": "nosql.ring",
+  "probes": [
+    {
+      "q": "What is the one control that makes the pooled model safe?",
+      "why": "Tenant id enforced centrally, plus a test that a query cannot run without it. Isolation by convention is a future incident."
+    },
+    {
+      "q": "When would you move a tenant out of the pool?",
+      "why": "Regulation, contractual isolation, or a tenant whose load distorts everyone else's latency."
+    },
+    {
+      "q": "How do you stop one tenant from exhausting your LLM budget?",
+      "why": "Per-tenant quotas and rate limits measured in tokens, not requests."
+    }
+  ],
+  "refs": [
+    {
+      "id": "saas-tenancy",
+      "title": "AWS SaaS Factory: tenant isolation models",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-rls",
+      "title": "PostgreSQL: row security policies",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Write a test that opens a repository method without a tenant scope and asserts it throws. Run it in CI. That single test is worth more than any architecture diagram.",
+      "source": "tenancy"
+    },
+    {
+      "kind": "measure",
+      "body": "Add per-tenant latency and error rate to your dashboard. If you cannot answer 'which tenant is slow right now', isolation is theoretical.",
+      "source": "tenancy"
+    },
+    {
+      "kind": "draw",
+      "body": "Draw the isolation model for each component (app, database, search index, object storage, queues) on one page. Mixed answers are normal; unmixed answers are usually wrong.",
+      "source": "tenancy"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A support engineer sees another customer's records in a report.",
+      "cause": "Isolation depends on every query remembering a filter; one path (an admin export, a background job, a cache key) forgot it.",
+      "detect": "Cross-tenant tests on every repository method and on the read models; fuzz a foreign tenant id into each endpoint.",
+      "fix": "Enforce tenant scope in the data-access layer, prefer row-level security where the database supports it, and fail closed when the scope is missing.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Latency for every tenant spikes when one large customer runs a bulk operation.",
+      "cause": "Shared connection pools, shared queues and no per-tenant limits: the noisy neighbour consumes the shared budget.",
+      "detect": "Per-tenant latency percentiles: a flat median with a spiking tail for everyone else points at one tenant.",
+      "fix": "Per-tenant rate limits and quotas, separate queues or priority classes for tiers, and admission control on expensive endpoints.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Cadence multi-tenant orchestrators",
+      "claim": "Pooled application with per-tenant fairness controls.",
+      "star": "Situation: many tenants on shared workers. Task: keep one tenant from starving the rest. Action: per-tenant queues, quotas, fairness scheduling. Result: predictable latency for small tenants while large ones were throttled, not blocked."
+    }
+  ]
+}

@@ -1,0 +1,606 @@
+{
+  "id": "people",
+  "quizTopic": "people",
+  "name": "AI lead: people",
+  "title": "AI Team Lead: people and influence",
+  "stage": "lead",
+  "role": "Team, stakeholders and your story.",
+  "cv": "Target role: AI Team Lead. Questions about your team, your stakeholders, and your own story.",
+  "introHtml": "<p>These are behavioural questions. The interviewer wants proof that you can lead real people, not only design systems. Use this answer shape: <b>Situation (one sentence), your decision and why, what happened (with a number if you have one), and what you learned.</b> Choose stories that are <b>true</b>. A real story with a small result beats a perfect invented one, because the follow-up questions will test it.</p>",
+  "figures": [
+    {
+      "caption": "The same person needs different leadership for different tasks. A strong engineer can be a beginner at evaluation work.",
+      "label": "Delegation grid: skill versus motivation gives four styles: support, delegate, coach, direct",
+      "svg": "<svg viewBox=\"0 0 760 240\" role=\"img\" aria-label=\"Delegation grid: skill versus motivation gives four styles: support, delegate, coach, direct\">\n<text x=\"20\" y=\"70\" class=\"tl\">HIGH SKILL</text><text x=\"20\" y=\"162\" class=\"tl\">LOW SKILL</text>\n<rect x=\"150\" y=\"20\" width=\"280\" height=\"84\" rx=\"6\" class=\"bx\"></rect><text x=\"290\" y=\"46\" class=\"tx\" text-anchor=\"middle\">SUPPORT</text><text x=\"290\" y=\"66\" class=\"tm\" text-anchor=\"middle\">Listen. Find the blocker or overload.</text><text x=\"290\" y=\"84\" class=\"tm\" text-anchor=\"middle\">Give ownership back when ready.</text>\n<rect x=\"440\" y=\"20\" width=\"280\" height=\"84\" rx=\"6\" class=\"bx ac\"></rect><text x=\"580\" y=\"46\" class=\"tx\" text-anchor=\"middle\">DELEGATE</text><text x=\"580\" y=\"66\" class=\"tm\" text-anchor=\"middle\">Agree the outcome and limits.</text><text x=\"580\" y=\"84\" class=\"tm\" text-anchor=\"middle\">Step back. Review the result.</text>\n<rect x=\"150\" y=\"112\" width=\"280\" height=\"84\" rx=\"6\" class=\"bx\"></rect><text x=\"290\" y=\"138\" class=\"tx\" text-anchor=\"middle\">COACH</text><text x=\"290\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Explain why it matters. Ask questions.</text><text x=\"290\" y=\"176\" class=\"tm\" text-anchor=\"middle\">Break the task into small wins.</text>\n<rect x=\"440\" y=\"112\" width=\"280\" height=\"84\" rx=\"6\" class=\"bx\"></rect><text x=\"580\" y=\"138\" class=\"tx\" text-anchor=\"middle\">DIRECT</text><text x=\"580\" y=\"158\" class=\"tm\" text-anchor=\"middle\">Say what and how. Pair up.</text><text x=\"580\" y=\"176\" class=\"tm\" text-anchor=\"middle\">Check often, with short feedback.</text>\n<text x=\"290\" y=\"220\" class=\"tl\" text-anchor=\"middle\">LOW MOTIVATION</text><text x=\"580\" y=\"220\" class=\"tl\" text-anchor=\"middle\">HIGH MOTIVATION</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "what each role is judged on",
+      "caption": "RoleMain focusSuccess is measured byTime on codePeople management",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Role</th><th>Main focus</th><th>Success is measured by</th><th>Time on code</th><th>People management</th></tr>\n<tr><td>Senior engineer</td><td>Solve hard technical problems</td><td>Quality of own work</td><td>High</td><td>None, may mentor</td></tr>\n<tr><td>AI Team Lead</td><td>Deliver AI outcomes with a small team, set standards</td><td>Team results, quality, predictability, growth of people</td><td>Medium to low, mostly design and review</td><td>Day-to-day direction, often hiring input; formal reviews vary by company</td></tr>\n<tr><td>Engineering Manager</td><td>Build and run the team</td><td>Team health, hiring, delivery across projects</td><td>Low or none</td><td>Full: careers, performance, hiring</td></tr>\n<tr><td>Principal / Architect</td><td>Technical direction across teams</td><td>Quality of decisions and influence</td><td>Medium</td><td>None, influence without authority</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "pp1",
+      "topic": "people",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you run your team week to week?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>light, regular rhythm</b>: planning, a short sync, demos, a retrospective. No meeting without a purpose.</li>\n<li><b>1:1 meetings</b> with each person (usually every one or two weeks), about their goals and blockers, not only status.</li>\n<li><b>Written decisions</b> and a visible task board, so people do not depend on you to know what is going on.</li>\n<li>Protected <b>focus time</b>, and a clear way to handle urgent work.</li>\n<li>A <b>demo with real data</b> at the end of each cycle.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team of five AI engineers: Monday planning (30 min), a 10-minute asynchronous written update instead of a daily stand-up, Thursday demo of what works on real data, Friday retro every second week. The lead holds a 30-minute 1:1 with each person every week, and one day a week has no meetings. New incidents go through a simple channel with an on-call rotation, so one person is not interrupted all the time.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team of five AI engineers: Monday planning (30 min), a 10-minute asynchronous written update instead of a daily stand-up, Thursday demo of what works on real data, Friday retro every second week. The lead holds a 30-minute 1:1 with each person every week, and one day a week has no meetings. New incidents go through a simple channel with an on-call rotation, so one person is not interrupted all the time.</div>",
+      "words": 155
+    },
+    {
+      "id": "pp2",
+      "topic": "people",
+      "level": "b",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you onboard a new AI engineer so they are useful quickly?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>30-60-90 day plan</b> with clear goals: understand, contribute, own.</li>\n<li><b>Day-one readiness:</b> access, a working environment, a buddy.</li>\n<li><b>Good documentation</b>: architecture map, how to run evals, how to deploy, glossary.</li>\n<li>A <b>small real task in the first week</b> that ships to production (the first pull request).</li>\n<li>Regular <b>feedback</b> in the first weeks, and asking the new person what is confusing, so you fix the docs.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>Week 1: run the evaluation set locally, fix a small bug in the retrieval tests, ship it. Weeks 2 to 4: pair on a real ticket and present the result in the demo. Month 2: own a small component, for example one data source connector. Month 3: lead the design of a feature with a short design document. The new engineer also improves the onboarding page with everything that was unclear.<br><br><i>Your hook:</i> you created a documentation standard and generator for the plugilo and pluggy repos. Explain how it helps new people become productive, and how you would measure it (for example, time to first merged change).</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>Week 1: run the evaluation set locally, fix a small bug in the retrieval tests, ship it. Weeks 2 to 4: pair on a real ticket and present the result in the demo. Month 2: own a small component, for example one data source connector. Month 3: lead the design of a feature with a short design document. The new engineer also improves the onboarding page with everything that was unclear.<br><br><i>Your hook:</i> you created a documentation standard and generator for the plugilo and pluggy repos. Explain how it helps new people become productive, and how you would measure it (for example, time to first merged change).</div>",
+      "words": 177
+    },
+    {
+      "id": "pp3",
+      "topic": "people",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you delegate, and how do you avoid doing everything yourself?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Match the style to the <b>person and the task</b> (see the grid): direct, coach, support, or delegate.</li>\n<li>Delegate the <b>outcome</b>, not the steps: what, why, limits (time, budget, quality bar), and when you will check.</li>\n<li><b>Agree check-in points</b> up front, and do not take the work back at the first problem.</li>\n<li>Give <b>stretch tasks</b> with support, because delegation is also how people grow.</li>\n<li>Accept that the result may be <b>done differently</b> from how you would do it, if it meets the bar.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A mid-level engineer has never built an evaluation harness. The lead does not write it, and does not leave them alone either. They agree the outcome (&quot;a command that runs 200 questions and prints retrieval and answer scores&quot;), the quality bar (repeatable, runs in CI in under 10 minutes), and two check-ins: after the design sketch, and after the first working version. When the engineer gets stuck on judging answers, the lead asks questions, then shares one example of an LLM judge. In the demo, the engineer presents the harness, and the team adopts it.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A mid-level engineer has never built an evaluation harness. The lead does not write it, and does not leave them alone either. They agree the outcome (&quot;a command that runs 200 questions and prints retrieval and answer scores&quot;), the quality bar (repeatable, runs in CI in under 10 minutes), and two check-ins: after the design sketch, and after the first working version. When the engineer gets stuck on judging answers, the lead asks questions, then shares one example of an LLM judge. In the demo, the engineer presents the harness, and the team adopts it.</div>",
+      "words": 183
+    },
+    {
+      "id": "pp4",
+      "topic": "people",
+      "level": "i",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you hire AI engineers? What do you look for, and how do you keep the process fair?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>structured process</b>: the same questions for every candidate, a written scorecard, and a debrief where each interviewer gives evidence first.</li>\n<li>Signals that matter for AI work: <b>debugging and judgement</b>, an <b>evaluation mindset</b> (&quot;how would you know it works?&quot;), clear communication, learning speed, and honest &quot;I don't know&quot;.</li>\n<li>Test <b>real work</b> (a small design or debugging exercise), not trivia.</li>\n<li>Be aware of <b>bias</b>, and give the candidate a good experience and fast answers.</li>\n<li>Hire for <b>team gaps</b> (for example someone strong in data quality or evaluation), not for a copy of yourself.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The loop has three 45-minute rounds: (1) a short debugging exercise on a RAG pipeline that returns wrong answers, (2) a design discussion for a small multi-tenant chatbot, and (3) a talk about a past project and what went wrong in it. Each interviewer scores four dimensions (problem solving, AI and data judgement, engineering quality, collaboration) from 1 to 4 with written evidence. A candidate who knows many framework names but cannot say how to check answer quality scores lower than one who is less polished but builds a test set first.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The loop has three 45-minute rounds: (1) a short debugging exercise on a RAG pipeline that returns wrong answers, (2) a design discussion for a small multi-tenant chatbot, and (3) a talk about a past project and what went wrong in it. Each interviewer scores four dimensions (problem solving, AI and data judgement, engineering quality, collaboration) from 1 to 4 with written evidence. A candidate who knows many framework names but cannot say how to check answer quality scores lower than one who is less polished but builds a test set first.</div>",
+      "words": 190
+    },
+    {
+      "id": "pp5",
+      "topic": "people",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you build a review and quality culture in an AI team?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li><b>Code review for everything</b>, with a short checklist, kind and specific comments, and a fast turnaround.</li>\n<li><b>AI-specific rules:</b> prompts and configs are versioned and reviewed like code, and every change that affects answers must show an <b>eval result</b>.</li>\n<li><b>Design documents or ADRs</b> for decisions that are hard to reverse.</li>\n<li><b>Blameless post-mortems</b> and visible learning.</li>\n<li>You <b>set the example</b>: your own changes go through the same review.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The pull request template for the team has five lines: What changed? Prompt or model version changed (yes or no)? Eval run attached (link)? Cost impact? Rollback plan? After the template is introduced, silent prompt edits stop, because each one needs evidence. A weekly 30-minute &quot;failure review&quot; looks at three bad answers from production and asks which test would have caught each one.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The pull request template for the team has five lines: What changed? Prompt or model version changed (yes or no)? Eval run attached (link)? Cost impact? Rollback plan? After the template is introduced, silent prompt edits stop, because each one needs evidence. A weekly 30-minute &quot;failure review&quot; looks at three bad answers from production and asks which test would have caught each one.</div>",
+      "words": 135
+    },
+    {
+      "id": "pp6",
+      "topic": "people",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Two senior engineers disagree on an architecture decision. What do you do?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Separate <b>facts from preferences</b>. Ask each person to state the criteria (latency, cost, team skills, risk, time).</li>\n<li>Make the options <b>comparable</b>: a short design note with trade-offs, or a <b>time-boxed spike</b> with a measurement.</li>\n<li>Make the <b>decision yourself if needed</b>, explain the reasons, and record it. &quot;Disagree and commit.&quot;</li>\n<li>Keep it <b>respectful</b> and private if it becomes personal. Follow up later with both people.</li>\n<li>Agree <b>when to revisit</b> the decision.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>One engineer wants to build the orchestration with a graph framework, the other wants a small custom state machine. The lead asks both to implement the same two flows in two days and compare: lines of code, how easy it is to debug, how it handles retries and saved state, and onboarding time for a new person. The framework wins for state handling and tracing, the custom option wins on simplicity for the smallest flows. The decision: use the framework, write the reasons in an ADR, and review it in three months. Both engineers feel heard because the decision came from evidence.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>One engineer wants to build the orchestration with a graph framework, the other wants a small custom state machine. The lead asks both to implement the same two flows in two days and compare: lines of code, how easy it is to debug, how it handles retries and saved state, and onboarding time for a new person. The framework wins for state handling and tracing, the custom option wins on simplicity for the smallest flows. The decision: use the framework, write the reasons in an ADR, and review it in three months. Both engineers feel heard because the decision came from evidence.</div>",
+      "words": 178
+    },
+    {
+      "id": "pp7",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "One of your engineers is under-performing. What do you do?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li><b>Act early</b> and privately. Do not wait for the review period.</li>\n<li><b>Be specific</b>: describe observed behaviour and its impact, with examples, not labels.</li>\n<li>Look for the <b>root cause</b>: unclear expectations, missing skills, wrong task, personal problems, or low motivation.</li>\n<li>Agree a <b>support plan with a time frame</b>: goals, help, check-ins.</li>\n<li><b>Involve your manager or HR</b> when needed, and keep notes.</li>\n<li>Protect the team and the work, and stay <b>fair and humane</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>An engineer ships prompt changes without running the evaluation set, and two of them cause regressions. In a 1:1 the lead says: &quot;In the last month, three changes reached production without eval results, and two caused wrong answers. I want to understand what makes this hard.&quot; The engineer says the eval run takes 40 minutes and is hard to start. The lead and the engineer fix the tool (a single command, runs in 8 minutes), set the rule &quot;no eval, no merge&quot;, and check in after two weeks. The problem was the tooling, not the person. If it had been a skill gap, the plan would have been pairing and smaller tasks, with a clear end date.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>An engineer ships prompt changes without running the evaluation set, and two of them cause regressions. In a 1:1 the lead says: &quot;In the last month, three changes reached production without eval results, and two caused wrong answers. I want to understand what makes this hard.&quot; The engineer says the eval run takes 40 minutes and is hard to start. The lead and the engineer fix the tool (a single command, runs in 8 minutes), set the rule &quot;no eval, no merge&quot;, and check in after two weeks. The problem was the tooling, not the person. If it had been a skill gap, the plan would have been pairing and smaller tasks, with a clear end date.</div>",
+      "words": 194
+    },
+    {
+      "id": "pp8",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Data scientists and software engineers in your team do not work well together. How do you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Name the <b>real differences</b>: research speed vs production reliability, notebooks vs tested services, &quot;good enough model&quot; vs &quot;stable system&quot;.</li>\n<li><b>One shared definition of done</b>: tests, evaluation, monitoring, and documentation.</li>\n<li>A clear <b>path from notebook to service</b> (templates, shared libraries), and <b>pairing</b> across roles.</li>\n<li><b>Shared ownership</b> of the evaluation and of production incidents.</li>\n<li>Value both skills openly: researchers grow in engineering, engineers grow in data and evaluation.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A data scientist hands over a notebook with a good retrieval experiment. The engineer says it cannot be deployed, and the data scientist feels that the work is not valued. The lead organises a pairing week: they turn the notebook into a module with tests and the same evaluation harness, and the data scientist learns to package and deploy it. From then on, every experiment starts from a project template that already has the structure, tests and the eval command. The &quot;wall&quot; between the two groups becomes a shared pipeline.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A data scientist hands over a notebook with a good retrieval experiment. The engineer says it cannot be deployed, and the data scientist feels that the work is not valued. The lead organises a pairing week: they turn the notebook into a module with tests and the same evaluation harness, and the data scientist learns to package and deploy it. From then on, every experiment starts from a project template that already has the structure, tests and the eval command. The &quot;wall&quot; between the two groups becomes a shared pipeline.</div>",
+      "words": 162
+    },
+    {
+      "id": "pp9",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Leadership asks for a new AI feature every week. How do you prioritise and say no?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>single intake and prioritisation method</b> (impact, effort, risk, strategic fit), visible to everyone.</li>\n<li>Show <b>team capacity</b> and the trade-off: &quot;to add this, we delay that.&quot;</li>\n<li>Say no with <b>reasons and options</b>: later, smaller version, or a different solution.</li>\n<li>Use a <b>roadmap with themes</b> and room for urgent work, instead of a list of promises.</li>\n<li>Protect the team from <b>constant context switching</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The CEO says: &quot;Can we make the agent also write product descriptions, translate everything, and handle returns?&quot; The lead puts the three requests on a one-page table with impact, effort and risk, and shows the team's capacity for the quarter. Result: translation is cheap and valuable, so it goes first. Returns handling touches money and legal, so it needs a design phase and approval. Product descriptions are postponed. The CEO chooses with full information, and nobody was told a flat &quot;no&quot;.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The CEO says: &quot;Can we make the agent also write product descriptions, translate everything, and handle returns?&quot; The lead puts the three requests on a one-page table with impact, effort and risk, and shows the team's capacity for the quarter. Result: translation is cheap and valuable, so it goes first. Returns handling touches money and legal, so it needs a design phase and approval. Product descriptions are postponed. The CEO chooses with full information, and nobody was told a flat &quot;no&quot;.</div>",
+      "words": 149
+    },
+    {
+      "id": "pp10",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you explain AI results and risks to non-technical executives?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Start with the <b>decision and the business metric</b>, not with the model.</li>\n<li>Show <b>real examples</b> (two good, one bad), not only averages.</li>\n<li>Be honest about <b>uncertainty</b>: ranges, known failure cases, and what you are doing about them.</li>\n<li>Use <b>plain words</b> and a short, regular format (a one-page update).</li>\n<li>Bring <b>options with a recommendation</b>, not only problems.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>The weekly one-page update has four parts: (1) Decision needed this week, (2) Headline metric and trend (for example, &quot;answers with a correct source: up from last month&quot;), (3) Two real conversations, one good and one failure, with the fix, (4) Top risk and what we do about it. Executives stop asking &quot;is it accurate?&quot; and start asking &quot;which failure matters most for customers?&quot;, which is a better conversation.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>The weekly one-page update has four parts: (1) Decision needed this week, (2) Headline metric and trend (for example, &quot;answers with a correct source: up from last month&quot;), (3) Two real conversations, one good and one failure, with the fix, (4) Top risk and what we do about it. Executives stop asking &quot;is it accurate?&quot; and start asking &quot;which failure matters most for customers?&quot;, which is a better conversation.</div>",
+      "words": 131
+    },
+    {
+      "id": "pp11",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you keep the team healthy during hype, tight deadlines, and constant change?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>Watch the <b>early signs</b>: quiet people, late-night commits, more bugs, cynical comments.</li>\n<li>Keep a <b>sustainable pace</b>: realistic plans, limits on work in progress, protected focus time, a fair on-call rotation.</li>\n<li>Be the <b>shield</b>: absorb pressure, explain the &quot;why&quot; and the priorities, and say no upward when needed.</li>\n<li>Give <b>recognition</b> and show the impact of the work.</li>\n<li>Create room for <b>learning</b>, because people in AI worry about their skills falling behind.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>Before a big customer demo, two engineers work late for a week. The lead notices in the 1:1s that one of them is tired and irritated. After the demo, they plan a recovery: no new deadlines for a week, a retro about why the demo needed a rush, and a rule that the team does not commit to a customer date without a spike. They also give the tired engineer a stretch topic they chose, so the next weeks feel like growth and not only repair.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>Before a big customer demo, two engineers work late for a week. The lead notices in the 1:1s that one of them is tired and irritated. After the demo, they plan a recovery: no new deadlines for a week, a retro about why the demo needed a rush, and a rule that the team does not commit to a customer date without a spike. They also give the tired engineer a stretch topic they chose, so the next weeks feel like growth and not only repair.</div>",
+      "words": 162
+    },
+    {
+      "id": "pp12",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Tell me about a project that failed or a decision you got wrong.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>real</b> failure with a real cost, told without blaming others.</li>\n<li>What you <b>knew at the time</b> and why the decision looked reasonable.</li>\n<li>How you <b>found out</b> and what you did to limit the damage.</li>\n<li>The <b>concrete change</b> you made afterwards (a process, a check, a habit), and evidence that it worked.</li>\n<li>A calm tone: ownership without drama.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>&quot;We chose a complex agent design for a use case that needed a simple workflow. After six weeks, quality was unstable and hard to debug. I made the call to build the narrow workflow first, and I should have asked for a two-week spike with a baseline before committing the team. We delivered the simple version, and the agent version came later for one hard part only. Since then, every project of mine has a spike and a baseline before the architecture is chosen.&quot; Replace this with a true story.<br><br><i>Your hook:</i> think about your six years as CTO at BSSD (ILM, MDO, the AI chatbot and KnowledgeHub) or a Plugilo AI project. Pick a moment where scope, technology choice, or timing went wrong, and write it in four sentences: situation, decision, result, change.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>&quot;We chose a complex agent design for a use case that needed a simple workflow. After six weeks, quality was unstable and hard to debug. I made the call to build the narrow workflow first, and I should have asked for a two-week spike with a baseline before committing the team. We delivered the simple version, and the agent version came later for one hard part only. Since then, every project of mine has a spike and a baseline before the architecture is chosen.&quot; Replace this with a true story.<br><br><i>Your hook:</i> think about your six years as CTO at BSSD (ILM, MDO, the AI chatbot and KnowledgeHub) or a Plugilo AI project. Pick a moment where scope, technology choice, or timing went wrong, and write it in four sentences: situation, decision, result, change.</div>",
+      "words": 197
+    },
+    {
+      "id": "pp13",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "You were a CTO. Why do you want an AI team lead role now?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"pts\"><b>The interviewer expects</b><ul>\n<li>A <b>true, positive, forward-looking</b> reason. Not &quot;I was unhappy&quot; and not a story about people who were wrong.</li>\n<li>Show that you want the <b>role itself</b>: hands-on AI work, building a team around one product area, fast technical learning.</li>\n<li>Show what you <b>bring</b>: experience of the full company view, such as budgets, hiring, and customers, and that you will not compete with the manager above you.</li>\n<li>Answer the worry about <b>ego and fit</b> directly: you are happy to be measured by the team's results.</li>\n<li>Connect to <b>why this company</b>.</li></ul></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>&quot;As a CTO, much of my time went to budget, hiring and coordination. What I enjoyed most was building AI systems with a small team and seeing them used. In the last year, I have been the main hands-on engineer on several AI projects and I led a team of five on some of them. I want a role where I do exactly this, with more people and a clearer product focus. My CTO years gave me a view of costs, risks and customers that I can bring to the team.&quot; Use only the reasons that are true for you, and keep it short.<br><br><i>Tip:</i> practise this answer aloud until it takes under one minute. It is the question people prepare the least and need the most.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>&quot;As a CTO, much of my time went to budget, hiring and coordination. What I enjoyed most was building AI systems with a small team and seeing them used. In the last year, I have been the main hands-on engineer on several AI projects and I led a team of five on some of them. I want a role where I do exactly this, with more people and a clearer product focus. My CTO years gave me a view of costs, risks and customers that I can bring to the team.&quot; Use only the reasons that are true for you, and keep it short.<br><br><i>Tip:</i> practise this answer aloud until it takes under one minute. It is the question people prepare the least and need the most.</div>",
+      "words": 220
+    },
+    {
+      "id": "sr-pe1",
+      "topic": "people",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Engineering manager vs tech lead vs architect vs principal engineer: how do the roles differ, and which fits you?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Engineering manager</th><th>Tech lead</th><th>Architect</th><th>Principal / staff engineer</th></tr>\n<tr><td>Main focus</td><td><b>People</b> and delivery: hiring, growth, performance, team health</td><td><b>One team's</b> technical direction and quality, usually still codes</td><td><b>Cross-team</b> structure, standards, long-term design and trade-offs</td><td>Hardest technical problems across the company, influence without authority</td></tr>\n<tr><td>Output</td><td>A healthy team that delivers</td><td>Good designs, code reviews, unblocked team</td><td>Decisions, reference designs, ADRs, roadmaps</td><td>Technical strategy, prototypes, mentoring leads</td></tr>\n<tr><td>Typical week</td><td>1:1s, planning, hiring, stakeholders</td><td>Design, reviews, pairing, some coding</td><td>Reviews across teams, workshops, writing</td><td>Deep dives, spikes, cross-team projects</td></tr>\n<tr><td>Authority</td><td>Formal (hire, fire, promote)</td><td>Technical, often informal</td><td>Through trust and standards</td><td>Through expertise and trust</td></tr>\n<tr><td>Risk</td><td>Losing technical depth</td><td>Becoming a bottleneck or a &quot;super-IC&quot;</td><td>&quot;Ivory tower&quot;: designs without building</td><td>Isolation from real delivery</td></tr>\n</table></div>\n<ul><li><b>An AI team lead</b> often mixes tech lead and manager: you are responsible for delivery and the people <b>and</b> keep technical credibility. Say clearly which part is bigger in your role, and how you protect time for both.</li><li><b>Your story:</b> as CTO you managed people and strategy; as solution architect you design and still build. The AI lead role fits if you want to <b>multiply the team's output</b> and not only your own.</li><li><b>Honest self-check:</b> do you get energy from helping others grow, running a process, and making trade-offs with stakeholders? Or from solving a hard problem alone? Both are valid, and they lead to different paths (manager vs principal).</li><li><b>Dual career ladder:</b> good companies let engineers grow in the IC track without managing people. Ask how this company does it.</li><li><b>Interview tip:</b> do not claim all roles. Describe what you do <b>in practice</b> with examples, and what you want more of.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 247
+    },
+    {
+      "id": "sr-pe2",
+      "topic": "people",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do your best engineers leave, and what can a lead do early? How do you retain people without only using money?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Common reasons (from many surveys and experience):</b><ul><li><b>Growth stopped:</b> no new challenges, no path to the next level, unclear promotion rules.</li><li><b>Poor management:</b> micromanagement, no feedback, no trust, no protection from chaos. People leave managers more than companies.</li><li><b>Unclear impact:</b> they do not see why their work matters, or work gets cancelled again and again.</li><li><b>Unfairness:</b> pay gaps, credit going to the wrong people, &quot;hero&quot; culture, tolerance of a toxic high performer.</li><li><b>Burnout:</b> constant deadlines, on-call without relief, too much context switching.</li><li><b>Bad tools and tech debt:</b> they spend most time fighting the system.</li><li><b>Better offer elsewhere:</b> often the last push, not the first reason.</li></ul></li><li><b>Early signals:</b> less participation in discussions, less initiative, shorter answers in 1:1s, more sick days, a sudden interest in other teams' work, cynical comments.</li><li><b>What a lead can do:</b><ul><li><b>Regular, honest 1:1s</b> with a standard question set: &quot;What is energising or draining you? What do you want to learn next? What blocks you? What should I do differently?&quot;</li><li><b>Growth plans</b> with real stretch tasks (lead a design, own a service, present to leadership) and a clear picture of the next level.</li><li><b>Stay interviews:</b> ask the people you want to keep, before they leave, what would make them stay.</li><li><b>Autonomy and ownership:</b> give problems, not solutions. Let people own the outcome.</li><li><b>Fair recognition:</b> credit publicly, and fix pay gaps with your manager early. Know the market rates and the process for adjustments.</li><li><b>Protect focus:</b> limit work in progress, handle interruptions, and say no to new demands (see the prioritisation question).</li><li><b>Fix the system:</b> invest regularly in tooling and debt, and make on-call fair.</li><li><b>Deal with toxic behaviour</b> even from strong performers, because the rest of the team will notice.</li></ul></li><li><b>When someone still leaves:</b> do a calm exit conversation, learn from it, plan the knowledge transfer, and keep the relationship (they may return or recommend you).</li><li><b>Cost view:</b> replacing an engineer often costs many months of salary, plus lost knowledge and team morale. This is a good argument when you ask for budget for growth and tooling.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 321
+    },
+    {
+      "id": "dd-pp1",
+      "topic": "people",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "What lies under good people leadership? Explain psychological safety, delegation levels, feedback models, motivation, how to run performance and conflict conversations, and how to avoid hero culture and burnout.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Psychological safety</b> (Edmondson) is the belief that you will not be punished for asking questions, admitting mistakes, or disagreeing. Research on teams (such as Google's Project Aristotle) found it the strongest factor in team performance. You build it with <b>behaviour</b>: admit your own mistakes first, thank people for bad news, ask for dissent (&quot;what could go wrong?&quot;), run <b>blameless post-mortems</b> (ask &quot;how did the system allow this?&quot; and not &quot;who did this?&quot;). It is not &quot;being nice&quot;: high standards <b>and</b> safety together create a learning team.</li><li><b>Delegation levels:</b> from &quot;do what I say&quot; → &quot;research and recommend&quot; → &quot;decide, then tell me&quot; → &quot;decide fully&quot;. Match the level to the person's <b>skill and will</b> for <b>this</b> task (situational leadership). Delegate the <b>outcome and its boundaries</b> (context, why, quality bar, deadline, budget, how to ask for help), not step by step instructions. Check in at agreed points. Do not take the work back at the first mistake, and do not delegate and disappear.</li><li><b>Feedback:</b> use a simple structure like <b>SBI</b> (Situation, Behaviour, Impact): &quot;In yesterday's review (S), you interrupted Ana three times (B), and she stopped sharing ideas (I).&quot; Then ask for their view. Give <b>praise in public and criticism in private</b>, soon after the event, and about <b>behaviour</b>, not about personality. Ask for feedback on yourself too, and show what you changed.</li><li><b>Motivation:</b> for knowledge workers, long-lasting motivation comes more from <b>autonomy, mastery and purpose</b> (Pink) than from bonuses. Know each person's goals (growth, stability, impact), and connect work to them.</li><li><b>One-to-ones:</b> weekly or biweekly, 30 minutes, <b>their</b> agenda first. Topics: wellbeing, blockers, growth, feedback both ways. Never cancel it for a &quot;busy&quot; week; it is the main early-warning system.</li><li><b>Performance conversations:</b> start early, with facts and examples (not rumours), expectations in writing, a clear plan with dates and support, and follow-up. Distinguish a <b>skill</b> gap (train, pair), a <b>will</b> gap (understand why), and a <b>fit or context</b> problem (change the role or the situation). Involve HR early for serious cases, and be fair and consistent.</li><li><b>Conflict:</b> separate people from the problem; listen to each side alone first; find the <b>interests</b> behind positions; agree on facts; then talk together with clear rules. Technical conflicts: set criteria (data, a prototype, an ADR) and decide. If the team cannot agree after a time-box, the owner decides, everyone commits, and you review later with data.</li><li><b>Hero culture is a risk:</b> one person who solves everything creates a single point of failure and hides process problems. Spread knowledge (pairing, rotation, docs, runbooks), measure bus factor, and thank the people who prevent fires, not only those who put them out.</li><li><b>Burnout signals:</b> cynicism, a drop in quality, withdrawal, more sick days, working at night. Causes are often <b>workload, lack of control, unfair processes, unclear goals</b>. Act early: reduce load, remove noise, protect focus time, and respect on-call limits. Model healthy habits yourself.</li><li><b>Hiring:</b> define the role and the bar; use structured interviews with the same questions and a rubric; test the real work (a small realistic task) rather than puzzles; check for <b>skills the team lacks</b>, not only &quot;culture fit&quot;; reduce bias with several interviewers who score independently before discussing.</li><li><b>Remote and cross-time-zone teams:</b> write things down (decisions, context), use async updates, set overlap hours, rotate meeting times so one region does not always suffer, and make a place for informal contact.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 547
+    },
+    {
+      "id": "dd-pp2",
+      "topic": "people",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Real situations: how do you handle a brilliant but difficult engineer, an underperformer, a junior who is stuck, a team in conflict with product, and a request to cut the budget?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Situation</th><th>What a senior lead does</th></tr>\n<tr><td><b>Brilliant but difficult engineer</b> (rude in reviews, hoards knowledge)</td><td>Give specific SBI feedback and link the <b>impact on the team</b> (others stop contributing). Set clear expectations: &quot;technical skill is not enough; how we work counts too&quot;. Offer a role that uses the strength (mentoring, design reviews) with behaviour goals. Follow up. If nothing changes, act: a talented person who harms the team costs more than they give.</td></tr>\n<tr><td><b>Underperformer</b></td><td>First find the cause: unclear goals? wrong tasks? personal issues? skill gap? Talk early and privately, with examples. Write a short plan: expectations, support (pairing, training), checkpoints (2 to 4 weeks). Document the steps. If there is no improvement, follow the company process with HR, with respect.</td></tr>\n<tr><td><b>Junior who is stuck</b></td><td>Ask them what they tried (teach <b>how to get unstuck</b>: reproduce, search, 30-minute rule, then ask with a clear question). Pair for a part, then step back. Give small, safe tasks that grow. Praise the learning behaviour. Make asking for help normal.</td></tr>\n<tr><td><b>Team in conflict with product</b> (&quot;they keep changing scope&quot;)</td><td>Find the shared goal; show the cost of change with data (cycle time, rework). Introduce a regular planning rhythm, a clear intake (one place for requests), and a &quot;change costs a trade-off&quot; rule. Bring product into the sprint reviews and share the technical constraints early. Treat product as a partner, not an enemy.</td></tr>\n<tr><td><b>Budget cut of 20 percent</b></td><td>Be open with the team about what you know. List options with consequences (cloud cost, tools, scope, hiring plans, vendor contracts); cut <b>waste first</b> (unused licences, idle infrastructure, low-value features), protect quality and on-call health, and avoid a hidden quality loss. Ask the stakeholder to choose which outcomes to drop, with the trade-offs visible.</td></tr>\n<tr><td><b>An incident caused by a mistake</b></td><td>Protect the person, fix the system. Blameless post-mortem: timeline, contributing factors, what made the mistake easy, and 2 or 3 tracked actions (a guardrail, a test, an alert). Share the learning widely.</td></tr>\n<tr><td><b>Your manager asks for an impossible date</b></td><td>Do not say &quot;no&quot; or &quot;yes&quot; in the meeting. Show scope, risk and options with evidence: &quot;By that date we can deliver A and B with this risk; C needs 4 more weeks. Which do you prefer?&quot; Agree on a checkpoint.</td></tr>\n</table></div>\n<p><b>Behavioural answer format (STAR+):</b> <b>S</b>ituation, <b>T</b>ask, <b>A</b>ction (what <b>you</b> did, in steps), <b>R</b>esult (with a number if possible), plus <b>L</b>earning (&quot;what I would do differently&quot;). Interviewers listen for judgement, ownership, and honesty about mistakes. Prepare 5 true stories from your own career (a conflict, a failure, a hard decision, a success with a team, a change you led), and adapt them to different questions.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A strong engineer dominates design meetings and others stay silent. The lead talks privately, gives one clear example and its impact, and asks the engineer to <b>facilitate</b> the next design review by asking each person for input first. The lead then praises the change in front of the team. Within two months more people share ideas, and the engineer says the reviews became more useful for them too.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A strong engineer dominates design meetings and others stay silent. The lead talks privately, gives one clear example and its impact, and asks the engineer to <b>facilitate</b> the next design review by asking each person for input first. The lead then praises the change in front of the team. Within two months more people share ideas, and the engineer says the reviews became more useful for them too.</div>",
+      "words": 501
+    }
+  ],
+  "quiz": [
+    {
+      "id": "people-1",
+      "topic": "people",
+      "multi": false,
+      "question": "An engineer has the skill and the motivation for a task. Which leadership style fits?",
+      "options": [
+        "Delegate: agree the outcome and limits, then step back and review the result",
+        "Direct every step",
+        "Coach with many small tasks",
+        "Take the task back"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Match the style to the person and the task. The same engineer may need coaching on a new topic."
+    },
+    {
+      "id": "people-2",
+      "topic": "people",
+      "multi": false,
+      "question": "One of your engineers is under-performing. What is the best first step?",
+      "options": [
+        "A private, specific conversation early, to find the root cause",
+        "Wait for the yearly review",
+        "Discuss it with the whole team",
+        "Reassign their work silently"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Use observed behaviour and its impact, not labels. The cause may be tooling, unclear expectations or skills, and each needs a different plan."
+    },
+    {
+      "id": "people-3",
+      "topic": "people",
+      "multi": true,
+      "question": "Which practices make hiring more structured and fair?",
+      "options": [
+        "The same questions for every candidate",
+        "A written scorecard with evidence",
+        "A debrief where each interviewer gives evidence first",
+        "Choosing mainly by gut feeling after a friendly chat"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Hire for the team's gaps and test real work, not trivia."
+    },
+    {
+      "id": "people-4",
+      "topic": "people",
+      "multi": false,
+      "question": "Two senior engineers disagree about an architecture. What does a good lead do?",
+      "options": [
+        "Agree the criteria, run a time-boxed spike or comparison, decide, and record the reasons",
+        "Let the louder person win",
+        "Avoid the topic",
+        "Split the team in two"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Separate facts from preferences, then disagree and commit, and agree when to review the decision."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Day-one readiness",
+      "def": "access, a working environment, a buddy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "AI-specific rules",
+      "def": "prompts and configs are versioned and reviewed like code, and every change that affects answers must show an eval result ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Your story",
+      "def": "as CTO you managed people and strategy; as solution architect you design and still build. The AI lead role fits if you want to multiply the team's output and not only your own",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Honest self-check",
+      "def": "do you get energy from helping others grow, running a process, and making trade-offs with stakeholders? Or from solving a hard problem alone? Both are valid, and they lead to different paths (manager vs principal)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dual career ladder",
+      "def": "good companies let engineers grow in the IC track without managing people. Ask how this company does it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Interview tip",
+      "def": "do not claim all roles. Describe what you do in practice with examples, and what you want more of",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Growth stopped",
+      "def": "no new challenges, no path to the next level, unclear promotion rules",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Poor management",
+      "def": "micromanagement, no feedback, no trust, no protection from chaos. People leave managers more than companies",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unclear impact",
+      "def": "they do not see why their work matters, or work gets cancelled again and again",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unfairness",
+      "def": "pay gaps, credit going to the wrong people, \"hero\" culture, tolerance of a toxic high performer",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Burnout",
+      "def": "constant deadlines, on-call without relief, too much context switching",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bad tools and tech debt",
+      "def": "they spend most time fighting the system",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Better offer elsewhere",
+      "def": "often the last push, not the first reason",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Early signals",
+      "def": "less participation in discussions, less initiative, shorter answers in 1:1s, more sick days, a sudden interest in other teams' work, cynical comments",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What a lead can do",
+      "def": "Regular, honest 1:1s with a standard question set: \"What is energising or draining you? What do you want to learn next? What blocks you? What should I do differently?\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stay interviews",
+      "def": "ask the people you want to keep, before they leave, what would make them stay",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Autonomy and ownership",
+      "def": "give problems, not solutions. Let people own the outcome",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fair recognition",
+      "def": "credit publicly, and fix pay gaps with your manager early. Know the market rates and the process for adjustments",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Protect focus",
+      "def": "limit work in progress, handle interruptions, and say no to new demands (see the prioritisation question)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix the system",
+      "def": "invest regularly in tooling and debt, and make on-call fair",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When someone still leaves",
+      "def": "do a calm exit conversation, learn from it, plan the knowledge transfer, and keep the relationship (they may return or recommend you)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cost view",
+      "def": "replacing an engineer often costs many months of salary, plus lost knowledge and team morale. This is a good argument when you ask for budget for growth and tooling",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Feedback",
+      "def": "use a simple structure like SBI (Situation, Behaviour, Impact): \"In yesterday's review (S), you interrupted Ana three times (B), and she stopped sharing ideas (I).\" Then ask for their view. Give praise in public and criticism in private , soon after the eve…",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Motivation",
+      "def": "for knowledge workers, long-lasting motivation comes more from autonomy, mastery and purpose (Pink) than from bonuses. Know each person's goals (growth, stability, impact), and connect work to them",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "One-to-ones",
+      "def": "weekly or biweekly, 30 minutes, their agenda first. Topics: wellbeing, blockers, growth, feedback both ways. Never cancel it for a \"busy\" week; it is the main early-warning system",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Performance conversations",
+      "def": "start early, with facts and examples (not rumours), expectations in writing, a clear plan with dates and support, and follow-up. Distinguish a skill gap (train, pair), a will gap (understand why), and a fit or context problem (change the role or the situati…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Conflict",
+      "def": "separate people from the problem; listen to each side alone first; find the interests behind positions; agree on facts; then talk together with clear rules. Technical conflicts: set criteria (data, a prototype, an ADR) and decide. If the team cannot agree a…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hero culture is a risk",
+      "def": "one person who solves everything creates a single point of failure and hides process problems. Spread knowledge (pairing, rotation, docs, runbooks), measure bus factor, and thank the people who prevent fires, not only those who put them out",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Burnout signals",
+      "def": "cynicism, a drop in quality, withdrawal, more sick days, working at night. Causes are often workload, lack of control, unfair processes, unclear goals . Act early: reduce load, remove noise, protect focus time, and respect on-call limits. Model healthy habi…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hiring",
+      "def": "define the role and the bar; use structured interviews with the same questions and a rubric; test the real work (a small realistic task) rather than puzzles; check for skills the team lacks , not only \"culture fit\"; reduce bias with several interviewers who…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Remote and cross-time-zone teams",
+      "def": "write things down (decisions, context), use async updates, set overlap hours, rotate meeting times so one region does not always suffer, and make a place for informal contact",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "A 30-60-90 day plan with clear goals: understand, contribute, own.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "people"
+    },
+    {
+      "claim": "One-to-ones: weekly or biweekly, 30 minutes, their agenda first. Topics: wellbeing, blockers, growth, feedback both ways. Never cancel it for a \"busy\" week; it is the main early-warning system.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "people"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Test real work (a small design or debugging exercise), not trivia.",
+      "source": "people"
+    },
+    {
+      "kind": "extracted",
+      "body": "Keep it respectful and private if it becomes personal. Follow up later with both people.",
+      "source": "people"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use a roadmap with themes and room for urgent work, instead of a list of promises.",
+      "source": "people"
+    },
+    {
+      "kind": "extracted",
+      "body": "Start with the decision and the business metric, not with the model.",
+      "source": "people"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use plain words and a short, regular format (a one-page update).",
+      "source": "people"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Look for the root cause : unclear expectations, missing skills, wrong task, personal problems, or low motivation.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "pp7",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "A single intake and prioritisation method (impact, effort, risk, strategic fit), visible to everyone.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "pp9",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Be honest about uncertainty : ranges, known failure cases, and what you are doing about them.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "pp10",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "A real failure with a real cost, told without blaming others.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "pp12",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 17,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 31,
+    "numbers": 2,
+    "pitfalls": 4,
+    "drills": 5
+  },
+  "words": 4383
+}

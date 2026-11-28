@@ -1,0 +1,16 @@
+node_modules
+dist
+.svelte-kit
+.vite
+test-results
+playwright-report
+blob-report
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+smoke*.mjs
+dbg*.mjs
+shots.mjs
+check2.mjs

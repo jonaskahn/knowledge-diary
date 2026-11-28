@@ -1,0 +1,594 @@
+{
+  "id": "micro",
+  "quizTopic": "micro",
+  "name": "Microservices patterns",
+  "title": "Microservices patterns",
+  "stage": "shape",
+  "role": "Draws service borders and plans for network failure.",
+  "cv": "On your CV: MDO modular framework, ILM, microservices and SOA experience",
+  "introHtml": "<p>The earlier multi-tenant section asked <i>whether</i> to use microservices. This section is about <i>how</i> to make them work: boundaries, communication, failure, and data. The core idea: <b>a network call can fail, be slow, or run twice</b>, so every pattern here is a way to live with that.</p>",
+  "figures": [
+    {
+      "caption": "There is no single database transaction across services. A saga is a chain of local transactions, with an \"undo\" action for each step.",
+      "label": "Saga: orchestrator calls three services in order; when step 3 fails, compensating actions undo steps 2 and 1",
+      "svg": "<svg viewBox=\"0 0 760 244\" role=\"img\" aria-label=\"Saga: orchestrator calls three services in order; when step 3 fails, compensating actions undo steps 2 and 1\">\n<rect x=\"20\" y=\"84\" width=\"130\" height=\"64\" rx=\"6\" class=\"bx ac\"></rect><text x=\"85\" y=\"112\" class=\"tx\" text-anchor=\"middle\">Orchestrator</text><text x=\"85\" y=\"130\" class=\"tm\" text-anchor=\"middle\">order saga</text>\n<rect x=\"260\" y=\"20\" width=\"200\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"360\" y=\"47\" class=\"tx\" text-anchor=\"middle\">1 Reserve payment</text>\n<rect x=\"260\" y=\"94\" width=\"200\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"360\" y=\"121\" class=\"tx\" text-anchor=\"middle\">2 Reserve stock</text>\n<rect x=\"260\" y=\"168\" width=\"200\" height=\"44\" rx=\"6\" class=\"bx wn\"></rect><text x=\"360\" y=\"195\" class=\"tx\" text-anchor=\"middle\">3 Create shipment: fails</text>\n<rect x=\"540\" y=\"20\" width=\"200\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"640\" y=\"47\" class=\"tx\" text-anchor=\"middle\">Undo 1: refund payment</text>\n<rect x=\"540\" y=\"94\" width=\"200\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"640\" y=\"121\" class=\"tx\" text-anchor=\"middle\">Undo 2: release stock</text>\n<path d=\"M150 104L258 46\" class=\"ar\"></path><path d=\"M150 116H258\" class=\"ar\"></path><path d=\"M150 130L258 188\" class=\"ar\"></path>\n<path d=\"M460 190L538 128\" class=\"ar d\"></path><path d=\"M460 184L538 56\" class=\"ar d\"></path>\n<text x=\"480\" y=\"236\" class=\"tm\">dashed: compensating actions run after the failure</text>\n</svg>"
+    },
+    {
+      "caption": "A circuit breaker stops you from hammering a service that is already failing, and tests it carefully before trusting it again.",
+      "label": "Circuit breaker states: closed, open, half-open",
+      "svg": "<svg viewBox=\"0 0 760 196\" role=\"img\" aria-label=\"Circuit breaker states: closed, open, half-open\">\n<rect x=\"40\" y=\"60\" width=\"170\" height=\"54\" rx=\"6\" class=\"bx ac\"></rect><text x=\"125\" y=\"84\" class=\"tx\" text-anchor=\"middle\">CLOSED</text><text x=\"125\" y=\"101\" class=\"tm\" text-anchor=\"middle\">calls flow, errors counted</text>\n<rect x=\"295\" y=\"60\" width=\"170\" height=\"54\" rx=\"6\" class=\"bx wn\"></rect><text x=\"380\" y=\"84\" class=\"tx\" text-anchor=\"middle\">OPEN</text><text x=\"380\" y=\"101\" class=\"tm\" text-anchor=\"middle\">fail fast, no calls sent</text>\n<rect x=\"550\" y=\"60\" width=\"170\" height=\"54\" rx=\"6\" class=\"bx\"></rect><text x=\"635\" y=\"84\" class=\"tx\" text-anchor=\"middle\">HALF-OPEN</text><text x=\"635\" y=\"101\" class=\"tm\" text-anchor=\"middle\">a few test calls</text>\n<path d=\"M210 87H293\" class=\"ar\"></path><text x=\"216\" y=\"78\" class=\"tm\">error rate too high</text>\n<path d=\"M465 87H548\" class=\"ar\"></path><text x=\"480\" y=\"78\" class=\"tm\">after a wait time</text>\n<path d=\"M635 114V160H125V116\" class=\"ar\"></path><text x=\"330\" y=\"154\" class=\"tm\">test calls succeed: back to closed</text>\n<text x=\"20\" y=\"188\" class=\"tm\">If a test call fails in half-open, the breaker goes back to open and waits again.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "how services talk to each other",
+      "caption": "StyleCoupling in timeSpeed and sizeContractBest forMain risk",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Style</th><th>Coupling in time</th><th>Speed and size</th><th>Contract</th><th>Best for</th><th>Main risk</th></tr>\n<tr><td>REST / JSON</td><td>Caller waits</td><td>Medium, text payload</td><td>OpenAPI</td><td>Public APIs, simple internal calls</td><td>Chains of calls add latency and failure</td></tr>\n<tr><td>gRPC</td><td>Caller waits</td><td>Fast, small binary payload, streaming</td><td>Protobuf schema, generated clients</td><td>Internal service-to-service, high volume</td><td>Harder to debug by eye, browser support needs a proxy</td></tr>\n<tr><td>Messaging (events, queues)</td><td>None: sender does not wait</td><td>Depends on broker</td><td>Event schema</td><td>Workflows, notifications, integration across teams</td><td>Eventual consistency, duplicates, harder to follow the flow</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "ms1",
+      "topic": "micro",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you decide where one microservice ends and another begins?",
+      "answerHtml": "<div class=\"ans\">\n<p>Split by <b>business capability</b>, not by technical layer. In Domain-Driven Design this is a <b>bounded context</b>: an area where words have one clear meaning. &quot;Customer&quot; in billing and &quot;customer&quot; in support are different models, so they can be different services.</p>\n<ul><li><b>Good signs:</b> the service changes for one reason, one team can own it, and it owns its data.</li><li><b>Bad signs:</b> two services must change together for almost every feature, they share tables, or one cannot work without constant calls to the other. That is a distributed monolith.</li><li><b>Wrong split:</b> &quot;controller service&quot;, &quot;database service&quot;, &quot;utility service&quot;. These split layers, not business meaning.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I draw the boundary where the data and the team ownership naturally end. If I cannot, I keep it as a module in one service.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I draw the boundary where the data and the team ownership naturally end. If I cannot, I keep it as a module in one service.</div>",
+      "example": "",
+      "words": 127
+    },
+    {
+      "id": "ms2",
+      "topic": "micro",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why should each service have its own database? What do you lose?",
+      "answerHtml": "<div class=\"ans\">\n<p>If two services share tables, a schema change in one can break the other, so they can no longer deploy independently. The shared database becomes a hidden API with no version.</p>\n<ul><li><b>You gain:</b> independent deploys, freedom to pick the right database per service, clear ownership, and failure isolation.</li><li><b>You lose:</b> joins across services, and single database transactions across services.</li><li><b>How you cope:</b> call the owner's API, keep a local read copy updated by events, use sagas for multi-step changes, and accept eventual consistency where the business allows it.</li></ul>\n<p>&quot;Own database&quot; can mean a separate schema with separate credentials, not always a separate server. That is a practical first step.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 107
+    },
+    {
+      "id": "ms3",
+      "topic": "micro",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Synchronous REST vs asynchronous events. How do you choose?",
+      "answerHtml": "<div class=\"ans\">\n<p>Ask: <b>does the caller need the answer now to continue?</b></p>\n<ul><li><b>Yes (query, validation, &quot;is this price valid?&quot;):</b> synchronous call, with a timeout and a fallback.</li><li><b>No (send email, update search index, start a long process):</b> publish an event or put a job on a queue. The caller is not slowed by it, and a down consumer does not break the caller.</li></ul>\n<p>Danger of long synchronous chains: if A calls B, B calls C, and C calls D, then availability multiplies. Four services at 99.9 percent each give about 99.6 percent overall, and latency adds up. Fewer hops, or events instead of calls, give a more stable system.</p>\n<p>Danger of too many events: nobody can see the whole flow any more. You need tracing, event schemas, and clear ownership of each event.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 130
+    },
+    {
+      "id": "ms4",
+      "topic": "micro",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "API gateway vs service mesh vs BFF. What problem does each solve?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Piece</th><th>Where</th><th>Solves</th><th>Typical features</th></tr>\n<tr><td>API gateway</td><td>Edge: between outside clients and your services (north-south)</td><td>One entry point</td><td>Authentication, rate limits per tenant, routing, TLS, request logging</td></tr>\n<tr><td>Service mesh</td><td>Between services, as sidecars or node agents (east-west)</td><td>Service-to-service concerns without code</td><td>mTLS, retries, timeouts, traffic splitting, telemetry</td></tr>\n<tr><td>BFF (backend for frontend)</td><td>One small backend per client type (web, mobile)</td><td>Different clients need different data shapes</td><td>Aggregates several service calls into one response</td></tr>\n</table></div>\n<p>Do not add a mesh on day one. It adds latency, resource cost, and operational work. Add it when you have many services and need uniform mTLS and traffic control. Until then, a good gateway plus libraries such as Resilience4j is often enough.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 103
+    },
+    {
+      "id": "ms5",
+      "topic": "micro",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why can retries make an outage worse? What do timeouts, circuit breakers, and bulkheads add?",
+      "answerHtml": "<div class=\"ans\">\n<p>A slow service gets requests, callers time out and retry, so the slow service now gets <b>two or three times the load</b>. This is a <b>retry storm</b>. With several layers each retrying 3 times, one request can become 27.</p>\n<ul><li><b>Timeout:</b> never wait forever. Set it lower than the caller's own timeout.</li><li><b>Retry with backoff and jitter:</b> only for safe, idempotent calls, with a small limit. Prefer retrying at one layer only.</li><li><b>Circuit breaker:</b> after too many failures, stop calling for a while (see the diagram). The failing service gets time to recover, and callers fail fast.</li><li><b>Bulkhead:</b> separate thread pools or connection limits per dependency, so a slow payment service cannot use up all threads and block the product pages.</li><li><b>Fallback:</b> cached data or a simpler answer instead of an error, when the business allows it.</li></ul>\n<p>In Spring: Resilience4j (<code>@CircuitBreaker</code>, <code>@Retry</code>, <code>@Bulkhead</code>, <code>@RateLimiter</code>), or the same policies in a service mesh.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 147
+    },
+    {
+      "id": "ms6",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why not use a distributed transaction (2PC) across services? What is a saga?",
+      "answerHtml": "<div class=\"ans\">\n<p>Two-phase commit locks resources in every participant until all agree. In a microservice world that means: services must support it, locks are held across network calls, and one slow or dead participant blocks everyone. Message brokers and many NoSQL stores do not take part in it. It reduces availability, which is the opposite of why you chose microservices.</p>\n<p>A <b>saga</b> replaces one big transaction with <b>a sequence of local transactions</b>. If a step fails, earlier steps are undone with <b>compensating actions</b> (refund, release stock). It is eventually consistent, and the system can show an intermediate state (&quot;payment reserved, shipment pending&quot;).</p>\n<ul><li><b>Compensations must be idempotent</b> and may need retries.</li><li><b>Some actions cannot be undone</b> (an email was sent). Put them last, or design a &quot;correction&quot; instead of an undo.</li><li><b>Make the state visible:</b> an order status field (PENDING, CONFIRMED, FAILED) so users and support understand what is happening.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 145
+    },
+    {
+      "id": "ms7",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Saga orchestration vs choreography. When do you choose each?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Orchestration</th><th>Choreography</th></tr>\n<tr><td>Who controls the flow</td><td>A central coordinator (the diagram above)</td><td>Each service reacts to events and emits new ones</td></tr>\n<tr><td>Flow visibility</td><td>One place to read and monitor</td><td>Spread across services, hard to see the whole</td></tr>\n<tr><td>Coupling</td><td>Services depend on the orchestrator's commands</td><td>Services depend on event contracts only</td></tr>\n<tr><td>Adding a step</td><td>Change the orchestrator</td><td>Add a new subscriber, nobody else changes</td></tr>\n<tr><td>Risk</td><td>Orchestrator can become a &quot;god service&quot;</td><td>Cyclic dependencies and &quot;who triggers what?&quot; confusion</td></tr>\n<tr><td>Pick when</td><td>Complex flows with many steps, rules, and timeouts</td><td>Simple flows with 2 or 3 steps, or many independent reactions to one event</td></tr>\n</table></div>\n<p>Practical rule: start with choreography for simple reactions, move to orchestration (for example with a workflow engine such as Temporal or Camunda) when the flow gets complex enough that nobody can explain it from memory.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 123
+    },
+    {
+      "id": "ms8",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "You need data from three services for one screen. Why not just join across databases, and what are the options?",
+      "answerHtml": "<div class=\"ans\">\n<p>A cross-database join would put back the coupling that you removed. Options:</p>\n<ul><li><b>API composition:</b> a gateway or BFF calls the three services in parallel and merges the results. Simple, but latency is the slowest call, and one failure needs a fallback.</li><li><b>CQRS read model:</b> services publish events, and a separate read store (for example a search index or a table built for this screen) is updated from them. Very fast reads, but eventually consistent and more moving parts.</li><li><b>Local data copy:</b> keep the few fields you need from another service in your own table, updated by events (for example the customer name on an order).</li></ul>\n<p>Choose composition first for low volume and fresh data. Choose a read model when the screen is hot, needs filtering or search across services, or one service is too slow.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 133
+    },
+    {
+      "id": "ms9",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is observability a must in microservices? What do you put in place?",
+      "answerHtml": "<div class=\"ans\">\n<p>In a monolith, a stack trace shows the problem. In microservices, one user click can cross 8 services, and the slow part may be anywhere. Without tracing you debug by guessing.</p>\n<ul><li><b>Distributed tracing:</b> a trace ID is created at the edge and passed on in headers (W3C <code>traceparent</code>). In Spring Boot 3, Micrometer Tracing with OpenTelemetry does this. You can see a waterfall of every hop.</li><li><b>Correlation in logs:</b> put the trace ID and tenant ID in every log line (structured JSON), so you can search all services for one request.</li><li><b>Metrics:</b> RED per service and endpoint: Rate, Errors, Duration. Plus saturation (pool usage, queue depth).</li><li><b>Alerts on symptoms:</b> user-facing errors and latency (SLOs), not only CPU.</li><li><b>Health probes:</b> Actuator liveness and readiness groups map to the Kubernetes probes.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 125
+    },
+    {
+      "id": "ms10",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do teams change APIs without breaking others? Why is contract testing useful?",
+      "answerHtml": "<div class=\"ans\">\n<p>Independent deployment only works if you do not break your consumers. Two sides:</p>\n<ul><li><b>Compatible changes:</b> add optional fields, never remove or rename fields in place, never change the meaning of a field. Consumers must ignore unknown fields (the &quot;tolerant reader&quot; rule).</li><li><b>When you must break:</b> version the API (<code>/v2</code> or a header), run both versions, give a deprecation date, and track who still uses v1.</li><li><b>Contract tests (for example Pact or Spring Cloud Contract):</b> each consumer writes down what it needs. The provider's build checks that it still satisfies every consumer. You find a break in CI, before deployment.</li></ul>\n<p>Why not just end-to-end tests? They are slow, flaky, and need all services running. Contract tests are fast and tell you exactly which consumer you would break.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 124
+    },
+    {
+      "id": "ms11",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How would you move a large monolith to microservices without a \"big bang\" rewrite?",
+      "answerHtml": "<div class=\"ans\">\n<p>Use the <b>strangler fig</b> approach: put a facade (gateway or proxy) in front of the monolith, then move one capability at a time to a new service. The facade routes each request to old or new code. Over time the monolith shrinks.</p>\n<ul><li><b>1. Make the monolith modular first.</b> If it has no internal boundaries, splitting it only spreads the tangle over the network.</li><li><b>2. Pick the first slice carefully:</b> high business value or high change rate, few dependencies, clear data ownership. Not the most tangled part.</li><li><b>3. Split the data last or carefully:</b> use events or a synchronisation step while both sides run. An anti-corruption layer keeps the new model clean.</li><li><b>4. Run in parallel</b> and compare results (shadow traffic) before switching users over.</li><li><b>5. Measure:</b> deploy frequency, lead time, incident rate. Stop splitting when the benefit is gone.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I do not migrate for fashion. I move the pieces where independent deployment or scaling gives a measurable gain, and I keep the rest as a well-structured monolith.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I do not migrate for fashion. I move the pieces where independent deployment or scaling gives a measurable gain, and I keep the rest as a well-structured monolith.</div>",
+      "example": "",
+      "words": 166
+    },
+    {
+      "id": "sr-ms1",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "REST vs gRPC vs GraphQL vs async messaging for service communication. How do you choose?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>REST (JSON)</th><th>gRPC</th><th>GraphQL</th><th>Messaging</th></tr>\n<tr><td>Contract</td><td>OpenAPI (optional)</td><td><b>Protobuf</b> schema, strict</td><td>Typed schema</td><td>Event schema (Avro, Protobuf)</td></tr>\n<tr><td>Performance</td><td>Good</td><td><b>Best</b>: binary, HTTP/2, streaming</td><td>One round-trip for many things, but heavy server work</td><td>Async, buffers load</td></tr>\n<tr><td>Browser and tooling</td><td><b>Easiest</b>, caches, curl</td><td>Needs gRPC-Web or a proxy for browsers</td><td>Good for frontends</td><td>Not for request/response UI calls</td></tr>\n<tr><td>Coupling</td><td>Medium</td><td>Higher (generated stubs)</td><td>Client chooses fields: flexible</td><td><b>Lowest</b> in time</td></tr>\n<tr><td>Risks</td><td>Over-fetching, many versions</td><td>Harder debugging, load balancing needs care (long-lived HTTP/2 connections)</td><td>N+1 on the server, expensive queries, caching and rate limiting are harder</td><td>Eventual consistency, ordering, duplicates</td></tr>\n<tr><td>Best for</td><td>Public APIs, simple CRUD</td><td>Internal low-latency calls, streaming, polyglot teams</td><td>BFF for web and mobile apps with varied screens</td><td>Integration, workflows, fan-out</td></tr>\n</table></div>\n<ul><li><b>Typical mix:</b> REST or GraphQL at the edge for clients, gRPC for chatty internal calls, events for cross-domain facts.</li><li><b>Do not make a &quot;sync chain&quot;:</b> many synchronous hops multiply latency and reduce availability. Prefer events when the caller does not need the answer now.</li><li><b>Compatibility rules differ:</b> Protobuf never reuse field numbers; REST add optional fields; GraphQL deprecate fields before removal.</li><li><b>Deadlines:</b> gRPC has built-in deadline propagation. In REST you pass a timeout header yourself.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 166
+    },
+    {
+      "id": "sr-ms2",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do microservice projects fail for organisational reasons? Think about ownership, team topology and the platform.",
+      "answerHtml": "<div class=\"ans\">\n<p>Most failed microservice projects do not fail because of the technology. They fail because the <b>organisation</b> was not ready for the extra work.</p>\n<ul><li><b>Conway's law:</b> the architecture copies the communication structure of the organisation. If three teams must change one service, or one team owns twelve, the boundaries are wrong. Design the teams and the services <b>together</b> (the &quot;inverse Conway manoeuvre&quot;).</li><li><b>You build it, you run it:</b> a team that owns a service must also be on call for it, with dashboards and alerts. Without ownership, services become &quot;orphans&quot; that nobody dares to touch.</li><li><b>The platform is a prerequisite:</b> before many services, you need CI/CD templates, a service catalogue, logging, metrics and tracing, secrets, a standard base image, and a paved road for new services. Without it, each team invents its own, and cost and risk multiply. A <b>platform team</b> that treats other teams as customers helps (Team Topologies: stream-aligned teams, platform team, enabling team).</li><li><b>Cognitive load:</b> each team can handle only so much. If a team owns too many services, quality drops. Keep the number of services per team small.</li><li><b>Wrong size:</b> &quot;nano-services&quot; create network and release overhead with no gain. Start with bigger, domain-based services (or a modular monolith) and split when needed.</li><li><b>Missing standards where they matter:</b> API style, error format, versioning rules, logging fields, security. Too many standards slow people down, too few create chaos. Use lightweight guidelines and automatic checks.</li><li><b>Distributed debugging and incidents:</b> if nobody can see a request across services, an incident takes hours. Invest in tracing and a shared incident process.</li><li><b>Cost:</b> more services mean more pipelines, more pods, more licences, and more on-call. Include this in the business case.</li><li><b>Interview point:</b> say &quot;I would first ask about teams, release pain and ownership, and only then talk about technology&quot;.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 289
+    },
+    {
+      "id": "dd-ms1",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How do services find and call each other? Compare DNS, client-side and server-side load balancing, a service mesh, and an API gateway. Why can load balancing look fine and still overload one pod?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Mechanism</th><th>How</th><th>Good</th><th>Watch out</th></tr>\n<tr><td><b>Kubernetes Service (kube-proxy)</b></td><td>A virtual IP that rules map to a Pod IP, chosen <b>per connection</b></td><td>Simple, no code</td><td>Long-lived connections stay on one Pod</td></tr>\n<tr><td><b>Client-side LB</b> (Spring Cloud LoadBalancer, gRPC)</td><td>The client gets all endpoints and picks one per request</td><td>Per-request balancing, smarter policies</td><td>Client logic in every language; stale endpoint lists</td></tr>\n<tr><td><b>Server-side LB</b> (NGINX, Envoy, cloud LB)</td><td>A proxy in the middle</td><td>Central, can do retries, TLS, limits</td><td>An extra hop; the proxy must be scaled and made highly available</td></tr>\n<tr><td><b>Service mesh</b> (Istio, Linkerd)</td><td>A sidecar proxy (or per-node proxy) next to each service handles the traffic</td><td>mTLS, retries, timeouts, traffic splitting, telemetry, without code changes</td><td>Resource overhead, complexity, a new thing to debug and upgrade</td></tr>\n<tr><td><b>API gateway</b></td><td>The edge entry for external clients</td><td>Auth, rate limit, routing, request shaping</td><td>Becomes a bottleneck or a logic dump if used for business rules</td></tr>\n</table></div>\n<ul><li><b>The gRPC trap:</b> gRPC (HTTP/2) keeps one long connection and multiplexes requests. A plain Service balances <b>connections</b>, so after a scale-up the new Pods get <b>no traffic</b> and old Pods stay hot. Fix: client-side balancing with a headless Service, or an L7 proxy (Envoy) that balances per request, or periodic connection recycling (max connection age).</li><li><b>Balancing policy:</b> round robin ignores that requests have different costs. &quot;Least requests&quot; or &quot;power of two choices&quot; with active health and outlier detection is better.</li><li><b>Health and removal:</b> a failing instance must be removed fast. Combine readiness probes, outlier ejection (stop sending to an instance that returns many 5xx), and retries <b>to a different instance</b>.</li><li><b>Retries need rules:</b> only idempotent calls, with a budget (see the retry storm question). A mesh retry plus an application retry plus a gateway retry multiply.</li><li><b>Do you need a mesh?</b> Often not at first. Consider it when you need uniform mTLS, fine traffic control (canary by percentage), and consistent telemetry across many languages, and when you have the people to run it. A library approach (Resilience4j, Micrometer) is simpler for a one-language fleet.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 311
+    },
+    {
+      "id": "dd-ms2",
+      "topic": "micro",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "You must break a monolith into services. How do you decide where to cut, what to extract first, and how to move the data safely?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Before cutting, find the real seams:</b></p>\n<ul><li><b>Business capabilities and language:</b> run an event storming workshop with the business, find bounded contexts (words that change meaning between teams, like &quot;customer&quot; in sales and in billing).</li><li><b>Evidence from the code:</b> look at the <b>git history</b> for <b>change coupling</b> (files that always change together), at which modules call which (a dependency graph), and at which tables are joined together. Modules with few dependencies are cheap to extract.</li><li><b>Pain-driven reasons:</b> parts with a very different <b>scaling</b> need, a very different <b>release speed</b>, a separate team, or a risky dependency (a legacy library). Extract where a real benefit exists.</li></ul>\n<p><b>Order of extraction:</b></p>\n<ul><li>Start with something <b>valuable but low risk</b>: a clear boundary, few data ties, not the heart of the transaction flow. For example notifications, document generation, search, or a reporting service.</li><li>Do <b>not</b> start with the core (orders and payments) or the most tangled part. Learn the process on an easier piece first.</li></ul>\n<p><b>Steps (strangler fig):</b></p>\n<ul><li><b>1. Modularise inside the monolith first:</b> clean package borders, a public API per module, no shared tables across modules (Spring Modulith or ArchUnit rules). Many teams stop here and are happy.</li><li><b>2. Put a facade or router in front:</b> an interface (inside the monolith) or a gateway rule that sends calls for the capability to old or new code.</li><li><b>3. Build the new service</b> behind the same contract, and run it <b>in shadow</b> or with a small percentage of traffic. Compare results.</li><li><b>4. Move the data:</b> first the service owns its tables inside the shared database (separate schema, access only through the service). Then give it its own database. The monolith reads the data through an API or an event-fed copy. Use <b>CDC or the outbox</b> to keep copies in sync during the move.</li><li><b>5. Switch over gradually</b> (feature flag, canary, per-tenant), keep the old path for a rollback window, then delete it.</li></ul>\n<p><b>Hard parts:</b> foreign keys and joins across the new border (replace with ID references and API or event data), transactions that span modules (turn into sagas or accept eventual consistency), shared reference data, reports that join everything (move them to a read model or warehouse), and authentication and tenant context propagation.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team plans 15 microservices from a monolith. After a git analysis they see that most changes happen in three areas, and most of the code is stable. They extract only those three areas, plus the PDF generator that needs special scaling. The rest stays as a modular monolith. They get 80 percent of the benefit with 20 percent of the operational cost.</div>\n<p><b>Do not:</b> rewrite everything from scratch (&quot;big bang&quot;), split by technical layer (a &quot;database service&quot;), or create services without a team to own them.</p>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team plans 15 microservices from a monolith. After a git analysis they see that most changes happen in three areas, and most of the code is stable. They extract only those three areas, plus the PDF generator that needs special scaling. The rest stays as a modular monolith. They get 80 percent of the benefit with 20 percent of the operational cost.</div>",
+      "words": 449
+    }
+  ],
+  "quiz": [
+    {
+      "id": "micro-1",
+      "topic": "micro",
+      "multi": false,
+      "question": "Why avoid two-phase commit (2PC) across microservices?",
+      "options": [
+        "It holds locks across network calls, and one slow participant blocks everyone",
+        "It is faster than sagas",
+        "It works with every message broker",
+        "It needs no coordinator"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A saga uses local transactions with compensating actions instead, and accepts eventual consistency."
+    },
+    {
+      "id": "micro-2",
+      "topic": "micro",
+      "multi": true,
+      "question": "Which help prevent a retry storm?",
+      "options": [
+        "Timeouts on every call",
+        "Backoff with jitter and a retry limit",
+        "A circuit breaker",
+        "Retrying 3 times at every layer of the call chain"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Retries at every layer multiply the load: three layers with 3 retries each can turn 1 request into 27."
+    },
+    {
+      "id": "micro-3",
+      "topic": "micro",
+      "multi": false,
+      "question": "Saga orchestration is usually better than choreography when:",
+      "options": [
+        "The flow is complex, with many steps, rules and timeouts",
+        "The flow has only two simple reactions",
+        "You want no central visibility",
+        "There is only one service"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A central orchestrator is easier to read and monitor. Choreography suits simple flows."
+    },
+    {
+      "id": "micro-4",
+      "topic": "micro",
+      "multi": false,
+      "question": "Which API change is backward compatible for existing consumers?",
+      "options": [
+        "Adding a new optional field",
+        "Renaming a field",
+        "Changing the meaning of a field",
+        "Removing a field"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Consumers should ignore unknown fields (the tolerant reader rule). For breaking changes, version the API and set a deprecation date."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Good signs",
+      "def": "the service changes for one reason, one team can own it, and it owns its data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bad signs",
+      "def": "two services must change together for almost every feature, they share tables, or one cannot work without constant calls to the other. That is a distributed monolith",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrong split",
+      "def": "\"controller service\", \"database service\", \"utility service\". These split layers, not business meaning",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "You gain",
+      "def": "independent deploys, freedom to pick the right database per service, clear ownership, and failure isolation",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "You lose",
+      "def": "joins across services, and single database transactions across services",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "How you cope",
+      "def": "call the owner's API, keep a local read copy updated by events, use sagas for multi-step changes, and accept eventual consistency where the business allows it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeout",
+      "def": "never wait forever. Set it lower than the caller's own timeout",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retry with backoff and jitter",
+      "def": "only for safe, idempotent calls, with a small limit. Prefer retrying at one layer only",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Circuit breaker",
+      "def": "after too many failures, stop calling for a while (see the diagram). The failing service gets time to recover, and callers fail fast",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bulkhead",
+      "def": "separate thread pools or connection limits per dependency, so a slow payment service cannot use up all threads and block the product pages",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fallback",
+      "def": "cached data or a simpler answer instead of an error, when the business allows it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "API composition",
+      "def": "a gateway or BFF calls the three services in parallel and merges the results. Simple, but latency is the slowest call, and one failure needs a fallback",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "CQRS read model",
+      "def": "services publish events, and a separate read store (for example a search index or a table built for this screen) is updated from them. Very fast reads, but eventually consistent and more moving parts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Local data copy",
+      "def": "keep the few fields you need from another service in your own table, updated by events (for example the customer name on an order)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Distributed tracing",
+      "def": "a trace ID is created at the edge and passed on in headers (W3C traceparent ). In Spring Boot 3, Micrometer Tracing with OpenTelemetry does this. You can see a waterfall of every hop",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Correlation in logs",
+      "def": "put the trace ID and tenant ID in every log line (structured JSON), so you can search all services for one request",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Metrics",
+      "def": "RED per service and endpoint: Rate, Errors, Duration. Plus saturation (pool usage, queue depth)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Alerts on symptoms",
+      "def": "user-facing errors and latency (SLOs), not only CPU",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Health probes",
+      "def": "Actuator liveness and readiness groups map to the Kubernetes probes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Compatible changes",
+      "def": "add optional fields, never remove or rename fields in place, never change the meaning of a field. Consumers must ignore unknown fields (the \"tolerant reader\" rule)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When you must break",
+      "def": "version the API ( /v2 or a header), run both versions, give a deprecation date, and track who still uses v1",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Typical mix",
+      "def": "REST or GraphQL at the edge for clients, gRPC for chatty internal calls, events for cross-domain facts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Do not make a \"sync chain\"",
+      "def": "many synchronous hops multiply latency and reduce availability. Prefer events when the caller does not need the answer now",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Compatibility rules differ",
+      "def": "Protobuf never reuse field numbers; REST add optional fields; GraphQL deprecate fields before removal",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deadlines",
+      "def": "gRPC has built-in deadline propagation. In REST you pass a timeout header yourself",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Conway's law",
+      "def": "the architecture copies the communication structure of the organisation. If three teams must change one service, or one team owns twelve, the boundaries are wrong. Design the teams and the services together (the \"inverse Conway manoeuvre\")",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "You build it, you run it",
+      "def": "a team that owns a service must also be on call for it, with dashboards and alerts. Without ownership, services become \"orphans\" that nobody dares to touch",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "The platform is a prerequisite",
+      "def": "before many services, you need CI/CD templates, a service catalogue, logging, metrics and tracing, secrets, a standard base image, and a paved road for new services. Without it, each team invents its own, and cost and risk multiply. A platform team that tre…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cognitive load",
+      "def": "each team can handle only so much. If a team owns too many services, quality drops. Keep the number of services per team small",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wrong size",
+      "def": "\"nano-services\" create network and release overhead with no gain. Start with bigger, domain-based services (or a modular monolith) and split when needed",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Missing standards where they matter",
+      "def": "API style, error format, versioning rules, logging fields, security. Too many standards slow people down, too few create chaos. Use lightweight guidelines and automatic checks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Distributed debugging and incidents",
+      "def": "if nobody can see a request across services, an incident takes hours. Invest in tracing and a shared incident process",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Interview point",
+      "def": "say \"I would first ask about teams, release pain and ownership, and only then talk about technology\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "The gRPC trap",
+      "def": "gRPC (HTTP/2) keeps one long connection and multiplexes requests. A plain Service balances connections , so after a scale-up the new Pods get no traffic and old Pods stay hot. Fix: client-side balancing with a headless Service, or an L7 proxy (Envoy) that b…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Balancing policy",
+      "def": "round robin ignores that requests have different costs. \"Least requests\" or \"power of two choices\" with active health and outlier detection is better",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Health and removal",
+      "def": "a failing instance must be removed fast. Combine readiness probes, outlier ejection (stop sending to an instance that returns many 5xx), and retries to a different instance ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retries need rules",
+      "def": "only idempotent calls, with a budget (see the retry storm question). A mesh retry plus an application retry plus a gateway retry multiply",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Business capabilities and language",
+      "def": "run an event storming workshop with the business, find bounded contexts (words that change meaning between teams, like \"customer\" in sales and in billing)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Evidence from the code",
+      "def": "look at the git history for change coupling (files that always change together), at which modules call which (a dependency graph), and at which tables are joined together. Modules with few dependencies are cheap to extract",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pain-driven reasons",
+      "def": "parts with a very different scaling need, a very different release speed , a separate team, or a risky dependency (a legacy library). Extract where a real benefit exists",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Danger of long synchronous chains: if A calls B, B calls C, and C calls D, then availability multiplies. Four services at 99.9 percent each give about 99.6 percent overall, and latency adds up. Fewer hops, or events instead of calls, give a more stable system.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "micro"
+    }
+  ],
+  "drills": [],
+  "pitfalls": [
+    {
+      "symptom": "Some actions cannot be undone (an email was sent). Put them last, or design a &quot;correction&quot; instead of an undo.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ms6",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 15,
+    "tables": 1,
+    "figures": 2,
+    "quiz": 4,
+    "glossary": 40,
+    "numbers": 1,
+    "pitfalls": 1,
+    "drills": 0
+  },
+  "words": 3142
+}

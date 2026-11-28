@@ -1,0 +1,610 @@
+{
+  "id": "events",
+  "quizTopic": "events",
+  "name": "Event-driven pipelines",
+  "title": "Event-driven pipelines (RabbitMQ, Redis)",
+  "stage": "move",
+  "role": "The basics: queues, duplicates, retries.",
+  "cv": "On your CV: DTP4a on FastAPI, RabbitMQ, Redis, PostgreSQL",
+  "introHtml": "<p>Messaging questions are really about <b>failure</b>. Networks drop, workers crash, messages arrive twice. A strong answer says what happens in each case and who cleans up.</p>",
+  "figures": [
+    {
+      "caption": "A failed message does not disappear and does not loop forever: it waits in a retry queue, then ends in a dead-letter queue for a human to inspect.",
+      "label": "Message flow with retry queue, dead-letter queue and Redis for deduplication",
+      "svg": "<svg viewBox=\"0 0 760 252\" role=\"img\" aria-label=\"Message flow with retry queue, dead-letter queue and Redis for deduplication\">\n<rect x=\"20\" y=\"96\" width=\"100\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"116\" class=\"tx\" text-anchor=\"middle\">Producer</text><text x=\"70\" y=\"132\" class=\"tm\" text-anchor=\"middle\">API or crawler</text>\n<rect x=\"160\" y=\"96\" width=\"100\" height=\"48\" rx=\"6\" class=\"bx ac\"></rect><text x=\"210\" y=\"116\" class=\"tx\" text-anchor=\"middle\">Exchange</text><text x=\"210\" y=\"132\" class=\"tm\" text-anchor=\"middle\">routing rules</text>\n<rect x=\"320\" y=\"40\" width=\"140\" height=\"44\" rx=\"6\" class=\"bx ac\"></rect><text x=\"390\" y=\"67\" class=\"tx\" text-anchor=\"middle\">Queue: tasks</text>\n<rect x=\"320\" y=\"114\" width=\"140\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"390\" y=\"141\" class=\"tx\" text-anchor=\"middle\">Queue: retry (TTL)</text>\n<rect x=\"320\" y=\"188\" width=\"140\" height=\"44\" rx=\"6\" class=\"bx wn\"></rect><text x=\"390\" y=\"215\" class=\"tx\" text-anchor=\"middle\">Dead-letter queue</text>\n<rect x=\"540\" y=\"40\" width=\"150\" height=\"44\" rx=\"6\" class=\"bx\"></rect><text x=\"615\" y=\"67\" class=\"tx\" text-anchor=\"middle\">Workers × N</text>\n<rect x=\"560\" y=\"176\" width=\"160\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"640\" y=\"196\" class=\"tx\" text-anchor=\"middle\">Redis</text><text x=\"640\" y=\"212\" class=\"tm\" text-anchor=\"middle\">dedupe keys, locks</text>\n<path d=\"M120 120H158\" class=\"ar\"></path><path d=\"M260 108L318 66\" class=\"ar\"></path><path d=\"M460 62H538\" class=\"ar\"></path>\n<path d=\"M580 84V136H462\" class=\"ar\"></path><text x=\"486\" y=\"128\" class=\"tm\">nack</text>\n<path d=\"M390 114V86\" class=\"ar d\"></path><text x=\"398\" y=\"104\" class=\"tm\">after TTL</text>\n<path d=\"M390 158V186\" class=\"ar d\"></path><text x=\"398\" y=\"177\" class=\"tm\">after 5 failures</text>\n<path d=\"M660 84V174\" class=\"ar d\"></path><text x=\"668\" y=\"134\" class=\"tm\">seen this ID?</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "RabbitMQ, Kafka, Redis Streams",
+      "caption": "ToolModelReplay old messagesRoutingBest for",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Tool</th><th>Model</th><th>Replay old messages</th><th>Routing</th><th>Best for</th></tr>\n<tr><td>RabbitMQ</td><td>Smart broker, queues, ack per message</td><td>No (message is removed after ack)</td><td>Very flexible (exchanges, bindings)</td><td>Task queues: crawl jobs, ETL steps, per-tenant routing</td></tr>\n<tr><td>Kafka</td><td>Distributed log, consumers track an offset</td><td>Yes, by offset</td><td>Topics and partitions</td><td>High-volume event streams, audit, analytics, replay</td></tr>\n<tr><td>Redis Streams / lists</td><td>In-memory, simple consumer groups</td><td>Limited by memory</td><td>Basic</td><td>Light, fast jobs when losing a few on a crash is acceptable</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "ev1",
+      "topic": "events",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why put a queue between two services instead of calling an API directly?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Buffering:</b> a crawler can produce 1000 pages in a minute while the embedding step handles 100. The queue holds the rest instead of crashing the slow step.</li><li><b>Decoupling:</b> if the consumer is down for 10 minutes, the producer keeps working.</li><li><b>Scaling:</b> add more workers to the same queue, no code change.</li><li><b>Retry:</b> a failed job stays in the system and can be tried again.</li></ul>\n<p>The price: the result is not instant (<c>[asynchronous]</c>), the flow is harder to debug, and you must handle duplicates. For a request that needs an immediate answer, a direct call is better.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 93
+    },
+    {
+      "id": "ev2",
+      "topic": "events",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Work queue vs publish/subscribe. What is the difference?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Work queue (competing consumers):</b> each message goes to <i>one</i> worker. Use it to share work: &quot;crawl this URL&quot;.</p>\n<p><b>Pub/sub (fan-out):</b> each message goes to <i>every</i> subscriber. Use it for events many parts care about: &quot;page crawled&quot; is useful to the indexer, the metrics service, and the notifier.</p>\n<p>In RabbitMQ, both use exchanges. A <i>fanout</i> or <i>topic</i> exchange copies a message to several queues, and each queue has its own set of competing workers. That combines both ideas.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 77
+    },
+    {
+      "id": "ev3",
+      "topic": "events",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do duplicate messages happen, and what does \"at-least-once\" mean?",
+      "answerHtml": "<div class=\"ans\">\n<p>A worker processes a message and then sends an <b>ack</b>. If the worker crashes after the work but <i>before</i> the ack, the broker thinks it failed and delivers the message again. The work happened twice.</p>\n<ul><li><b>At-most-once:</b> ack first, then work. A crash loses the message. Fast and simple, but unsafe for important data.</li><li><b>At-least-once:</b> work first, then ack. A crash causes a duplicate. This is the normal, safe choice.</li></ul>\n<p>So with at-least-once, your consumers must be <b>idempotent</b>: doing the same message twice gives the same result as doing it once.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 89
+    },
+    {
+      "id": "ev4",
+      "topic": "events",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you make a consumer idempotent? Give two ways.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Natural idempotency:</b> design the operation so repeating it is harmless. &quot;Set page status to indexed&quot; is safe to repeat. &quot;Add 1 to a counter&quot; is not. In Qdrant, upserting a point with a stable ID (for example a hash of tenant + URL + chunk number) replaces the old point instead of creating a second one.</li><li><b>Deduplication key:</b> every message carries a unique ID. Before processing, the worker records the ID in Redis with <code>SET key NX EX 86400</code> or in a database table with a unique constraint. If the key exists, skip.</li></ul>\n<p>The second method has a trap: if you record the key <i>before</i> the work and the worker crashes, the work is lost. Record the key in the <b>same transaction</b> as the result, or use a short &quot;in progress&quot; state with expiry.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 133
+    },
+    {
+      "id": "ev5",
+      "topic": "events",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why not retry forever? What are backoff and a dead-letter queue for?",
+      "answerHtml": "<div class=\"ans\">\n<p>Some messages will <i>never</i> succeed (bad data, a page that always returns an error). This is a <b>poison message</b>. If you retry it forever it uses workers and hides real problems.</p>\n<ul><li><b>Backoff:</b> wait longer between tries (for example 10 s, 1 min, 10 min) and add random jitter. This gives a failing service time to recover, and stops all workers from hitting it in the same second.</li><li><b>Maximum tries:</b> for example 5.</li><li><b>Dead-letter queue (DLQ):</b> after the last try, move the message there with the error and the number of attempts. Alert on its size. A person (or a repair job) looks at it later.</li><li><b>Separate temporary from permanent errors:</b> a timeout is retried, a &quot;404 not found&quot; or invalid input goes straight to the DLQ.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 123
+    },
+    {
+      "id": "ev6",
+      "topic": "events",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Is \"exactly-once\" real? What is the outbox pattern and why do we need it?",
+      "answerHtml": "<div class=\"ans\">\n<p>Exactly-once <i>delivery</i> over a network is not possible in general. What you can have is <b>at-least-once delivery plus idempotent processing</b>, which gives an exactly-once <i>effect</i>.</p>\n<p>A common bug is the <b>dual write</b>: a service saves to the database <i>and</i> publishes a message. If the database commit works and the publish fails (or the reverse), the two systems disagree.</p>\n<p><b>Outbox pattern:</b></p>\n<ul><li>In one database transaction, save the business data <i>and</i> insert the event into an <code>outbox</code> table.</li><li>A separate relay process reads the outbox and publishes to RabbitMQ, then marks the row as sent.</li><li>If the relay crashes, it sends again later (a duplicate), which idempotent consumers handle.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I do not promise exactly-once. I promise no lost events and safe duplicates, and I explain how I get there.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I do not promise exactly-once. I promise no lost events and safe duplicates, and I explain how I get there.</div>",
+      "example": "",
+      "words": 128
+    },
+    {
+      "id": "ev7",
+      "topic": "events",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "RabbitMQ vs Kafka. Why would you choose RabbitMQ for a crawl and ETL pipeline?",
+      "answerHtml": "<div class=\"ans\">\n<p>The deciding question is: <b>do I need to read old events again?</b></p>\n<ul><li><b>Task workload (RabbitMQ fits):</b> &quot;process this URL once, then it is done&quot;. You want per-message ack, retries, delays, priorities, and flexible routing (for example one queue per tenant tier). RabbitMQ gives these directly.</li><li><b>Event log workload (Kafka fits):</b> many consumers read the same stream, you want replay, very high throughput, and ordering per key (for example click events for analytics).</li></ul>\n<p>Kafka can do tasks, but retries, per-message delays, and dead-letter handling need extra design. RabbitMQ can do events at moderate volume, but it cannot replay history. Many platforms use <b>both</b>: Kafka for the event backbone, RabbitMQ for job processing.</p>\n<p>When I would change my mind: sustained very high volume, a need for replay and audit, or many independent consumer teams.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 131
+    },
+    {
+      "id": "ev8",
+      "topic": "events",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Redis is fast, so why not use it as the main queue and as a lock service?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Durability:</b> Redis keeps data in memory. With default or periodic snapshot settings, a crash can lose the latest writes. AOF persistence helps but costs speed, and it is still not the same guarantee as a broker designed for it.</li><li><b>Eviction:</b> if memory is full and the policy allows eviction, Redis may delete keys. Fine for a cache, dangerous for jobs.</li><li><b>Locks:</b> a simple <code>SET NX EX</code> lock is fine for &quot;avoid doing this twice&quot;. But it is <b>not</b> a strict safety guarantee: a process can pause, the lock expires, and two workers run at once. For critical correctness, use fencing tokens or a database constraint.</li></ul>\n<p>Good Redis jobs: cache, rate-limit counters, short-lived dedupe keys, crawl politeness timers. Keep the source of truth in PostgreSQL or the broker.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 125
+    },
+    {
+      "id": "sr-evt1",
+      "topic": "events",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Redis Pub/Sub vs Redis Streams vs RabbitMQ vs Kafka. Which would you use for which job, and why?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Redis Pub/Sub</th><th>Redis Streams</th><th>RabbitMQ</th><th>Kafka</th></tr>\n<tr><td>Storage</td><td><b>None</b>: fire and forget</td><td>Append-only log in memory (with persistence options)</td><td>Queues (durable)</td><td>Partitioned log on disk</td></tr>\n<tr><td>Offline subscriber</td><td>Misses the message</td><td>Reads later (consumer groups, acks)</td><td>Message waits in the queue</td><td>Reads later, can replay</td></tr>\n<tr><td>Delivery</td><td>At-most-once</td><td>At-least-once (pending list, claim)</td><td>At-least-once with acks</td><td>At-least-once (exactly-once inside Kafka)</td></tr>\n<tr><td>Size limit</td><td>-</td><td>RAM</td><td>Disk, but long queues hurt</td><td>Disk, very large</td></tr>\n<tr><td>Routing</td><td>Channel patterns</td><td>Stream name</td><td><b>Rich</b> exchanges</td><td>Topic and key</td></tr>\n<tr><td>Best for</td><td>Cache invalidation hints, live UI pings, where loss is fine</td><td>Light queues when Redis is already there</td><td>Task queues, routing, retries, delays</td><td>Event log, many consumers, replay, high volume</td></tr>\n</table></div>\n<ul><li><b>Pub/Sub</b> is not a queue. Never use it for work that must not be lost.</li><li><b>Streams</b> are a good small choice, but RAM is the limit and you must trim them (<code>MAXLEN</code>) and handle stuck entries (<code>XAUTOCLAIM</code>).</li><li><b>RabbitMQ</b> fits crawl and ETL jobs: per-message acks, retry with TTL and dead letters, priorities, and flexible routing between steps.</li><li><b>Kafka</b> fits when many teams read the same facts, when you need replay, or when volume is very high.</li><li><b>Operations count:</b> choose what your team can run and monitor at 3 a.m. One more broker means one more thing to patch, scale and secure.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 179
+    },
+    {
+      "id": "sr-evt2",
+      "topic": "events",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does a dead-letter queue need an owner and a process? What goes wrong when nobody looks at it?",
+      "answerHtml": "<div class=\"ans\">\n<p>A DLQ is not a trash bin. It is a <b>list of work that failed and is still owed</b>. If nobody owns it, it becomes a silent data-loss place.</p>\n<ul><li><b>Typical failure:</b> a deployment introduces a bug, 20,000 messages go to the DLQ, nobody notices for two weeks, and the retention (or the queue limit) deletes them. Customers lost orders, with no error in the dashboards.</li><li><b>Ownership:</b> each DLQ has a <b>named team</b>, an alert on <b>size and age of the oldest message</b> (not only on &quot;not empty&quot;), and a <b>runbook</b>.</li><li><b>Context in the message:</b> keep the original message unchanged, and add headers: error class and message, stack trace id, attempt count, first and last failure time, consumer version, and the original queue. Without it nobody can decide what to do.</li><li><b>Classify failures:</b> <b>transient</b> (a dependency was down: redrive after it recovers), <b>permanent</b> (bad data or a bug: fix then redrive, or discard on purpose), <b>poison</b> (crashes the consumer: isolate).</li><li><b>Redrive tooling:</b> a safe way to send messages back to the main queue (all, a filter, a rate limit), with idempotent consumers so a redrive cannot double the effect. Test it before you need it.</li><li><b>Avoid retry loops:</b> a limited number of attempts with backoff, then the DLQ. A message that cycles forever between a retry queue and the main queue wastes capacity.</li><li><b>Privacy:</b> a DLQ keeps personal data longer than planned. Set a retention and an access control.</li><li><b>Measure:</b> DLQ rate per message type is a quality signal. A rising rate after a release is a regression.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 250
+    },
+    {
+      "id": "sr-evt3",
+      "topic": "events",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do queues need capacity planning? Use Little's Law to size workers and explain what happens at 100 percent utilisation.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Little's Law:</b> <code>L = λ × W</code>. The average number of items in the system (L) equals the arrival rate (λ) times the average time that an item spends in the system (W). For workers: <code>workers needed ≥ arrival rate × average processing time</code>.</li><li><b>Example:</b> 200 jobs per second arrive, and each takes 0.5 s of work. You need at least 200 × 0.5 = <b>100 concurrent workers</b> just to keep up (the queue is stable at exactly 100 percent). In real life you plan for 60 to 70 percent utilisation, so about 150 workers.</li><li><b>Why not 100 percent:</b> when utilisation approaches 100 percent, the queue wait time grows very fast (in a simple model, wait time grows like <code>ρ / (1 − ρ)</code>). At 90 percent the average wait is about 9 service times, at 95 percent about 19, and any burst makes it unlimited. The queue only stops growing when arrival rate is below capacity.</li><li><b>Bursts and backlog:</b> if the arrival rate is higher than capacity for a time, the backlog grows. The time to clear it is <code>backlog ÷ (capacity − arrival rate)</code>. Use this to decide how many extra workers to add during a spike.</li><li><b>Hidden limits:</b> the real capacity may be the database, an external API with a rate limit, or a lock, not the number of workers. More workers then only create more waiting. Measure the bottleneck first.</li><li><b>Variance matters:</b> a few very slow jobs (a huge PDF) block workers. Use separate queues for slow and fast jobs, timeouts, and a maximum job size.</li><li><b>Autoscale on the right signal:</b> queue age or lag, not CPU. Set a minimum, a maximum and a cooldown to avoid flapping.</li><li><b>Back-pressure:</b> bound the queue. When it is full, reject new work at the edge with a clear error or slow producers, instead of failing later with out-of-memory.</li><li><b>SLO for async work:</b> define &quot;99 percent of jobs finish within 5 minutes&quot; and alert on that, not on &quot;queue length&quot;.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 322
+    },
+    {
+      "id": "dd-evt1",
+      "topic": "events",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does Redis work inside? Explain the single-threaded model, data encodings, RDB and AOF persistence, memory, and eviction. What blocks it?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Execution model:</b> commands run on <b>one main thread</b> in an event loop (epoll/kqueue). That is why each command is atomic, and why one slow command blocks <b>everyone</b>. Since Redis 6, extra <b>I/O threads</b> can read and write sockets, but command execution is still single-threaded. Redis is fast because data is in memory, commands are simple, and there is no locking.</li><li><b>Data structures and encodings:</b> small hashes, lists and sorted sets use a compact, contiguous encoding (listpack), which saves memory and is fast for small sizes. Large ones switch to hash tables, skip lists and quicklists. Many small keys in a hash can be much cheaper than many top-level keys (key overhead is about 50 to 100 bytes each).</li><li><b>Persistence:</b><ul><li><b>RDB</b> snapshot: the process <b>forks</b>, and the child writes the data to disk. The copy-on-write memory means that under heavy writes memory use can grow a lot during the snapshot, so leave headroom. Fast restart, but you can lose minutes of data.</li><li><b>AOF</b> (append-only file): logs every write. <code>appendfsync everysec</code> loses at most about one second; <code>always</code> is safest and slowest. The file is rewritten in the background to stay small.</li><li>Many setups use both. A cache may use neither.</li></ul></li><li><b>Memory and eviction:</b> at <code>maxmemory</code> the policy decides: <code>noeviction</code> (writes fail), <code>allkeys-lru</code> / <code>allkeys-lfu</code> (cache behaviour), <code>volatile-*</code> (only keys with a TTL), <code>volatile-ttl</code>. Using Redis both as a cache <b>and</b> as a store for important data in one instance is dangerous: eviction could remove the important keys. Separate them. Watch memory fragmentation.</li><li><b>What blocks the loop:</b> <code>KEYS *</code> (use <code>SCAN</code>), deleting a huge key (use <code>UNLINK</code>), large <code>SMEMBERS</code> or <code>HGETALL</code>, long Lua scripts, slow persistence fsync, big sorted-set operations, and a very large single value.</li><li><b>Scaling:</b> replicas for reads and failover (asynchronous replication, so a failover can lose recent writes), Sentinel for failover, <b>Cluster</b> for sharding by hash slot (multi-key operations need keys in the same slot, using hash tags).</li><li><b>Licensing note:</b> Redis changed its license in 2024 and later added an AGPL option, and the community fork <b>Valkey</b> exists. Check the license and support terms for your use.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 339
+    },
+    {
+      "id": "dd-evt2",
+      "topic": "events",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Which jobs belong in Redis and which do not? Design a rate limiter, a distributed lock, a session store and a leaderboard, and say what you would not do.",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Job</th><th>Design</th><th>Watch out</th></tr>\n<tr><td><b>Cache</b></td><td>Key with tenant, TTL with jitter, <code>allkeys-lru</code> or <code>lfu</code></td><td>Stampede (lock per key or stale-while-revalidate); never the only copy of the data</td></tr>\n<tr><td><b>Rate limiter</b></td><td>Token bucket or sliding window, one atomic Lua script (or <code>INCR</code> + <code>EXPIRE</code> in a script) per tenant and route; return remaining tokens</td><td>Race conditions if you use separate commands; clock differences; decide to fail <b>open</b> or <b>closed</b> if Redis is down</td></tr>\n<tr><td><b>Distributed lock</b></td><td><code>SET key value NX PX ttl</code> with a unique value; release with a script that checks the value</td><td>A lock with a TTL can expire while the holder still works (a GC pause). For <b>correctness</b> use a fencing token or a database constraint. Use the lock only for efficiency (avoid duplicate work).</td></tr>\n<tr><td><b>Session store</b></td><td>Hash per session, sliding TTL</td><td>Sessions lost on failover or restart if not persisted; decide whether this is acceptable (users log in again)</td></tr>\n<tr><td><b>Leaderboard</b></td><td>Sorted set (<code>ZADD</code>, <code>ZREVRANGE</code>, <code>ZRANK</code>), keep the full history in a database</td><td>Very large sets; per-tenant keys; ties need a tie-break encoded in the score</td></tr>\n<tr><td><b>Queue</b></td><td>Streams with consumer groups, or lists for simple cases</td><td>Memory is the limit; trim streams; handle stuck messages</td></tr>\n<tr><td><b>Dedup keys</b></td><td><code>SET NX EX</code> by event ID</td><td>The window must be longer than the redelivery window</td></tr>\n</table></div>\n<p><b>What I would not do:</b></p>\n<ul><li>Use Redis as the <b>only</b> store of business data (orders, balances). The source of truth is a durable database or broker.</li><li>Put huge values or unbounded collections in a key.</li><li>Use Pub/Sub for work that must not be lost.</li><li>Depend on cross-key transactions in a cluster without planning slots.</li><li>Assume that <code>WAIT</code> or replication gives strong consistency.</li></ul>\n<p><b>Design checklist:</b> what is the data-loss tolerance? What happens when Redis is slow or down (timeouts, circuit breaker, fallback)? What is the memory budget and eviction policy? How are keys named and expired? Who monitors memory, hit rate, and slow commands (<code>SLOWLOG</code>)?</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 296
+    }
+  ],
+  "quiz": [
+    {
+      "id": "events-1",
+      "topic": "events",
+      "multi": false,
+      "question": "What does at-least-once delivery mean for your consumers?",
+      "options": [
+        "Messages can arrive twice, so consumers must be idempotent",
+        "Messages can be lost",
+        "Messages always arrive exactly once",
+        "Messages can arrive in any order but never twice"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A worker may crash after the work but before the ack, so the broker sends the message again."
+    },
+    {
+      "id": "events-2",
+      "topic": "events",
+      "multi": true,
+      "question": "Which are valid ways to make a consumer idempotent?",
+      "options": [
+        "Upsert with a stable ID (for example a hash of tenant, URL and chunk number)",
+        "Store a deduplication key with SET NX and an expiry",
+        "Save the key in the same transaction as the result",
+        "Acknowledge the message before processing it"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Acking first gives at-most-once delivery: a crash loses the message. It does not make the processing idempotent."
+    },
+    {
+      "id": "events-3",
+      "topic": "events",
+      "multi": false,
+      "question": "What problem does the outbox pattern solve?",
+      "options": [
+        "Saving to the database and publishing an event can fail halfway (dual write)",
+        "Slow database indexes",
+        "Message ordering across topics",
+        "Large message sizes"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Write the data and the event in one transaction, then a relay publishes the event. Duplicates are handled by idempotent consumers."
+    },
+    {
+      "id": "events-4",
+      "topic": "events",
+      "multi": false,
+      "question": "You need consumers to replay the events from the past week. Which broker design fits best?",
+      "options": [
+        "Kafka: a log with consumer offsets",
+        "RabbitMQ with auto-ack",
+        "A Redis list",
+        "A direct HTTP call"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "RabbitMQ removes a message after the ack. Kafka keeps the log, so a consumer can read again from an earlier offset."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Buffering",
+      "def": "a crawler can produce 1000 pages in a minute while the embedding step handles 100. The queue holds the rest instead of crashing the slow step",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decoupling",
+      "def": "if the consumer is down for 10 minutes, the producer keeps working",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scaling",
+      "def": "add more workers to the same queue, no code change",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retry",
+      "def": "a failed job stays in the system and can be tried again",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "At-most-once",
+      "def": "ack first, then work. A crash loses the message. Fast and simple, but unsafe for important data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "At-least-once",
+      "def": "work first, then ack. A crash causes a duplicate. This is the normal, safe choice",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Natural idempotency",
+      "def": "design the operation so repeating it is harmless. \"Set page status to indexed\" is safe to repeat. \"Add 1 to a counter\" is not. In Qdrant, upserting a point with a stable ID (for example a hash of tenant + URL + chunk number) replaces the old point instead o…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deduplication key",
+      "def": "every message carries a unique ID. Before processing, the worker records the ID in Redis with SET key NX EX 86400 or in a database table with a unique constraint. If the key exists, skip",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Backoff",
+      "def": "wait longer between tries (for example 10 s, 1 min, 10 min) and add random jitter. This gives a failing service time to recover, and stops all workers from hitting it in the same second",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Maximum tries",
+      "def": "for example 5",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dead-letter queue (DLQ)",
+      "def": "after the last try, move the message there with the error and the number of attempts. Alert on its size. A person (or a repair job) looks at it later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Separate temporary from permanent errors",
+      "def": "a timeout is retried, a \"404 not found\" or invalid input goes straight to the DLQ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Task workload (RabbitMQ fits)",
+      "def": "\"process this URL once, then it is done\". You want per-message ack, retries, delays, priorities, and flexible routing (for example one queue per tenant tier). RabbitMQ gives these directly",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Event log workload (Kafka fits)",
+      "def": "many consumers read the same stream, you want replay, very high throughput, and ordering per key (for example click events for analytics)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Durability",
+      "def": "Redis keeps data in memory. With default or periodic snapshot settings, a crash can lose the latest writes. AOF persistence helps but costs speed, and it is still not the same guarantee as a broker designed for it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Eviction",
+      "def": "if memory is full and the policy allows eviction, Redis may delete keys. Fine for a cache, dangerous for jobs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Locks",
+      "def": "a simple SET NX EX lock is fine for \"avoid doing this twice\". But it is not a strict safety guarantee: a process can pause, the lock expires, and two workers run at once. For critical correctness, use fencing tokens or a database constraint",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Operations count",
+      "def": "choose what your team can run and monitor at 3 a.m. One more broker means one more thing to patch, scale and secure",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Typical failure",
+      "def": "a deployment introduces a bug, 20,000 messages go to the DLQ, nobody notices for two weeks, and the retention (or the queue limit) deletes them. Customers lost orders, with no error in the dashboards",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ownership",
+      "def": "each DLQ has a named team , an alert on size and age of the oldest message (not only on \"not empty\"), and a runbook ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Context in the message",
+      "def": "keep the original message unchanged, and add headers: error class and message, stack trace id, attempt count, first and last failure time, consumer version, and the original queue. Without it nobody can decide what to do",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Classify failures",
+      "def": "transient (a dependency was down: redrive after it recovers), permanent (bad data or a bug: fix then redrive, or discard on purpose), poison (crashes the consumer: isolate)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Redrive tooling",
+      "def": "a safe way to send messages back to the main queue (all, a filter, a rate limit), with idempotent consumers so a redrive cannot double the effect. Test it before you need it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Avoid retry loops",
+      "def": "a limited number of attempts with backoff, then the DLQ. A message that cycles forever between a retry queue and the main queue wastes capacity",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure",
+      "def": "DLQ rate per message type is a quality signal. A rising rate after a release is a regression",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Little's Law",
+      "def": "L = λ × W . The average number of items in the system (L) equals the arrival rate (λ) times the average time that an item spends in the system (W). For workers: workers needed ≥ arrival rate × average processing time ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why not 100 percent",
+      "def": "when utilisation approaches 100 percent, the queue wait time grows very fast (in a simple model, wait time grows like ρ / (1 − ρ) ). At 90 percent the average wait is about 9 service times, at 95 percent about 19, and any burst makes it unlimited. The queue…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bursts and backlog",
+      "def": "if the arrival rate is higher than capacity for a time, the backlog grows. The time to clear it is backlog ÷ (capacity − arrival rate) . Use this to decide how many extra workers to add during a spike",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hidden limits",
+      "def": "the real capacity may be the database, an external API with a rate limit, or a lock, not the number of workers. More workers then only create more waiting. Measure the bottleneck first",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Variance matters",
+      "def": "a few very slow jobs (a huge PDF) block workers. Use separate queues for slow and fast jobs, timeouts, and a maximum job size",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Autoscale on the right signal",
+      "def": "queue age or lag, not CPU. Set a minimum, a maximum and a cooldown to avoid flapping",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Back-pressure",
+      "def": "bound the queue. When it is full, reject new work at the edge with a clear error or slow producers, instead of failing later with out-of-memory",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "SLO for async work",
+      "def": "define \"99 percent of jobs finish within 5 minutes\" and alert on that, not on \"queue length\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Execution model",
+      "def": "commands run on one main thread in an event loop (epoll/kqueue). That is why each command is atomic, and why one slow command blocks everyone . Since Redis 6, extra I/O threads can read and write sockets, but command execution is still single-threaded. Redi…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data structures and encodings",
+      "def": "small hashes, lists and sorted sets use a compact, contiguous encoding (listpack), which saves memory and is fast for small sizes. Large ones switch to hash tables, skip lists and quicklists. Many small keys in a hash can be much cheaper than many top-level…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Persistence",
+      "def": "RDB snapshot: the process forks , and the child writes the data to disk. The copy-on-write memory means that under heavy writes memory use can grow a lot during the snapshot, so leave headroom. Fast restart, but you can lose minutes of data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "What blocks the loop",
+      "def": "KEYS * (use SCAN ), deleting a huge key (use UNLINK ), large SMEMBERS or HGETALL , long Lua scripts, slow persistence fsync, big sorted-set operations, and a very large single value",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Licensing note",
+      "def": "Redis changed its license in 2024 and later added an AGPL option, and the community fork Valkey exists. Check the license and support terms for your use",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Buffering: a crawler can produce 1000 pages in a minute while the embedding step handles 100. The queue holds the rest instead of crashing the slow step.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "events"
+    },
+    {
+      "claim": "Decoupling: if the consumer is down for 10 minutes, the producer keeps working.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "events"
+    },
+    {
+      "claim": "Backoff: wait longer between tries (for example 10 s, 1 min, 10 min) and add random jitter. This gives a failing service time to recover, and stops all workers from hitting it in the same second.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "events"
+    },
+    {
+      "claim": "Example: 200 jobs per second arrive, and each takes 0.5 s of work. You need at least 200 × 0.5 = 100 concurrent workers just to keep up (the queue is stable at exactly 100 percent). In real life you plan for 60 to 70 percent utilisation, so about 150 workers.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "events"
+    },
+    {
+      "claim": "SLO for async work: define \"99 percent of jobs finish within 5 minutes\" and alert on that, not on \"queue length\".",
+      "ref": null,
+      "kind": "extracted",
+      "source": "events"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Measure: DLQ rate per message type is a quality signal. A rising rate after a release is a regression.",
+      "source": "events"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use Redis as the only store of business data (orders, balances). The source of truth is a durable database or broker.",
+      "source": "events"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "If the relay crashes, it sends again later (a duplicate), which idempotent consumers handle.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "ev6",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Pub/Sub is not a queue. Never use it for work that must not be lost.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sr-evt1",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "AOF (append-only file): logs every write. appendfsync everysec loses at most about one second; always is safest and slowest. The file is rewritten in the background to stay small.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-evt1",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Use Pub/Sub for work that must not be lost.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "dd-evt2",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 13,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 38,
+    "numbers": 5,
+    "pitfalls": 4,
+    "drills": 2
+  },
+  "words": 2670
+}

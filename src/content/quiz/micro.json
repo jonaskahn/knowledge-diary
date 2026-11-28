@@ -1,0 +1,68 @@
+[
+  {
+    "id": "micro-1",
+    "topic": "micro",
+    "multi": false,
+    "question": "Why avoid two-phase commit (2PC) across microservices?",
+    "options": [
+      "It holds locks across network calls, and one slow participant blocks everyone",
+      "It is faster than sagas",
+      "It works with every message broker",
+      "It needs no coordinator"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A saga uses local transactions with compensating actions instead, and accepts eventual consistency."
+  },
+  {
+    "id": "micro-2",
+    "topic": "micro",
+    "multi": true,
+    "question": "Which help prevent a retry storm?",
+    "options": [
+      "Timeouts on every call",
+      "Backoff with jitter and a retry limit",
+      "A circuit breaker",
+      "Retrying 3 times at every layer of the call chain"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Retries at every layer multiply the load: three layers with 3 retries each can turn 1 request into 27."
+  },
+  {
+    "id": "micro-3",
+    "topic": "micro",
+    "multi": false,
+    "question": "Saga orchestration is usually better than choreography when:",
+    "options": [
+      "The flow is complex, with many steps, rules and timeouts",
+      "The flow has only two simple reactions",
+      "You want no central visibility",
+      "There is only one service"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A central orchestrator is easier to read and monitor. Choreography suits simple flows."
+  },
+  {
+    "id": "micro-4",
+    "topic": "micro",
+    "multi": false,
+    "question": "Which API change is backward compatible for existing consumers?",
+    "options": [
+      "Adding a new optional field",
+      "Renaming a field",
+      "Changing the meaning of a field",
+      "Removing a field"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Consumers should ignore unknown fields (the tolerant reader rule). For breaking changes, version the API and set a deprecation date."
+  }
+]

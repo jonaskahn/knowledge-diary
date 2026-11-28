@@ -1,0 +1,68 @@
+[
+  {
+    "id": "node-1",
+    "topic": "node",
+    "multi": false,
+    "question": "In a CommonJS script, what runs first after the current code finishes?",
+    "options": [
+      "process.nextTick callbacks, then promise callbacks",
+      "setTimeout(0), then promises",
+      "setImmediate",
+      "They all run at the same time"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The nextTick and promise queues run before the loop moves to its phases. A never-ending chain of them can starve I/O."
+  },
+  {
+    "id": "node-2",
+    "topic": "node",
+    "multi": false,
+    "question": "One request does heavy CPU work and the whole Node.js server stops answering. What is a good fix?",
+    "options": [
+      "Move the work to worker threads or a separate job queue",
+      "Put await in front of the function",
+      "Use more setTimeout calls",
+      "Increase the log level"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "JavaScript runs on one main thread. A long synchronous function blocks the event loop."
+  },
+  {
+    "id": "node-3",
+    "topic": "node",
+    "multi": true,
+    "question": "Which operations use the libuv thread pool by default?",
+    "options": [
+      "Many fs file operations",
+      "crypto functions such as pbkdf2",
+      "zlib compression",
+      "TCP socket reads and writes"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Network I/O uses the non-blocking mechanisms of the operating system, not the pool. dns.lookup also uses the pool. The default pool size is 4."
+  },
+  {
+    "id": "node-4",
+    "topic": "node",
+    "multi": false,
+    "question": "On Kubernetes, how do you usually use more CPU cores with Node.js?",
+    "options": [
+      "One Node process per container and more pods, with worker threads for CPU tasks",
+      "The cluster module inside every pod",
+      "One huge pod with 64 processes",
+      "Turn off the event loop"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The orchestrator already provides scaling, restarts and health checks, so the cluster module is rarely needed."
+  }
+]

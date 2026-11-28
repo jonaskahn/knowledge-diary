@@ -1,0 +1,134 @@
+[
+  {
+    "id": "microdeep-1",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "A client retries a POST payment after a timeout. Which design protects the customer from being charged twice?",
+    "options": [
+      "An Idempotency-Key stored with the result and a unique constraint, in the same transaction as the charge",
+      "A longer client timeout",
+      "Disable retries on the client",
+      "A random delay before the charge"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Retries are certain, so make the second execution harmless. Same key and same request returns the stored response."
+  },
+  {
+    "id": "microdeep-2",
+    "topic": "microdeep",
+    "multi": true,
+    "question": "Which statements about the transactional outbox pattern are true?",
+    "options": [
+      "The event row is written in the same database transaction as the business data",
+      "A relay or CDC publishes the event later",
+      "Consumers can still receive the event twice",
+      "It makes the message broker part of the database transaction"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "It gives at-least-once delivery. Consumers need an inbox table or an idempotent upsert."
+  },
+  {
+    "id": "microdeep-3",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "In Kafka, how do you keep all events of one order in the right order?",
+    "options": [
+      "Use the order id as the message key, so they go to the same partition",
+      "Use one consumer thread for the whole topic",
+      "Use many topics, one per event",
+      "Ordering is guaranteed across all partitions"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Kafka orders messages only inside a partition. More consumers than partitions leave the extra ones idle."
+  },
+  {
+    "id": "microdeep-4",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "A Kafka consumer takes longer than max.poll.interval.ms between polls. What happens?",
+    "options": [
+      "It is removed from the group, a rebalance starts, and another consumer repeats the work",
+      "Kafka waits for it forever",
+      "The topic is deleted",
+      "Offsets are committed automatically"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Keep handlers short, lower max.poll.records, and make handlers idempotent."
+  },
+  {
+    "id": "microdeep-5",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "What is a pivot step in a saga?",
+    "options": [
+      "The point of no return: after it, the saga must go forward and not compensate",
+      "The first step of the saga",
+      "The step that is retried most often",
+      "The step that sends the final event"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Put steps that are hard to undo late, and steps that cannot fail after the pivot."
+  },
+  {
+    "id": "microdeep-6",
+    "topic": "microdeep",
+    "multi": true,
+    "question": "Which measures prevent a retry storm?",
+    "options": [
+      "Retry at only one layer of the call chain",
+      "Exponential backoff with jitter and a small maximum",
+      "Retry only idempotent calls and transient errors",
+      "Retry 3 times at every layer"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Three layers with three tries each turn 1 request into 27 calls to a dependency that is already struggling."
+  },
+  {
+    "id": "microdeep-7",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "You must change a field's meaning in an event used by many consumers. What is the safest way?",
+    "options": [
+      "Publish a new event type or version, run both for a time, move consumers, then retire the old one",
+      "Change the field and tell people in chat",
+      "Rename the field in the same topic",
+      "Delete old events from the topic"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A schema registry with compatibility checks in CI catches most breaking changes before production."
+  },
+  {
+    "id": "microdeep-8",
+    "topic": "microdeep",
+    "multi": false,
+    "question": "Which is a sign of a distributed monolith?",
+    "options": [
+      "Services must be released together in lockstep",
+      "Each service has its own database",
+      "Teams release independently on any day",
+      "Services communicate through contracts"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "If a service cannot be deployed alone, it is not independent. Shared databases and long synchronous chains are other signs."
+  }
+]

@@ -1,0 +1,797 @@
+{
+  "id": "es",
+  "quizTopic": "es",
+  "name": "Elasticsearch",
+  "title": "Elasticsearch",
+  "stage": "find",
+  "role": "Finds text by words, with filters and scoring.",
+  "cv": "Search layer for product data. Closely related to your RAG, hybrid search and Qdrant work.",
+  "introHtml": "<p>Elasticsearch (ES) is built on <b>Apache Lucene</b>. Deep questions are about three things: how the <b>inverted index</b> and scoring work, how <b>shards and segments</b> behave in a cluster, and how you <b>keep ES in sync</b> with your real database. Details differ between versions, so say &quot;in recent versions&quot; and check your own.</p>",
+  "figures": [
+    {
+      "caption": "It is the index at the back of a book: for each word, the pages where it appears. Real indexes also store positions and frequencies.",
+      "label": "Inverted index: three documents pass through an analyzer and become terms with lists of document numbers",
+      "svg": "<svg viewBox=\"0 0 760 236\" role=\"img\" aria-label=\"Inverted index: three documents pass through an analyzer and become terms with lists of document numbers\">\n<rect x=\"20\" y=\"24\" width=\"200\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"120\" y=\"49\" class=\"tx\" text-anchor=\"middle\">Doc 1: &quot;Quick brown fox&quot;</text>\n<rect x=\"20\" y=\"80\" width=\"200\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"120\" y=\"105\" class=\"tx\" text-anchor=\"middle\">Doc 2: &quot;Brown dog&quot;</text>\n<rect x=\"20\" y=\"136\" width=\"200\" height=\"40\" rx=\"6\" class=\"bx\"></rect><text x=\"120\" y=\"161\" class=\"tx\" text-anchor=\"middle\">Doc 3: &quot;Quick dog&quot;</text>\n<rect x=\"264\" y=\"68\" width=\"150\" height=\"76\" rx=\"6\" class=\"bx ac\"></rect><text x=\"339\" y=\"96\" class=\"tx\" text-anchor=\"middle\">Analyzer</text><text x=\"339\" y=\"114\" class=\"tm\" text-anchor=\"middle\">split, lowercase,</text><text x=\"339\" y=\"130\" class=\"tm\" text-anchor=\"middle\">stem, remove stop words</text>\n<path d=\"M220 44L262 90\" class=\"ar\"></path><path d=\"M220 100L262 104\" class=\"ar\"></path><path d=\"M220 156L262 120\" class=\"ar\"></path>\n<rect x=\"462\" y=\"12\" width=\"280\" height=\"176\" rx=\"6\" class=\"bx wn\"></rect>\n<text x=\"478\" y=\"32\" class=\"tl\">INVERTED INDEX: TERM → DOCUMENTS</text>\n<text x=\"486\" y=\"62\" class=\"tx\">brown</text><text x=\"600\" y=\"62\" class=\"tm\">[ 1, 2 ]</text>\n<text x=\"486\" y=\"92\" class=\"tx\">dog</text><text x=\"600\" y=\"92\" class=\"tm\">[ 2, 3 ]</text>\n<text x=\"486\" y=\"122\" class=\"tx\">fox</text><text x=\"600\" y=\"122\" class=\"tm\">[ 1 ]</text>\n<text x=\"486\" y=\"152\" class=\"tx\">quick</text><text x=\"600\" y=\"152\" class=\"tm\">[ 1, 3 ]</text>\n<path d=\"M414 106H460\" class=\"ar\"></path>\n<text x=\"20\" y=\"210\" class=\"tm\">Search &quot;quick dog&quot;: look up both terms, combine their lists, score with BM25. No scan over the documents.</text>\n<text x=\"20\" y=\"226\" class=\"tm\">The same analyzer must process the query text, or &quot;Quick&quot; would never match &quot;quick&quot;.</text>\n</svg>"
+    },
+    {
+      "caption": "The number of primary shards is fixed when the index is created. The number of replicas can change at any time.",
+      "label": "Index with 3 primary shards and 1 replica each spread over three nodes; a search request is sent to all shards",
+      "svg": "<svg viewBox=\"0 0 760 252\" role=\"img\" aria-label=\"Index with 3 primary shards and 1 replica each spread over three nodes; a search request is sent to all shards\">\n<rect x=\"290\" y=\"10\" width=\"180\" height=\"40\" rx=\"6\" class=\"bx ac\"></rect><text x=\"380\" y=\"35\" class=\"tx\" text-anchor=\"middle\">Search request</text>\n<rect x=\"20\" y=\"92\" width=\"220\" height=\"104\" rx=\"6\" class=\"bx\"></rect><text x=\"130\" y=\"114\" class=\"tx\" text-anchor=\"middle\">Node A</text>\n<rect x=\"34\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx ac\"></rect><text x=\"80\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Primary 0</text><text x=\"80\" y=\"166\" class=\"tm\" text-anchor=\"middle\">writes first</text>\n<rect x=\"134\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"180\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Replica 1</text><text x=\"180\" y=\"166\" class=\"tm\" text-anchor=\"middle\">copy, reads</text>\n<rect x=\"270\" y=\"92\" width=\"220\" height=\"104\" rx=\"6\" class=\"bx\"></rect><text x=\"380\" y=\"114\" class=\"tx\" text-anchor=\"middle\">Node B</text>\n<rect x=\"284\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx ac\"></rect><text x=\"330\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Primary 1</text><text x=\"330\" y=\"166\" class=\"tm\" text-anchor=\"middle\">writes first</text>\n<rect x=\"384\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"430\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Replica 2</text><text x=\"430\" y=\"166\" class=\"tm\" text-anchor=\"middle\">copy, reads</text>\n<rect x=\"520\" y=\"92\" width=\"220\" height=\"104\" rx=\"6\" class=\"bx\"></rect><text x=\"630\" y=\"114\" class=\"tx\" text-anchor=\"middle\">Node C</text>\n<rect x=\"534\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx ac\"></rect><text x=\"580\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Primary 2</text><text x=\"580\" y=\"166\" class=\"tm\" text-anchor=\"middle\">writes first</text>\n<rect x=\"634\" y=\"130\" width=\"92\" height=\"46\" rx=\"6\" class=\"bx\"></rect><text x=\"680\" y=\"150\" class=\"tx\" text-anchor=\"middle\">Replica 0</text><text x=\"680\" y=\"166\" class=\"tm\" text-anchor=\"middle\">copy, reads</text>\n<path d=\"M340 50L170 90\" class=\"ar\"></path><path d=\"M380 50V90\" class=\"ar\"></path><path d=\"M420 50L600 90\" class=\"ar\"></path>\n<text x=\"20\" y=\"218\" class=\"tm\">A replica never sits on the same node as its primary. Each shard is a full Lucene index made of immutable segments.</text>\n<text x=\"20\" y=\"236\" class=\"tm\">The node that gets the request asks one copy of every shard, then merges the answers (scatter and gather).</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "Elasticsearch, PostgreSQL full-text, and a vector database",
+      "caption": "ElasticsearchPostgreSQL full-textVector DB (Qdrant)",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>Elasticsearch</th><th>PostgreSQL full-text</th><th>Vector DB (Qdrant)</th></tr>\n<tr><td>Main strength</td><td>Text relevance, facets, aggregations, scale</td><td>Good-enough search next to your data, one system</td><td>Fast similarity search on embeddings, rich filters, quantization</td></tr>\n<tr><td>Relevance tuning</td><td>Very rich (analyzers, boosts, BM25, function score)</td><td>Basic ranking (<code>ts_rank</code>)</td><td>Similarity only, add keyword search yourself or via hybrid</td></tr>\n<tr><td>Source of truth?</td><td>No: a derived index</td><td>Yes: the database itself</td><td>No: a derived index</td></tr>\n<tr><td>Operations</td><td>A cluster to run: shards, heap, upgrades</td><td>Nothing extra</td><td>A separate service to run</td></tr>\n<tr><td>Pick when</td><td>Search is a core feature, many fields, typo tolerance, facets</td><td>Simple search, small to medium data, want no new system</td><td>Semantic or RAG search is the core need and you want vector-specific features</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "es1",
+      "topic": "es",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is an inverted index, and what does an analyzer do? Why must index-time and query-time analysis match?",
+      "answerHtml": "<div class=\"ans\">\n<p>An inverted index maps each <b>term</b> to the list of documents that contain it (see the diagram). Finding documents for a word is a lookup, not a scan, so search stays fast with millions of documents.</p>\n<p>An <b>analyzer</b> turns text into terms in three steps:</p>\n<ul><li><b>Character filters:</b> clean the raw text (strip HTML).</li><li><b>Tokenizer:</b> split into tokens (by words, or by n-grams for partial matching).</li><li><b>Token filters:</b> lowercase, remove stop words, <b>stem</b> (&quot;running&quot; to &quot;run&quot;), add synonyms, fold accents.</li></ul>\n<p>The query text goes through an analyzer too. If the index stored the term <code>run</code> and the query looked for <code>Running</code> without the same analysis, there would be no match. That is the source of many &quot;ES does not find my document&quot; bugs. Test with the <code>_analyze</code> API to see exactly which tokens are produced.</p>\n<ul><li>Use language analyzers for natural text. For Vietnamese or other languages without a good built-in analyzer, plan a dedicated plugin or a custom tokenizer, and test with real queries.</li><li>Changing an analyzer means <b>reindexing</b>, because terms were stored in the old form.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 173
+    },
+    {
+      "id": "es2",
+      "topic": "es",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "text vs keyword. Why does a term query often fail on a text field, and why is dynamic mapping risky?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>text</th><th>keyword</th></tr>\n<tr><td>Analyzed?</td><td>Yes, split into terms</td><td>No, one exact term</td></tr>\n<tr><td>Use for</td><td>Full-text search (title, description)</td><td>Exact match, filters, sorting, aggregations (status, brand ID, SKU, tag)</td></tr>\n<tr><td>Query with</td><td><code>match</code></td><td><code>term</code>, <code>terms</code></td></tr>\n</table></div>\n<p>A <code>term</code> query does <b>not</b> analyze its input. If a text field stored the terms <code>quick</code> and <code>brown</code> and you run <code>term: &quot;Quick Brown&quot;</code>, nothing matches. Use <code>match</code> for text, or <code>term</code> on a keyword sub-field. Common pattern: <b>multi-fields</b>, where the same value is indexed both as text (search) and <code>.keyword</code> (sort, aggregate).</p>\n<p><b>Dynamic mapping risks:</b></p>\n<ul><li>The first document decides the type. If it contains <code>&quot;price&quot;: &quot;12&quot;</code>, the field becomes a string forever.</li><li>A field's mapping <b>cannot be changed</b> in place. The fix is a new index and a reindex.</li><li><b>Mapping explosion:</b> user-controlled keys (for example tags as field names) create thousands of fields, using heap memory and slowing the cluster. There is a limit (<code>index.mapping.total_fields.limit</code>, default 1000).</li></ul>\n<p>Production rule: use <b>explicit mappings</b> (or <code>dynamic: strict</code>), and index templates for time-based indices.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 155
+    },
+    {
+      "id": "es3",
+      "topic": "es",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Query context vs filter context. How do you structure a product search with bool?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Query context</b> asks &quot;<b>how well</b> does this match?&quot; and produces a relevance <b>score</b>.</li><li><b>Filter context</b> asks &quot;<b>does</b> it match, yes or no?&quot; No scoring, and the results can be <b>cached</b> by ES, so filters are faster.</li></ul>\n<p>In a <code>bool</code> query: <code>must</code> (scored, required), <code>should</code> (scored, optional boosts), <code>filter</code> (required, not scored), <code>must_not</code> (excluded, not scored).</p>\n<pre><code>{ &quot;query&quot;: { &quot;bool&quot;: {\n    &quot;must&quot;:   [ { &quot;multi_match&quot;: { &quot;query&quot;: &quot;lightweight laptop&quot;,\n                  &quot;fields&quot;: [&quot;title^3&quot;, &quot;description&quot;] } } ],\n    &quot;filter&quot;: [ { &quot;term&quot;:  { &quot;brand&quot;: &quot;acme&quot; } },\n                { &quot;range&quot;: { &quot;price&quot;: { &quot;lte&quot;: 1500 } } },\n                { &quot;term&quot;:  { &quot;in_stock&quot;: true } } ],\n    &quot;should&quot;: [ { &quot;term&quot;: { &quot;featured&quot;: true } } ]\n} } }</code></pre>\n<p><b>Rule:</b> everything that is a yes/no condition (brand, price range, stock, tenant, language) goes in <b>filter</b>. Only the free-text part goes in <b>must</b>. Mixing them up wastes CPU and gives strange ranking. Note: with no <code>must</code> but a <code>should</code>, at least one <code>should</code> is required by default; control it with <code>minimum_should_match</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 164
+    },
+    {
+      "id": "es4",
+      "topic": "es",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does BM25 score documents? Why can scores look wrong on small indices, and how do you debug relevance?",
+      "answerHtml": "<div class=\"ans\">\n<p>BM25 is the default scoring function. It combines:</p>\n<ul><li><b>Term frequency (TF):</b> more occurrences means a higher score, but with <b>saturation</b>: the 10th occurrence adds much less than the 2nd (parameter <code>k1</code>).</li><li><b>Inverse document frequency (IDF):</b> rare terms matter more than common ones. &quot;laptop&quot; is common, &quot;thinkpad&quot; is rare, so it adds more score.</li><li><b>Field length normalisation:</b> a match in a short field (a 3-word title) counts more than in a 500-word description (parameter <code>b</code>).</li></ul>\n<p><b>Why scores look odd:</b> IDF is calculated <b>per shard</b>, not across the whole index. With few documents spread over several shards, the statistics differ per shard, and the same term gets a different weight. Fixes: use fewer shards for small indices, or <code>search_type=dfs_query_then_fetch</code> (collect global statistics first, a bit slower). Also, scores are <b>not comparable between different queries</b>, so never set a fixed &quot;minimum score&quot; across queries.</p>\n<p><b>Debugging relevance:</b></p>\n<ul><li>Use <code>&quot;explain&quot;: true</code> or the <code>_explain</code> API to see how each part of the score was calculated.</li><li>Use <code>_analyze</code> to check tokens.</li><li>Tune with <b>field boosts</b> (<code>title^3</code>), <code>function_score</code> (boost by popularity, recency, stock), <code>synonyms</code>, and <code>fuzziness</code> for typos.</li><li>Measure with a <b>judgement list</b> (queries with known good results) and a metric like NDCG, not by looking at three examples. ES has a ranking evaluation API.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 203
+    },
+    {
+      "id": "es5",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is ES \"near real-time\"? Explain refresh, flush, translog, and segment merging.",
+      "answerHtml": "<div class=\"ans\">\n<p>Lucene segments are <b>immutable</b>: once written, never changed. That makes them fast to read and cache. The cost is that a new document cannot go into an existing segment.</p>\n<ul><li><b>Index a document:</b> it goes into an in-memory <b>buffer</b> and is appended to the <b>translog</b> (a write-ahead log on disk, for durability). It is <b>not searchable yet</b>.</li><li><b>Refresh</b> (default every 1 second): the buffer is written as a <b>new small segment</b> into the file system cache. Now it is searchable. This is why ES is &quot;near&quot; real-time, with about 1 second delay.</li><li><b>Flush:</b> a Lucene commit writes segments safely to disk, and the translog can be trimmed. After a crash, ES replays the translog.</li><li><b>Merge:</b> many small segments are merged in the background into bigger ones. Searches must visit every segment, so fewer segments is faster. Merging costs I/O.</li><li><b>Deletes and updates:</b> a delete only <b>marks</b> the document as deleted. An update is <b>delete + index a new version</b>. Space comes back when segments merge.</li></ul>\n<p><b>Practical consequences:</b></p>\n<ul><li><b>Bulk loading:</b> set <code>refresh_interval: -1</code> and replicas to 0 during the load, then restore them. Use the Bulk API with batches of roughly 5 to 15 MB. This can be several times faster.</li><li><b>Read-your-write:</b> a search right after indexing may not see the document. Use <code>refresh=wait_for</code> on that request when needed, not <code>refresh=true</code> everywhere (it creates tiny segments and hurts performance).</li><li>Heavy update workloads are expensive in ES (each update rewrites the whole document). If a field changes constantly (a view counter), keep it out of ES or batch the updates.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 251
+    },
+    {
+      "id": "es6",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you choose the number of shards? What is wrong with too many, or too few?",
+      "answerHtml": "<div class=\"ans\">\n<p>A document goes to shard <code>hash(_routing or _id) % number_of_primary_shards</code>. That is why the primary count is <b>fixed at creation</b>: changing it would change where every document lives. (You can use the split or shrink APIs, or reindex.)</p>\n<ul><li><b>Too many small shards (over-sharding):</b> every shard costs heap memory, file handles, and CPU, and every search must visit all of them. 500 tiny shards on 3 nodes is a classic cause of slow, unstable clusters. The cluster state also grows.</li><li><b>Too few, too big shards:</b> cannot spread work over many nodes, slow recovery and rebalancing (moving a 200 GB shard takes long), and you cannot scale out later without reindexing.</li><li><b>Common guideline:</b> shard size roughly 10 to 50 GB, and keep the number of shards per node reasonable for its heap (a rule of thumb is a limited number per GB of heap). Defaults since 7.0 are 1 primary shard per index.</li></ul>\n<p><b>Replicas</b> give two things: high availability (a copy survives a node loss) and more read capacity. They multiply storage and indexing work.</p>\n<p><b>Time-based data (logs, events):</b> do not make one huge index. Use <b>data streams or rollover</b>: a new index when the current one reaches a size or age. <b>ILM (index lifecycle management)</b> then moves old indices through hot, warm, cold tiers, shrinks them, and deletes them. Dropping an old index is instant, unlike deleting documents.</p>\n<p><b>Multi-tenant search:</b> an index per tenant gives easy isolation and deletion, but thousands of tiny indices means over-sharding. A shared index with a <b>tenant filter</b> (and a <b>routing</b> value so a tenant's data sits on few shards) scales better. Large tenants can get their own index. This mirrors the pool and silo trade-off from the multi-tenant section.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 282
+    },
+    {
+      "id": "es7",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why is deep pagination a problem in ES? When do you use search_after, scroll, or point in time?",
+      "answerHtml": "<div class=\"ans\">\n<p>A search runs in two phases: <b>query</b> (each shard finds its best IDs) and <b>fetch</b> (the coordinating node retrieves the documents). For <code>from: 10000, size: 10</code>, <b>each shard</b> must return its top <b>10,010</b> results to the coordinator, which sorts them all and discards 10,000. With 5 shards, that is 50,050 entries for 10 documents. Cost and memory grow with depth.</p>\n<p>That is why <code>index.max_result_window</code> defaults to <b>10,000</b>. Raising it only moves the problem.</p>\n<ul><li><b><code>search_after</code>:</b> pass the sort values of the last hit, and ES finds what comes after. Same idea as keyset pagination in SQL, and constant cost per page. Needs a <b>unique sort</b> (add a tiebreaker such as <code>_id</code> or a unique field).</li><li><b>Point in time (PIT):</b> a lightweight, consistent view of the index at a moment. Combine with <code>search_after</code> so changes during paging do not cause duplicates or gaps.</li><li><b>Scroll:</b> older way to export everything. Fine for batch export or reindex, not for user-facing pagination.</li></ul>\n<p>Product answer: users rarely go beyond page 10. Show &quot;refine your search&quot; instead of page 5,000, and use <code>search_after</code> for &quot;load more&quot; and APIs.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 179
+    },
+    {
+      "id": "es8",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why are terms aggregation counts approximate? What are doc_values, and why is aggregating on a text field a mistake?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Approximate counts:</b> each shard returns its own top N terms with counts, and the coordinator merges them. A term that is 11th on every shard (so never returned) can still be globally 3rd. Result: counts can be off. The response includes <code>doc_count_error_upper_bound</code>. Reduce the error with a larger <code>shard_size</code> (default is size × 1.5 + 10), at higher cost. For exact analytics, use another tool or one shard.</li><li><b>Cardinality aggregation</b> (count distinct) uses <b>HyperLogLog++</b>: approximate, with a tiny memory use and a small error.</li><li><b>doc_values:</b> a column-oriented structure written to disk at index time for each field (except analyzed text). The inverted index answers &quot;which documents contain term X&quot;; doc_values answers &quot;what is the value of this field for document Y&quot;, which sorting and aggregations need. They live on disk and rely on the OS file cache.</li><li><b>Text fields</b> have no doc_values. Aggregating or sorting on them needs <b>fielddata</b>, which loads all terms into <b>heap memory</b>, is disabled by default, and can crash a node. Use a <code>keyword</code> sub-field instead.</li><li><b>High-cardinality terms aggregations</b> (user IDs) use a lot of memory. Use <code>composite</code> aggregation to page through buckets, or avoid them.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 186
+    },
+    {
+      "id": "es9",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does cluster health work? Why yellow or red, how is split-brain avoided, and what are disk watermarks?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Green:</b> all primary and replica shards assigned. <b>Yellow:</b> all primaries are assigned but some replicas are not (data is fine, but no redundancy; typical on a single-node cluster, or after a node left). <b>Red:</b> at least one <b>primary</b> is unassigned, so part of the data is unavailable. Use <code>_cluster/allocation/explain</code> to see why a shard is unassigned.</li><li><b>Master election and split-brain:</b> one master-eligible node manages the cluster state (index creation, shard allocation). If a network split makes two groups both elect a master, they diverge: <b>split-brain</b>. Modern ES (7.x and later) uses a <b>voting configuration</b>: a master needs a <b>majority</b> of master-eligible nodes. So run <b>3 dedicated master-eligible nodes</b> (never 2), and the minority side cannot elect a master.</li><li><b>Node roles:</b> master, data (hot, warm, cold tiers), ingest (pipelines), coordinating-only, and ML. Dedicated roles keep heavy queries from disturbing the master.</li><li><b>Disk watermarks:</b> by default, at <b>85%</b> disk use ES stops allocating new shards to the node, at <b>90%</b> it tries to move shards away, and at <b>95%</b> (flood stage) it makes indices <b>read-only</b>, so writes fail. A full disk is one of the most common production incidents. Alert early and use ILM to delete old data.</li><li><b>Heap:</b> set the JVM heap to at most about 50% of RAM (the rest is for the OS file cache, which Lucene relies on) and below roughly 31 GB (so the JVM can use compressed object pointers). Watch GC time and the <b>circuit breakers</b> that reject requests before an out-of-memory error.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 243
+    },
+    {
+      "id": "es10",
+      "topic": "es",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How do you keep Elasticsearch in sync with PostgreSQL? Why is dual write dangerous?",
+      "answerHtml": "<div class=\"ans\">\n<p>ES is a <b>derived index</b>. The database is the source of truth, and you must be able to rebuild ES from it.</p>\n<p><b>Dual write</b> (the app writes to the DB and then to ES in the same request) fails in these ways: the DB commit works and the ES call fails (missing document), the ES write works and the DB rolls back (ghost document), and two concurrent updates reach ES in a different order than the DB (stale data wins). There is no transaction across both systems.</p>\n<p><b>Better options:</b></p>\n<ul><li><b>Outbox pattern:</b> save the change and an event row in the <b>same DB transaction</b>. A relay publishes events to a queue, and a consumer updates ES.</li><li><b>CDC (change data capture):</b> a tool such as Debezium reads the database WAL and streams every change to Kafka or another broker. No change to application code, and no missed writes.</li><li><b>Periodic batch sync:</b> simple and robust when a delay of minutes is fine. Often used as a <b>safety net</b> next to the event flow.</li></ul>\n<p><b>Making the consumer correct:</b></p>\n<ul><li>Use the entity ID as the ES <code>_id</code>, so replays overwrite instead of duplicating (idempotent).</li><li>Protect against out-of-order events with <b>external versioning</b>: <code>version_type=external</code> and the source row's version or update time. ES rejects an older version.</li><li>Send deletes too, and handle partial documents (fields from several tables) by <b>rebuilding the whole document</b> from the source on each event, which is simpler than patching.</li><li>Use a dead-letter queue and alert on <b>sync lag</b>.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 241
+    },
+    {
+      "id": "es11",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you change a mapping or analyzer with zero downtime? Why use aliases?",
+      "answerHtml": "<div class=\"ans\">\n<p>Because mappings and analyzers cannot change in place, a change means a <b>new index</b>. An <b>alias</b> is a stable name that points to one or more indices, so the application never needs to know the real index name.</p>\n<ul><li><b>1.</b> The app searches and writes through the alias <code>products</code>, which points to <code>products_v1</code>.</li><li><b>2.</b> Create <code>products_v2</code> with the new mapping and settings.</li><li><b>3.</b> Fill it: the <code>_reindex</code> API (from v1), or better, <b>re-feed from the source database</b>, which also fixes any drift.</li><li><b>4.</b> While filling, <b>keep new changes flowing into both</b> indices (or replay the change log after the bulk load) so nothing is lost.</li><li><b>5.</b> <b>Switch the alias atomically</b> in one <code>_aliases</code> call: remove v1, add v2. Searches never see a missing index.</li><li><b>6.</b> Keep v1 for a while as a <b>rollback</b>, then delete it.</li></ul>\n<p>Before switching, compare document counts and run your relevance test queries on v2. Aliases can also carry a <b>filter</b> (a per-tenant view) and a <b>routing</b> value.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 156
+    },
+    {
+      "id": "es12",
+      "topic": "es",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Hybrid search: ES alone, or ES plus Qdrant? How do you combine BM25 and vector scores?",
+      "answerHtml": "<div class=\"ans\">\n<p>BM25 finds exact words (model numbers, rare names). Vector search finds meaning. Hybrid search uses both (see the RAG section).</p>\n<ul><li><b>Elasticsearch can do both:</b> a <code>dense_vector</code> field with HNSW (kNN search), and a normal text query in the same request, with filters. One system, one set of filters, one operational cost.</li><li><b>Dedicated vector DB (Qdrant):</b> built around vectors: more control of quantization and memory, very efficient filtered vector search, simple scaling for vector-heavy workloads. You then run two systems and merge results yourself.</li></ul>\n<p><b>Combining scores:</b> raw BM25 scores and cosine similarities are on different scales, so you cannot just add them without care.</p>\n<ul><li><b>RRF (Reciprocal Rank Fusion):</b> combine by <b>rank</b>, not score: each result gets <code>1 / (k + rank)</code> from each list, and the scores are summed. No tuning of scales, robust, a good default.</li><li><b>Weighted sum after normalising</b> each score to a similar range. More tunable, but needs evaluation data.</li><li>Optionally add a <b>reranker</b> on the top 50 results.</li></ul>\n<p><b>How to choose:</b> if ES already runs for text search and the vector workload is moderate, try ES first (less to operate). If vectors are the main workload, very large, or you need vector-specific features, use a vector DB. Decide with a benchmark on <b>your data</b> (recall, latency, memory, cost), not by feature lists. Details change by version, so check current capabilities.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 220
+    },
+    {
+      "id": "es13",
+      "topic": "es",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "Search is slow, or indexing is slow. How do you investigate?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Slow searches:</b></p>\n<ul><li><b>Find them:</b> turn on the <b>search slow log</b> for a threshold, and use the <b>Profile API</b> (<code>&quot;profile&quot;: true</code>) to see time spent per query part and per shard.</li><li><b>Usual suspects:</b> leading wildcards (<code>*phone</code>) and regex (cannot use the index well), scripts in queries or sort, huge <code>terms</code> lists, high-cardinality aggregations, deep pagination, too many shards or segments, <code>text</code> fields used for sorting, and filters written as scored queries.</li><li><b>Fixes:</b> use n-gram or <code>search_as_you_type</code> fields for partial matching instead of wildcards, move yes/no conditions into <code>filter</code>, precompute values at index time instead of in scripts, <b>force-merge</b> read-only indices to fewer segments, add replicas for read load, and check the OS file cache has enough RAM.</li></ul>\n<p><b>Slow indexing:</b></p>\n<ul><li>Use the <b>Bulk API</b> with several parallel workers. Watch for HTTP 429 (queue full) and back off.</li><li>Raise <code>refresh_interval</code> (or disable it during a big load), set replicas to 0 during the load, and use auto-generated IDs when you do not need your own (it skips a version lookup).</li><li>Check CPU, disk I/O, merge throttling, and GC pauses. Too many fields and heavy analyzers also slow indexing.</li></ul>\n<p>Look at cluster-wide signals first: JVM heap and GC, thread pool rejections (<code>search</code>, <code>write</code>), disk I/O wait, and shard distribution (one hot node with many busy shards).</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 208
+    },
+    {
+      "id": "sr-es1",
+      "topic": "es",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Elasticsearch vs OpenSearch vs PostgreSQL full-text search vs Typesense or Meilisearch. How do you choose?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Elasticsearch / OpenSearch</th><th>PostgreSQL FTS</th><th>Typesense / Meilisearch</th></tr>\n<tr><td>Scale</td><td>Very large, distributed, many nodes</td><td>Up to a moderate size on one database</td><td>Small to medium, simple clusters</td></tr>\n<tr><td>Features</td><td>Rich: analyzers, aggregations, geo, vectors, hybrid search, relevance tuning, many languages</td><td>Basic ranking (<code>ts_rank</code>), language dictionaries, trigram for typos; limited relevance models</td><td>Typo tolerance and instant &quot;search as you type&quot; out of the box, simple relevance</td></tr>\n<tr><td>Operations</td><td>Heavy: shards, JVM, mappings, upgrades</td><td><b>None</b> extra if you already run PostgreSQL</td><td>Light, easy to start</td></tr>\n<tr><td>Consistency with the source</td><td>Separate system: needs sync (CDC, outbox)</td><td>Same transaction and same data</td><td>Separate system: needs sync</td></tr>\n<tr><td>License</td><td>Elasticsearch: SSPL / Elastic License, plus <b>AGPL</b> option since 2024. OpenSearch: Apache 2.0 fork.</td><td>PostgreSQL license</td><td>Open source (check each product's license and cloud terms)</td></tr>\n</table></div>\n<ul><li><b>Start simple:</b> PostgreSQL full text search with <code>tsvector</code>, a GIN index, and <code>pg_trgm</code> is enough for many products (catalogs of thousands, internal search). No extra system and no sync bugs.</li><li><b>Move to Elasticsearch/OpenSearch when:</b> you need heavy faceting and aggregations on many documents, multi-language analysis, advanced relevance, large volume, or vector and hybrid search at scale.</li><li><b>Simple product search with good typo tolerance:</b> Typesense or Meilisearch give a good result with little setup, but check their limits for multi-tenancy, scale and filters.</li><li><b>Decision inputs:</b> document count and growth, query features, relevance quality needed, team skills, the cost of running another cluster, and sync complexity. Write it as an ADR.</li><li><b>Licence matters</b> for products that you offer as a managed service. Ask legal.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 227
+    },
+    {
+      "id": "sr-es2",
+      "topic": "es",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do you need a judged query set and metrics (NDCG, MRR) to tune search relevance? What are the traps of boosting and synonyms?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Without measurement, tuning is guessing.</b> You fix one query, and break ten others without knowing. Relevance work needs a <b>judgement set</b>: 100 to 500 real queries (from logs), each with results rated by people (for example 0 to 3), or by clicks and purchases with care for bias.</li><li><b>Metrics:</b> <b>Precision@k</b> (how many of the top k are good), <b>MRR</b> (how high is the first good result), <b>NDCG@k</b> (graded relevance, rewards good results at the top), and <b>zero-result rate</b>. For e-commerce also add click-through, add-to-cart and revenue per search from <b>A/B tests</b>.</li><li><b>Process:</b> change one thing, run the whole set, compare to the baseline, check the worst queries (not only the average), then A/B test online. Use the <b>Ranking Evaluation API</b> or your own script in CI so regressions are caught.</li><li><b>Boosting traps:</b> large boosts on one field make that field dominate, and the score scale is not stable (BM25 scores change with index statistics, so absolute thresholds break). Use <code>function_score</code> or rank features carefully and keep the factors small. Multi-field queries behave differently with <code>best_fields</code>, <code>most_fields</code>, <code>cross_fields</code>.</li><li><b>Synonyms traps:</b> expanding at <b>query time</b> is easier to change (no reindex) than at index time. Two-way synonyms can hurt precision (<code>apple</code> = <code>fruit</code>?). One-way rules (<code>laptop =&gt; notebook</code>) are safer. Multi-word synonyms need the graph token filter. Keep the list in version control with tests.</li><li><b>Language issues:</b> stemming, compound words (German), diacritics and Vietnamese tokenisation need the right analyzers. Test with real queries per language.</li><li><b>Query understanding:</b> typo handling (fuzziness), category detection, and filters often add more than score tweaks. Learning to Rank (a model reranks the top 100 with features) is the next level, but needs enough judged data.</li><li><b>Hybrid:</b> combine BM25 with vector search (Reciprocal Rank Fusion), and measure again with the same set.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 287
+    },
+    {
+      "id": "dd-es1",
+      "topic": "es",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does Elasticsearch work inside? Explain Lucene segments, the inverted index, refresh/flush/merge, near real-time search, BM25 scoring, doc values vs fielddata, and why deep pagination and mapping explosions hurt.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Lucene under the hood:</b> each Elasticsearch <b>shard</b> is a Lucene index. It is made of immutable <b>segments</b>. A segment never changes after it is written. A delete only marks a document as deleted (a bitset); an update is a <b>delete + new document</b>. The deleted data is removed when segments are <b>merged</b> in the background.</li><li><b>Inverted index:</b> for every term, a sorted list of document IDs (a <b>postings list</b>) with frequencies and positions. A search looks up terms and combines lists (AND, OR) with fast skip operations. The text is first processed by an <b>analyzer</b> (character filters → tokenizer → token filters such as lowercase, stemming, synonyms). The <b>same analysis</b> must happen at index and query time, or you get &quot;no results&quot; surprises.</li><li><b>Write path:</b> a document goes to the primary shard → is written to an in-memory buffer <b>and to the translog</b> (for durability) → replicated to replica shards. <b>Refresh</b> (default every 1 s) writes the buffer into a new searchable segment: this is why search is <b>near real-time</b>, not instant. <b>Flush</b> commits segments to disk and clears the translog. <b>Merge</b> combines small segments into bigger ones (costly I/O). During a heavy bulk load, raise <code>refresh_interval</code> (or set <code>-1</code>) and set replicas to 0, then restore after.</li><li><b>Scoring:</b> default is <b>BM25</b>. It rewards a term that is frequent in the document (with saturation), rare in the whole index (IDF), and appears in a short field (length normalisation). Scores are computed <b>per shard</b>, so with few documents and many shards the scores can differ (use fewer shards, or the DFS query type for exact global statistics). Boosts, <code>function_score</code>, and rescoring let you blend business signals (popularity, freshness).</li><li><b>Query vs filter context:</b> a <b>query</b> computes a score. A <b>filter</b> (<code>bool.filter</code>) only matches yes or no, and filters are <b>cacheable</b>. Put exact conditions (tenant, status, date range) in <code>filter</code>.</li><li><b>Doc values vs fielddata:</b> sorting, aggregations and scripting need a column-like structure. <b>Doc values</b> are built at index time on disk (default for keyword, numbers, dates). <code>text</code> fields have no doc values; enabling <b>fielddata</b> loads them into heap memory and can cause out-of-memory. Use a <code>keyword</code> sub-field for sorting and aggregations (multi-fields).</li><li><b>Mapping:</b> <code>text</code> (analysed, for search) vs <code>keyword</code> (exact value). Dynamic mapping can create a <b>mapping explosion</b> when the keys of your JSON are user data (a field for every key). Limit it (<code>index.mapping.total_fields.limit</code>), use <code>dynamic: strict</code> or <code>flattened</code>. A field type cannot be changed in place: <b>reindex</b> into a new index, and switch with an <b>alias</b>.</li><li><b>Deep pagination:</b> <code>from + size</code> must collect and sort <code>from+size</code> hits on <b>every shard</b> (limited by <code>max_result_window</code> = 10,000). Use <code>search_after</code> (with a point-in-time) for deep paging, and the scroll API only for exports.</li><li><b>Shards and sizing:</b> too many small shards waste heap and slow the cluster state; too few big shards slow recovery. A common target is tens of GB per shard, but measure with your data. The number of primary shards is fixed at creation (except split or shrink), so use time-based indices or data streams plus <b>ILM</b> (hot → warm → cold → delete) for logs.</li><li><b>Cluster roles and health:</b> master-eligible nodes keep the cluster state; data nodes hold shards; coordinating nodes merge results. A <b>yellow</b> cluster means missing replicas; <b>red</b> means missing primaries. Watch heap use (keep it under about 50 percent of RAM and below ~30 GB for compressed pointers), GC time, rejected threads, and disk watermarks (the cluster stops allocating shards when disks are nearly full).</li><li><b>Vector and hybrid search:</b> dense vector fields with HNSW allow semantic kNN search. Hybrid search combines BM25 and vector scores (for example with reciprocal rank fusion) and often beats either alone in RAG.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 600
+    },
+    {
+      "id": "dd-es2",
+      "topic": "es",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "When do you use Elasticsearch, and how do you design a search feature end to end? Cover the data flow, relevance tuning, reindexing, testing, and operations.",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Use Elasticsearch (or OpenSearch) when</b> you need full text with relevance, typo tolerance, facets and filters, autocomplete, log or event search, or fast aggregations over lots of documents. <b>Do not use it</b> as the source of truth, for transactions, or when a database <code>LIKE</code> or PostgreSQL full text search is enough (for a small catalogue with simple search, PostgreSQL is cheaper to run).</p>\n<p><b>Design steps:</b></p>\n<ol><li><b>Write the search use cases</b> with examples: what must &quot;red running shoes&quot; find? What is a good first result? Collect real queries from logs.</li><li><b>Model the document for search</b>, not for the database: <b>denormalise</b> (put brand name, category path, price and stock into the product document). Joins are weak in Elasticsearch. Use <code>nested</code> only when you must query array objects as a unit (it costs more).</li><li><b>Analysis:</b> language analyzers, synonyms (managed in a file or API and updated carefully), edge n-grams for autocomplete, a <code>keyword</code> sub-field for exact match and facets.</li><li><b>Data flow:</b> database → <b>outbox or CDC</b> → Kafka → indexer (idempotent, using the entity ID as the document ID, with <b>external versioning</b> so old events cannot overwrite new ones) → index. Make the indexer replayable.</li><li><b>Query design:</b> a <code>bool</code> query: <code>must</code>/<code>should</code> for text relevance (<code>multi_match</code> with field boosts, such as title ^3), <code>filter</code> for tenant, availability, price, and <code>aggs</code> for facets. Add business boosts carefully (popularity, freshness, margin).</li><li><b>Tune relevance with data:</b> build a <b>judgement set</b> (queries and expected good results), measure NDCG or precision@10 offline before and after each change, and run A/B tests online (click-through, conversion, zero-result rate). Do not tune by guessing on three examples.</li><li><b>Zero-downtime reindex:</b> create <code>products_v2</code> with the new mapping → reindex or replay events → compare counts and sample queries → <b>switch the alias</b> <code>products</code> from v1 to v2 atomically → keep v1 for rollback → delete later.</li><li><b>Multi-tenancy:</b> a filter by <code>tenant_id</code> on every query (enforced in one shared query builder and tested), or an index per tenant for big tenants (watch shard count), or document-level security. Test isolation explicitly.</li><li><b>Operations:</b> snapshots to object storage and a tested restore; monitoring (search latency p95, indexing lag, heap, rejected requests, shard count); capacity plan; a runbook; security (TLS, roles, no public access); upgrade plan.</li></ol>\n<div class=\"tw\"><table>\n<tr><th>Need</th><th>Tool</th></tr>\n<tr><td>Simple search over a few thousand rows</td><td>PostgreSQL full text or <code>pg_trgm</code></td></tr>\n<tr><td>Relevance, facets, autocomplete, millions of docs</td><td>Elasticsearch / OpenSearch</td></tr>\n<tr><td>Meaning-based search, RAG</td><td>Vector search (pgvector, Qdrant, or ES kNN), often <b>hybrid</b> with BM25</td></tr>\n<tr><td>Log analytics at big scale</td><td>Elasticsearch/OpenSearch with data streams and ILM, or a log-specific store</td></tr>\n</table></div>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team sees 18 percent of searches with zero results. They add synonyms and a typo-tolerant fallback query, measure on a judgement set (NDCG improves), and release behind a flag to 10 percent of users. Zero-result searches fall to 6 percent, and the conversion on search pages rises. A reindex with an alias switch means no downtime during the change.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A team sees 18 percent of searches with zero results. They add synonyms and a typo-tolerant fallback query, measure on a judgement set (NDCG improves), and release behind a flag to 10 percent of users. Zero-result searches fall to 6 percent, and the conversion on search pages rises. A reindex with an alias switch means no downtime during the change.</div>",
+      "words": 469
+    }
+  ],
+  "quiz": [
+    {
+      "id": "es-1",
+      "topic": "es",
+      "multi": false,
+      "question": "A term query for \"Quick Brown\" returns nothing on a text field. Why?",
+      "options": [
+        "The field was analyzed into lowercase terms, and term queries are not analyzed",
+        "Elasticsearch cannot search text",
+        "The index is read-only",
+        "The query is too short"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Use a match query on text fields, or a term query on a keyword field."
+    },
+    {
+      "id": "es-2",
+      "topic": "es",
+      "multi": true,
+      "question": "Which are true about filter context in a bool query?",
+      "options": [
+        "It does not calculate a relevance score",
+        "Its results can be cached",
+        "It suits yes/no conditions such as brand, price range or tenant",
+        "It calculates BM25 for every field"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Put free-text matching in must and yes/no conditions in filter."
+    },
+    {
+      "id": "es-3",
+      "topic": "es",
+      "multi": false,
+      "question": "Why is Elasticsearch called near real-time?",
+      "options": [
+        "A new document becomes searchable after a refresh creates a new segment, about every second by default",
+        "Documents are never written to disk",
+        "Searches always wait for a full merge",
+        "Replicas are updated once an hour"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Segments are immutable. Refresh makes new data searchable, flush commits to disk, and merges combine segments in the background."
+    },
+    {
+      "id": "es-4",
+      "topic": "es",
+      "multi": false,
+      "question": "What is the right way to page deeply through results in a user-facing API?",
+      "options": [
+        "search_after with a point in time and a unique sort",
+        "Raise max_result_window to a million",
+        "from and size with a huge from value",
+        "Scroll for every page view"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A deep from plus size makes every shard return many entries. search_after has a constant cost per page."
+    },
+    {
+      "id": "es-5",
+      "topic": "es",
+      "multi": false,
+      "question": "An Elasticsearch cluster status is yellow. What does it mean?",
+      "options": [
+        "All primaries are assigned, but some replicas are not",
+        "A primary shard is missing",
+        "The cluster is read-only",
+        "Master election failed"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Red means a primary is unassigned. Yellow often appears on a single-node cluster or after a node leaves."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Character filters",
+      "def": "clean the raw text (strip HTML)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tokenizer",
+      "def": "split into tokens (by words, or by n-grams for partial matching)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Token filters",
+      "def": "lowercase, remove stop words, stem (\"running\" to \"run\"), add synonyms, fold accents",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mapping explosion",
+      "def": "user-controlled keys (for example tags as field names) create thousands of fields, using heap memory and slowing the cluster. There is a limit ( index.mapping.total_fields.limit , default 1000)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Term frequency (TF)",
+      "def": "more occurrences means a higher score, but with saturation : the 10th occurrence adds much less than the 2nd (parameter k1 )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Inverse document frequency (IDF)",
+      "def": "rare terms matter more than common ones. \"laptop\" is common, \"thinkpad\" is rare, so it adds more score",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Field length normalisation",
+      "def": "a match in a short field (a 3-word title) counts more than in a 500-word description (parameter b )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Flush",
+      "def": "a Lucene commit writes segments safely to disk, and the translog can be trimmed. After a crash, ES replays the translog",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Merge",
+      "def": "many small segments are merged in the background into bigger ones. Searches must visit every segment, so fewer segments is faster. Merging costs I/O",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deletes and updates",
+      "def": "a delete only marks the document as deleted. An update is delete + index a new version . Space comes back when segments merge",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Bulk loading",
+      "def": "set refresh_interval: -1 and replicas to 0 during the load, then restore them. Use the Bulk API with batches of roughly 5 to 15 MB. This can be several times faster",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Read-your-write",
+      "def": "a search right after indexing may not see the document. Use refresh=wait_for on that request when needed, not refresh=true everywhere (it creates tiny segments and hurts performance)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Too many small shards (over-sharding)",
+      "def": "every shard costs heap memory, file handles, and CPU, and every search must visit all of them. 500 tiny shards on 3 nodes is a classic cause of slow, unstable clusters. The cluster state also grows",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Too few, too big shards",
+      "def": "cannot spread work over many nodes, slow recovery and rebalancing (moving a 200 GB shard takes long), and you cannot scale out later without reindexing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Common guideline",
+      "def": "shard size roughly 10 to 50 GB, and keep the number of shards per node reasonable for its heap (a rule of thumb is a limited number per GB of heap). Defaults since 7.0 are 1 primary shard per index",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Point in time (PIT)",
+      "def": "a lightweight, consistent view of the index at a moment. Combine with search_after so changes during paging do not cause duplicates or gaps",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scroll",
+      "def": "older way to export everything. Fine for batch export or reindex, not for user-facing pagination",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "doc_values",
+      "def": "a column-oriented structure written to disk at index time for each field (except analyzed text). The inverted index answers \"which documents contain term X\"; doc_values answers \"what is the value of this field for document Y\", which sorting and aggregations…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Green",
+      "def": "all primary and replica shards assigned. Yellow: all primaries are assigned but some replicas are not (data is fine, but no redundancy; typical on a single-node cluster, or after a node left). Red: at least one primary is unassigned, so part of the data is …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Node roles",
+      "def": "master, data (hot, warm, cold tiers), ingest (pipelines), coordinating-only, and ML. Dedicated roles keep heavy queries from disturbing the master",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Disk watermarks",
+      "def": "by default, at 85% disk use ES stops allocating new shards to the node, at 90% it tries to move shards away, and at 95% (flood stage) it makes indices read-only , so writes fail. A full disk is one of the most common production incidents. Alert early and us…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Heap",
+      "def": "set the JVM heap to at most about 50% of RAM (the rest is for the OS file cache, which Lucene relies on) and below roughly 31 GB (so the JVM can use compressed object pointers). Watch GC time and the circuit breakers that reject requests before an out-of-me…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Outbox pattern",
+      "def": "save the change and an event row in the same DB transaction . A relay publishes events to a queue, and a consumer updates ES",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "CDC (change data capture)",
+      "def": "a tool such as Debezium reads the database WAL and streams every change to Kafka or another broker. No change to application code, and no missed writes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Periodic batch sync",
+      "def": "simple and robust when a delay of minutes is fine. Often used as a safety net next to the event flow",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Elasticsearch can do both",
+      "def": "a dense_vector field with HNSW (kNN search), and a normal text query in the same request, with filters. One system, one set of filters, one operational cost",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Dedicated vector DB (Qdrant)",
+      "def": "built around vectors: more control of quantization and memory, very efficient filtered vector search, simple scaling for vector-heavy workloads. You then run two systems and merge results yourself",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "RRF (Reciprocal Rank Fusion)",
+      "def": "combine by rank , not score: each result gets 1 / (k + rank) from each list, and the scores are summed. No tuning of scales, robust, a good default",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Find them",
+      "def": "turn on the search slow log for a threshold, and use the Profile API ( \"profile\": true ) to see time spent per query part and per shard",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Usual suspects",
+      "def": "leading wildcards ( *phone ) and regex (cannot use the index well), scripts in queries or sort, huge terms lists, high-cardinality aggregations, deep pagination, too many shards or segments, text fields used for sorting, and filters written as scored queries",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Start simple",
+      "def": "PostgreSQL full text search with tsvector , a GIN index, and pg_trgm is enough for many products (catalogs of thousands, internal search). No extra system and no sync bugs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Move to Elasticsearch/OpenSearch when",
+      "def": "you need heavy faceting and aggregations on many documents, multi-language analysis, advanced relevance, large volume, or vector and hybrid search at scale",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Decision inputs",
+      "def": "document count and growth, query features, relevance quality needed, team skills, the cost of running another cluster, and sync complexity. Write it as an ADR",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Metrics",
+      "def": "Precision@k (how many of the top k are good), MRR (how high is the first good result), NDCG@k (graded relevance, rewards good results at the top), and zero-result rate . For e-commerce also add click-through, add-to-cart and revenue per search from A/B tests ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Process",
+      "def": "change one thing, run the whole set, compare to the baseline, check the worst queries (not only the average), then A/B test online. Use the Ranking Evaluation API or your own script in CI so regressions are caught",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Boosting traps",
+      "def": "large boosts on one field make that field dominate, and the score scale is not stable (BM25 scores change with index statistics, so absolute thresholds break). Use function_score or rank features carefully and keep the factors small. Multi-field queries beh…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Synonyms traps",
+      "def": "expanding at query time is easier to change (no reindex) than at index time. Two-way synonyms can hurt precision ( apple = fruit ?). One-way rules ( laptop => notebook ) are safer. Multi-word synonyms need the graph token filter. Keep the list in version co…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Language issues",
+      "def": "stemming, compound words (German), diacritics and Vietnamese tokenisation need the right analyzers. Test with real queries per language",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Query understanding",
+      "def": "typo handling (fuzziness), category detection, and filters often add more than score tweaks. Learning to Rank (a model reranks the top 100 with features) is the next level, but needs enough judged data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hybrid",
+      "def": "combine BM25 with vector search (Reciprocal Rank Fusion), and measure again with the same set",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lucene under the hood",
+      "def": "each Elasticsearch shard is a Lucene index. It is made of immutable segments . A segment never changes after it is written. A delete only marks a document as deleted (a bitset); an update is a delete + new document . The deleted data is removed when segment…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Query vs filter context",
+      "def": "a query computes a score. A filter ( bool.filter ) only matches yes or no, and filters are cacheable . Put exact conditions (tenant, status, date range) in filter ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Doc values vs fielddata",
+      "def": "sorting, aggregations and scripting need a column-like structure. Doc values are built at index time on disk (default for keyword, numbers, dates). text fields have no doc values; enabling fielddata loads them into heap memory and can cause out-of-memory. U…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Deep pagination",
+      "def": "from + size must collect and sort from+size hits on every shard (limited by max_result_window = 10,000). Use search_after (with a point-in-time) for deep paging, and the scroll API only for exports",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Shards and sizing",
+      "def": "too many small shards waste heap and slow the cluster state; too few big shards slow recovery. A common target is tens of GB per shard, but measure with your data. The number of primary shards is fixed at creation (except split or shrink), so use time-based…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cluster roles and health",
+      "def": "master-eligible nodes keep the cluster state; data nodes hold shards; coordinating nodes merge results. A yellow cluster means missing replicas; red means missing primaries. Watch heap use (keep it under about 50 percent of RAM and below ~30 GB for compress…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Vector and hybrid search",
+      "def": "dense vector fields with HNSW allow semantic kNN search. Hybrid search combines BM25 and vector scores (for example with reciprocal rank fusion) and often beats either alone in RAG",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Analysis",
+      "def": "language analyzers, synonyms (managed in a file or API and updated carefully), edge n-grams for autocomplete, a keyword sub-field for exact match and facets",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data flow",
+      "def": "database → outbox or CDC → Kafka → indexer (idempotent, using the entity ID as the document ID, with external versioning so old events cannot overwrite new ones) → index. Make the indexer replayable",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Query design",
+      "def": "a bool query: must / should for text relevance ( multi_match with field boosts, such as title ^3), filter for tenant, availability, price, and aggs for facets. Add business boosts carefully (popularity, freshness, margin)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tune relevance with data",
+      "def": "build a judgement set (queries and expected good results), measure NDCG or precision@10 offline before and after each change, and run A/B tests online (click-through, conversion, zero-result rate). Do not tune by guessing on three examples",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Zero-downtime reindex",
+      "def": "create products_v2 with the new mapping → reindex or replay events → compare counts and sample queries → switch the alias products from v1 to v2 atomically → keep v1 for rollback → delete later",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Multi-tenancy",
+      "def": "a filter by tenant_id on every query (enforced in one shared query builder and tested), or an index per tenant for big tenants (watch shard count), or document-level security. Test isolation explicitly",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Refresh (default every 1 second): the buffer is written as a new small segment into the file system cache. Now it is searchable. This is why ES is \"near\" real-time, with about 1 second delay.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    },
+    {
+      "claim": "Bulk loading: set refresh_interval: -1 and replicas to 0 during the load, then restore them. Use the Bulk API with batches of roughly 5 to 15 MB. This can be several times faster.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    },
+    {
+      "claim": "Too many small shards (over-sharding): every shard costs heap memory, file handles, and CPU, and every search must visit all of them. 500 tiny shards on 3 nodes is a classic cause of slow, unstable clusters. The cluster state also grows.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    },
+    {
+      "claim": "Too few, too big shards: cannot spread work over many nodes, slow recovery and rebalancing (moving a 200 GB shard takes long), and you cannot scale out later without reindexing.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    },
+    {
+      "claim": "Common guideline: shard size roughly 10 to 50 GB, and keep the number of shards per node reasonable for its heap (a rule of thumb is a limited number per GB of heap). Defaults since 7.0 are 1 primary shard per index.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    },
+    {
+      "claim": "Heap: set the JVM heap to at most about 50% of RAM (the rest is for the OS file cache, which Lucene relies on) and below roughly 31 GB (so the JVM can use compressed object pointers). Watch GC time and the circuit breakers that reject requests before an out-of-memory error.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "es"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Use language analyzers for natural text. For Vietnamese or other languages without a good built-in analyzer, plan a dedicated plugin or a custom tokenizer, and test with real queries.",
+      "source": "es"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use \"explain\": true or the _explain API to see how each part of the score was calculated.",
+      "source": "es"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure with a judgement list (queries with known good results) and a metric like NDCG, not by looking at three examples. ES has a ranking evaluation API.",
+      "source": "es"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use the entity ID as the ES _id, so replays overwrite instead of duplicating (idempotent).",
+      "source": "es"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use a dead-letter queue and alert on sync lag.",
+      "source": "es"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A field's mapping cannot be changed in place. The fix is a new index and a reindex.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "es2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Heavy update workloads are expensive in ES (each update rewrites the whole document). If a field changes constantly (a view counter), keep it out of ES or batch the updates.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "es5",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "5. Switch the alias atomically in one _aliases call: remove v1, add v2. Searches never see a missing index.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "es11",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 17,
+    "tables": 1,
+    "figures": 2,
+    "quiz": 5,
+    "glossary": 53,
+    "numbers": 6,
+    "pitfalls": 3,
+    "drills": 5
+  },
+  "words": 4926
+}

@@ -1,0 +1,118 @@
+[
+  {
+    "id": "oop-1",
+    "topic": "oop",
+    "multi": false,
+    "question": "A class has a growing switch on payment type, repeated in three places. Which design follows Open/Closed best in Spring?",
+    "options": [
+      "One strategy bean per type, and Spring injects List<PaymentStrategy>",
+      "A bigger switch with comments",
+      "A base class with many protected fields",
+      "A static utility with a flag"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A new payment method becomes a new class. For two stable cases, a simple if or a sealed switch can be clearer."
+  },
+  {
+    "id": "oop-2",
+    "topic": "oop",
+    "multi": false,
+    "question": "A read-only repository class implements Repository, and its save() throws UnsupportedOperationException. Which principle does this break?",
+    "options": [
+      "Liskov Substitution",
+      "Single Responsibility",
+      "Open/Closed",
+      "Dependency Inversion"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A caller of Repository now crashes. Split into ReadRepository and WriteRepository (Interface Segregation helps here too)."
+  },
+  {
+    "id": "oop-3",
+    "topic": "oop",
+    "multi": true,
+    "question": "Why is constructor injection the best default in Spring?",
+    "options": [
+      "Dependencies are visible and fields can be final",
+      "Easy unit tests without Spring",
+      "Circular dependencies fail early at startup",
+      "It allows hidden dependencies"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Field injection hides dependencies and allows objects in an invalid state."
+  },
+  {
+    "id": "oop-4",
+    "topic": "oop",
+    "multi": false,
+    "question": "What is the difference between DI and DIP?",
+    "options": [
+      "DI is a technique to give dependencies from outside; DIP is a rule that rules depend on abstractions owned by the high-level side",
+      "They are the same thing",
+      "DIP is a Spring annotation",
+      "DI means using interfaces for everything"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "You can use DI and still break DIP, for example by injecting a concrete JPA repository into domain rules."
+  },
+  {
+    "id": "oop-5",
+    "topic": "oop",
+    "multi": false,
+    "question": "Which is a good reason to avoid records as JPA entities?",
+    "options": [
+      "Entities need a no-arg constructor, mutable state and proxies, and records are final and immutable",
+      "Records cannot have methods",
+      "Records cannot be serialized",
+      "Records are slower"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Records are great for DTOs, events, projections, config and value objects."
+  },
+  {
+    "id": "oop-6",
+    "topic": "oop",
+    "multi": true,
+    "question": "A Spring singleton service has a field private User currentUser that is set per request. What is wrong?",
+    "options": [
+      "One instance is shared by all request threads",
+      "Requests can see each other's data",
+      "It is a thread-safety bug that shows under load",
+      "Spring creates a new service for each request automatically"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Keep services stateless. Pass data as parameters, or use a request-scoped bean."
+  },
+  {
+    "id": "oop-7",
+    "topic": "oop",
+    "multi": false,
+    "question": "Why is a sealed interface with records often better than a class hierarchy for results like Approved, Declined, NeedsAuth?",
+    "options": [
+      "The compiler checks that every switch handles all cases",
+      "It runs faster at runtime",
+      "It allows anyone to add cases later",
+      "It removes the need for tests"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Closed sets of cases suit sealed types. Open behaviour that others extend suits interfaces."
+  }
+]

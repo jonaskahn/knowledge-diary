@@ -1,0 +1,796 @@
+{
+  "id": "springdeep",
+  "quizTopic": "springdeep",
+  "name": "Spring Boot in depth",
+  "title": "Spring Boot in depth",
+  "stage": "build",
+  "role": "Startup, proxies, security and tuning.",
+  "cv": "Goes deeper than the first Java section. Written for Spring Boot 3 and Spring Framework 6.",
+  "introHtml": "<p>A senior interviewer does not ask &quot;what is <code>@Autowired</code>&quot;. They ask <b>&quot;what really happens when the application starts, and why did my annotation do nothing?&quot;</b> Almost every deep Spring answer comes back to two ideas: the <b>container builds objects in steps</b>, and many features work through <b>proxies</b> that wrap your beans. Learn those two, and the rest becomes easy to explain.</p>",
+  "figures": [
+    {
+      "caption": "Almost every \"why does my annotation not work?\" question is answered by step 4 and by knowing who holds the proxy.",
+      "label": "Spring bean creation in five steps: find, adjust, create, wrap, ready, and then shutdown",
+      "svg": "<svg viewBox=\"0 0 760 250\" role=\"img\" aria-label=\"Spring bean creation in five steps: find, adjust, create, wrap, ready, and then shutdown\">\n<rect x=\"11\" y=\"30\" width=\"130\" height=\"62\" rx=\"6\" class=\"bx\"></rect><text x=\"76\" y=\"54\" class=\"tx\" text-anchor=\"middle\">1 Find</text><text x=\"76\" y=\"71\" class=\"tm\" text-anchor=\"middle\">component scan and</text><text x=\"76\" y=\"85\" class=\"tm\" text-anchor=\"middle\">auto-configuration</text>\n<rect x=\"163\" y=\"30\" width=\"130\" height=\"62\" rx=\"6\" class=\"bx\"></rect><text x=\"228\" y=\"54\" class=\"tx\" text-anchor=\"middle\">2 Adjust</text><text x=\"228\" y=\"71\" class=\"tm\" text-anchor=\"middle\">post-process bean</text><text x=\"228\" y=\"85\" class=\"tm\" text-anchor=\"middle\">definitions</text>\n<rect x=\"315\" y=\"30\" width=\"130\" height=\"62\" rx=\"6\" class=\"bx\"></rect><text x=\"380\" y=\"54\" class=\"tx\" text-anchor=\"middle\">3 Create</text><text x=\"380\" y=\"71\" class=\"tm\" text-anchor=\"middle\">constructor, then</text><text x=\"380\" y=\"85\" class=\"tm\" text-anchor=\"middle\">inject dependencies</text>\n<rect x=\"467\" y=\"30\" width=\"130\" height=\"62\" rx=\"6\" class=\"bx ac\"></rect><text x=\"532\" y=\"54\" class=\"tx\" text-anchor=\"middle\">4 Wrap</text><text x=\"532\" y=\"71\" class=\"tm\" text-anchor=\"middle\">@PostConstruct, then</text><text x=\"532\" y=\"85\" class=\"tm\" text-anchor=\"middle\">AOP proxies created</text>\n<rect x=\"619\" y=\"30\" width=\"130\" height=\"62\" rx=\"6\" class=\"bx\"></rect><text x=\"684\" y=\"54\" class=\"tx\" text-anchor=\"middle\">5 Ready</text><text x=\"684\" y=\"71\" class=\"tm\" text-anchor=\"middle\">web server starts,</text><text x=\"684\" y=\"85\" class=\"tm\" text-anchor=\"middle\">runners run</text>\n<path d=\"M141 61H161\" class=\"ar\"></path><path d=\"M293 61H313\" class=\"ar\"></path><path d=\"M445 61H465\" class=\"ar\"></path><path d=\"M597 61H617\" class=\"ar\"></path>\n<rect x=\"11\" y=\"116\" width=\"738\" height=\"38\" rx=\"6\" class=\"bx wn\"></rect><text x=\"380\" y=\"140\" class=\"tx\" text-anchor=\"middle\">Shutdown: stop new traffic, finish running requests, call @PreDestroy, close pools</text>\n<text x=\"11\" y=\"184\" class=\"tm\">Other beans receive the proxy, not the raw object. The proxy adds transactions, caching, security and async.</text>\n<text x=\"11\" y=\"202\" class=\"tm\">A call from one method to another method of the same class never goes through the proxy.</text>\n<text x=\"11\" y=\"220\" class=\"tm\">Inside @PostConstruct you still hold the raw object, so proxy-based annotations do not apply there yet.</text>\n<text x=\"11\" y=\"238\" class=\"tm\">The web server starts late, so the app does not accept traffic before its beans are ready.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "the two kinds of proxy",
+      "caption": "JDK dynamic proxyCGLIB proxy",
+      "html": "<div class=\"tw\"><table>\n<tr><th></th><th>JDK dynamic proxy</th><th>CGLIB proxy</th></tr>\n<tr><td>How it is built</td><td>Implements the same <b>interfaces</b> as your bean</td><td>Creates a <b>subclass</b> of your class at runtime</td></tr>\n<tr><td>Needs an interface?</td><td>Yes</td><td>No</td></tr>\n<tr><td>Limits</td><td>You can only inject it by interface type</td><td>Cannot proxy <code>final</code> classes or <code>final</code> methods. Private methods are not intercepted.</td></tr>\n<tr><td>Spring Boot default</td><td>No</td><td><b>Yes</b> (<code>spring.aop.proxy-target-class=true</code>)</td></tr>\n<tr><td>Kotlin note</td><td>-</td><td>Kotlin classes are final by default, so use the <code>kotlin-spring</code> (all-open) plugin</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "sb1",
+      "topic": "springdeep",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "@Component, @Service, @Repository, @Controller, @Configuration with @Bean: are they just names?",
+      "answerHtml": "<div class=\"ans\">\n<p>All of the stereotypes mark a class for <b>component scanning</b>, so technically they register a bean. The extra names carry meaning, and two of them add behaviour:</p>\n<ul><li><b>@Repository:</b> Spring adds <b>exception translation</b>. Vendor exceptions (a Hibernate or JDBC error) become Spring's <code>DataAccessException</code> hierarchy, so the service layer does not depend on one persistence library.</li><li><b>@Controller / @RestController:</b> picked up by the MVC handler mapping. <code>@RestController</code> adds <code>@ResponseBody</code>.</li><li><b>@Service:</b> only a label for the business layer. No extra behaviour.</li><li><b>@Configuration + @Bean:</b> you create the object yourself. Use it for third-party classes you cannot annotate, or when construction needs logic.</li></ul>\n<p><b>Why @Configuration is special:</b> by default Spring wraps it in a CGLIB proxy (&quot;full mode&quot;), so calling one <code>@Bean</code> method from another returns the <b>same singleton</b> instead of creating a new object. With <code>proxyBeanMethods = false</code> (&quot;lite mode&quot;) startup is faster, but such a call creates a new instance. Spring Boot's own auto-configuration uses lite mode and passes dependencies as method parameters. Do the same: <code>@Bean B b(A a)</code>, not <code>new B(a())</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 168
+    },
+    {
+      "id": "sb2",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "What happens inside SpringApplication.run? Why is startup sometimes slow?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>1. Prepare:</b> detect the application type (servlet, reactive, none), load initialisers and listeners, build the <b>Environment</b> (properties, profiles).</li><li><b>2. Create the ApplicationContext</b> and call <code>refresh()</code>:<ul><li>Read bean definitions: component scan, <code>@Import</code>, and the auto-configuration list.</li><li>Run <b>BeanFactoryPostProcessors</b> (for example property placeholders and <code>@ConfigurationProperties</code> binding setup).</li><li>Register <b>BeanPostProcessors</b>.</li><li><b>Instantiate all non-lazy singletons.</b> This is usually the longest part.</li><li>Start the embedded web server near the end, so traffic arrives only after the beans are ready.</li></ul></li><li><b>3. Run</b> <code>ApplicationRunner</code> and <code>CommandLineRunner</code> beans, then publish the &quot;ready&quot; events.</li></ul>\n<p><b>Why it is slow, and what to do:</b></p>\n<ul><li>Many beans, big classpath scans <c>[sweeps]</c>: narrow <code>scanBasePackages</code>, remove unused starters.</li><li>Work in constructors or <code>@PostConstruct</code> (loading caches, remote calls, schema checks): move it to a background task or to a readiness-controlled step.</li><li>Hibernate building metadata and validating the schema at start.</li><li><b>Options:</b> <code>spring.main.lazy-initialization=true</code> (faster start, but errors move to the first request, and the first request is slower), Class Data Sharing (CDS), or Spring AOT with a native image. Measure first: the startup actuator endpoint or <code>--debug</code> timing tells you which beans are slow.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 168
+    },
+    {
+      "id": "sb3",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is a BeanPostProcessor, and why are AOP proxies created there? What does \"not eligible for getting processed by all BeanPostProcessors\" mean?",
+      "answerHtml": "<div class=\"ans\">\n<p>A <b>BeanPostProcessor</b> is a hook that sees every bean after it is created, before and after its initialisation callbacks. Spring uses it for many features:</p>\n<ul><li><b>Before initialisation:</b> processes <code>@PostConstruct</code>, <code>@Autowired</code> on fields, and <code>@Value</code>.</li><li><b>After initialisation:</b> the auto-proxy creator checks if any advice (transactions, caching, security, async) applies to the bean. If so, it <b>returns a proxy in place of the object</b>. The proxy is what gets injected everywhere.</li></ul>\n<p>This explains the ordering fact: <code>@PostConstruct</code> runs <b>before</b> the proxy exists, so a transactional method called from <code>@PostConstruct</code> runs without a transaction.</p>\n<p><b>The warning:</b> BeanPostProcessors are created <b>early</b>, before the normal beans. If a BeanPostProcessor (or a bean it depends on) needs another bean, that bean is created too early, and it is <b>not</b> seen by the processors registered later. The result: it silently <c>[quietly]</c> gets no proxy, so it has no transaction, no cache, no security. Fix by keeping BPP and BeanFactoryPostProcessor <code>@Bean</code> methods <code>static</code> and free of dependencies on application beans.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 161
+    },
+    {
+      "id": "sb4",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why does a call inside the same class skip @Transactional, @Cacheable or @Async? Give the fixes and their trade-offs.",
+      "answerHtml": "<div class=\"ans\">\n<p>The proxy sits <b>between the caller and your object</b>. A call <code>this.other()</code> is made on the raw object, so it never touches the proxy, and no advice runs. This is the same for transactions, caching, security checks, retries and async.</p>\n<div class=\"tw\"><table>\n<tr><th>Fix</th><th>Good</th><th>Bad</th></tr>\n<tr><td>Move the method to another bean</td><td>Cleanest. The design usually improves (smaller classes).</td><td>More classes</td></tr>\n<tr><td>Inject the bean into itself (or use an <code>ObjectProvider</code> / <code>@Lazy</code> self reference)</td><td>Small code change</td><td>Confusing, hides a design smell, can break with circular rules</td></tr>\n<tr><td>Use <code>TransactionTemplate</code> in code</td><td>Explicit boundary, works everywhere</td><td>More code, less declarative</td></tr>\n<tr><td>AspectJ weaving (compile or load time)</td><td>Works for self-calls and private methods</td><td>Build and runtime complexity, rarely worth it</td></tr>\n</table></div>\n<p><b>Related traps:</b> <code>@Transactional</code> on a <code>private</code> or <code>final</code> method (CGLIB cannot override it), on a method of an object created with <code>new</code>, and on a method that runs in a <b>different thread</b> (a transaction belongs to a thread).</p>\n<div class=\"say\"><b>Say it like this</b>The annotation is a request to the proxy. If the call does not pass through the proxy, nobody receives the request. I check that first before debugging anything else.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>The annotation is a request to the proxy. If the call does not pass through the proxy, nobody receives the request. I check that first before debugging anything else.</div>",
+      "example": "",
+      "words": 175
+    },
+    {
+      "id": "sb5",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why does Spring Boot refuse circular dependencies, and how do you fix them properly?",
+      "answerHtml": "<div class=\"ans\">\n<p>A needs B and B needs A. With <b>constructor injection</b> neither can be created first. Older Spring versions hid the problem with early references for setter or field injection. Since Spring Boot 2.6, circular references are <b>prohibited by default</b>, because they usually show a design problem: two classes that know too much about each other, and objects used before they are fully initialised.</p>\n<ul><li><b>Do not</b> turn on <code>spring.main.allow-circular-references=true</code> as the fix. It is a bridge <c>[stopgap]</c> for old code.</li><li><b>Extract the shared part:</b> if A and B both need some logic, put that logic in a third class C that both use.</li><li><b>Invert one direction with an event:</b> B publishes an <code>ApplicationEvent</code> or a domain event, and A listens. B no longer needs A.</li><li><b>Change the boundary:</b> often two services that depend on each other should be one class, or one should be a lower-level service.</li><li><b>Last resort:</b> <code>@Lazy</code> on one constructor parameter. It injects a lazy proxy that resolves the bean on first use.</li></ul>\n<p>Interview point: a cycle is a <b>design review signal</b>, not a configuration problem.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 174
+    },
+    {
+      "id": "sb6",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "How does auto-configuration choose beans, in what order, and how would you write your own starter?",
+      "answerHtml": "<div class=\"ans\">\n<p>An auto-configuration is a normal <code>@Configuration</code> class, listed in <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>. Boot reads all such files on the classpath, then evaluates the <b>conditions</b> on each class and each bean:</p>\n<ul><li><code>@ConditionalOnClass</code> (a library is present), <code>@ConditionalOnProperty</code> (a switch is on), <code>@ConditionalOnMissingBean</code> (the user did not define their own), <code>@ConditionalOnWebApplication</code>, <code>@ConditionalOnBean</code>.</li><li><b>Order matters</b> for <code>@ConditionalOnBean</code> and <code>@ConditionalOnMissingBean</code>, because they look at the beans registered <i>so far</i>. Use <code>@AutoConfiguration(after = ...)</code> or <code>before</code> to control it. A wrong order is the classic reason why a default bean is created twice, or not at all.</li></ul>\n<p><b>Writing your own starter</b> (for example a company logging or tenant library):</p>\n<ul><li>Two modules: <code>xyz-spring-boot-autoconfigure</code> (the logic) and <code>xyz-spring-boot-starter</code> (only dependencies).</li><li>Properties in a <code>@ConfigurationProperties(&quot;xyz&quot;)</code> class, validated with <code>@Validated</code>. Add the configuration metadata processor so IDEs show hints.</li><li>Each bean has <code>@ConditionalOnMissingBean</code>, so users can replace it, and a property to switch the feature off.</li><li>Register the class in the <code>.imports</code> file. Do <b>not</b> put it in a package that is component-scanned by the application.</li><li>Test with <code>ApplicationContextRunner</code>: fast tests for &quot;bean exists when property is set&quot; and &quot;backs off when the user defines one&quot;.</li></ul>\n<p><b>Debugging:</b> start with <code>--debug</code> to print the <b>conditions evaluation report</b> (positive and negative matches), or call the <code>conditions</code> actuator endpoint.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 200
+    },
+    {
+      "id": "sb7",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "@Value vs @ConfigurationProperties. What is the order of property sources, and how do you configure on Kubernetes?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>@Value</th><th>@ConfigurationProperties</th></tr>\n<tr><td>Binding</td><td>One key per field</td><td>A whole group into a typed object (also records)</td></tr>\n<tr><td>Relaxed names</td><td>Limited</td><td>Yes: <code>my-app.max-size</code>, <code>MY_APP_MAXSIZE</code>, <code>myApp.maxSize</code> all bind</td></tr>\n<tr><td>Validation</td><td>Manual</td><td>Bean Validation with <code>@Validated</code>, fails at startup</td></tr>\n<tr><td>Best for</td><td>One simple value</td><td>Anything with several related settings</td></tr>\n</table></div>\n<p><b>Precedence (highest wins):</b> command-line arguments, then Java system properties, then OS environment variables, then config files. Between files, <b>profile-specific</b> files beat the general one, and files <b>outside</b> the jar beat files inside it.</p>\n<p><b>On Kubernetes:</b> keep one image for all environments. Put non-secret settings in a <b>ConfigMap</b> (as env vars or a mounted file, using <code>spring.config.import</code>), and secrets in a <b>Secret</b> or a Vault integration. Do not bake secrets into the image or into <code>application.yml</code> in Git. Fail fast: validated properties make a bad config stop the pod at startup instead of causing a failure at 3 a.m.</p>\n<p>Profiles are for <b>environment differences</b> (a local database), not for business behaviour. Use feature flags for behaviour.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 150
+    },
+    {
+      "id": "sb8",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Filter vs interceptor vs @ControllerAdvice. Why can't @ControllerAdvice catch an exception thrown in a filter?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Servlet Filter</th><th>HandlerInterceptor</th><th>@ControllerAdvice</th></tr>\n<tr><td>Where</td><td>Servlet container, <b>before</b> Spring MVC</td><td>Inside <code>DispatcherServlet</code></td><td>Inside <code>DispatcherServlet</code></td></tr>\n<tr><td>Knows the controller?</td><td>No</td><td>Yes (handler method, annotations)</td><td>Yes</td></tr>\n<tr><td>Can change the body?</td><td>Yes (wrappers)</td><td>Limited</td><td>Yes (response advice)</td></tr>\n<tr><td>Typical use</td><td>Security, tenant resolution, request ID, CORS, compression</td><td>Per-endpoint checks, timing, audit using handler annotations</td><td>Convert exceptions to HTTP responses, bind data</td></tr>\n</table></div>\n<p><b>Order of a request:</b> filters → <code>DispatcherServlet</code> → interceptor <code>preHandle</code> → controller → interceptor <code>postHandle</code> → view or body write → <code>afterCompletion</code>. Exceptions in the controller are resolved by <code>@ControllerAdvice</code>.</p>\n<p><b>Why a filter exception escapes:</b> <code>@ControllerAdvice</code> is part of MVC, and the filter ran <i>before</i> MVC. The exception travels up to the container, which produces the default error page. Fix options: handle errors inside the filter (write the response yourself), delegate to a <code>HandlerExceptionResolver</code>, or in Spring Security use the <b>AuthenticationEntryPoint</b> and <b>AccessDeniedHandler</b> for 401 and 403.</p>\n<p>Return a standard error body with <b>ProblemDetail</b> (RFC 9457, the update of RFC 7807): <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>. Never put stack traces or SQL in it.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 155
+    },
+    {
+      "id": "sb9",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does a JWT request pass through Spring Security 6? What do you do about tenants, CSRF and sessions?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Filter chain:</b> a <code>SecurityFilterChain</code> bean (the old <code>WebSecurityConfigurerAdapter</code> is gone). Requests pass through the filters before MVC.</li><li><b>Resource server flow:</b> <code>BearerTokenAuthenticationFilter</code> reads the <code>Authorization: Bearer</code> header → <code>JwtDecoder</code> validates the <b>signature</b> (public keys from the issuer's JWKS URL), <b>expiry</b>, <b>issuer</b> and optionally <b>audience</b> → a converter maps claims to <b>authorities</b> → the result is stored in the <code>SecurityContext</code> (thread-bound).</li><li><b>Authorisation:</b> URL rules (<code>requestMatchers</code>) for coarse checks, and method security (<code>@PreAuthorize(&quot;hasAuthority('SCOPE_orders:write')&quot;)</code>) for business rules close to the code.</li></ul>\n<p><b>Multi-tenant:</b> take the tenant from a <b>signed claim</b> in the token, never from a client header. Put it in a request-scoped holder, and use it for query filters and cache keys. Check it on every data access, not only at the door.</p>\n<p><b>Sessions and CSRF:</b> for a stateless token API set <code>SessionCreationPolicy.STATELESS</code>. CSRF protection targets browsers that send cookies automatically, so for a pure bearer-token API it is usually disabled. If you use cookie sessions, keep CSRF on.</p>\n<p><b>Pitfalls:</b> trusting the <code>alg</code> header, no audience check (a token for another API is accepted), roles in the token that are stale after a change (use short expiry), and <code>SecurityContext</code> lost in <code>@Async</code> or new threads (use a delegating executor).</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 193
+    },
+    {
+      "id": "sb10",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What can go wrong with @Async and @Scheduled in a multi-pod deployment?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>@Async</b> (needs <code>@EnableAsync</code>, and it is proxy-based, so self-calls do not work):</p>\n<ul><li><b>Unbounded executor:</b> a default or <code>SimpleAsyncTaskExecutor</code> setup can create too many threads. Define a <b>bounded</b> <code>ThreadPoolTaskExecutor</code> (core size, max size, queue capacity, rejection policy).</li><li><b>Lost context:</b> the transaction, the <code>SecurityContext</code>, and the logging MDC (trace ID, tenant ID) belong to the caller's thread. They are not copied. Use a <code>TaskDecorator</code> or a delegating executor.</li><li><b>Lost errors:</b> a <code>void</code> async method throws into a handler nobody reads. Register an <code>AsyncUncaughtExceptionHandler</code>, or return a <code>CompletableFuture</code>.</li><li><b>Lost work on shutdown:</b> set <code>setWaitForTasksToCompleteOnShutdown</code> and a timeout.</li><li>With <b>virtual threads</b> enabled, tasks are cheap, but the downstream limits (database pool) still apply.</li></ul>\n<p><b>@Scheduled:</b> every pod runs it. With 3 pods the nightly job runs 3 times: duplicate emails, double billing. Options: <b>ShedLock</b> (a lock in the database or Redis), a leader election, or move the job to a <b>Kubernetes CronJob</b> (one run, its own resources, its own retries). If the job must survive restarts and be retried, a queue plus workers is better than a timer.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 169
+    },
+    {
+      "id": "sb11",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "What makes a Spring Boot service production-ready on Kubernetes? Cover health, shutdown and metrics.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Health probes:</b> Actuator provides <code>/actuator/health/liveness</code> and <code>/readiness</code> (enabled automatically on Kubernetes). Liveness reports only whether the app is stuck (do not include the database). Readiness can include dependencies the app cannot work without, and it reports &quot;refusing traffic&quot; during shutdown.</li><li><b>Graceful shutdown:</b> set <code>server.shutdown=graceful</code> and <code>spring.lifecycle.timeout-per-shutdown-phase=30s</code>. On <code>SIGTERM</code> the app stops accepting new requests but finishes the running ones. Kubernetes removes the pod from the Service asynchronously, so add a short <code>preStop</code> sleep, and set <code>terminationGracePeriodSeconds</code> above your timeout. Without this, deployments cause random 502 errors.</li><li><b>Actuator security:</b> expose only what you need (<code>health</code>, <code>info</code>, <code>prometheus</code>), use a separate management port, and never expose <code>env</code> or <code>heapdump</code> publicly.</li><li><b>Metrics (Micrometer):</b> request rate, errors, duration (RED) per endpoint; JVM memory and GC; <b>Hikari pool usage and wait time</b>; thread pools; cache hit rate. Avoid high-cardinality tags such as user ID or full URL with IDs.</li><li><b>Tracing and logs:</b> Micrometer Tracing with OpenTelemetry, structured JSON logs with trace ID and tenant ID.</li><li><b>Resources:</b> a memory limit with <code>-XX:MaxRAMPercentage</code> (leave room for threads, metaspace and buffers), and CPU requests that match real use.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 175
+    },
+    {
+      "id": "sb12",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you size the connection pool and thread pools? Why can a bigger pool make things slower?",
+      "answerHtml": "<div class=\"ans\">\n<p>Defaults to know: Tomcat uses up to <b>200</b> request threads, and HikariCP uses a pool of <b>10</b> connections. So 200 threads can compete for 10 connections. The others wait up to <code>connectionTimeout</code> (30 s by default), and users see timeouts.</p>\n<p><b>Why a bigger pool can hurt:</b> a database has limited CPU and I/O. Past a certain point, more concurrent queries do not finish more work. They just add context switching, lock contention and memory use, so every query gets slower. A small pool with a queue is often faster. A common starting rule from the HikariCP guide is about <code>(cores × 2) + disk spindles</code> for the <b>database</b> server, then test.</p>\n<p><b>Multiply by pods:</b> 20 pods × a pool of 20 = 400 connections. PostgreSQL has a hard limit and each connection costs memory. Plan the <b>total</b>, and use PgBouncer when the number gets large.</p>\n<ul><li><b>Keep transactions short:</b> a connection is busy for the whole transaction. A remote API call inside a transaction holds a connection while doing nothing.</li><li><b>Measure:</b> pool &quot;active&quot;, &quot;pending&quot; and &quot;acquire time&quot; metrics. If pending is often above zero, find the slow queries first, not just add connections.</li><li><b>Fail fast:</b> lower <code>connectionTimeout</code> so a stuck dependency does not pile up 200 waiting threads. Add bulkheads (separate pools) for slow dependencies.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 212
+    },
+    {
+      "id": "sb13",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Unit test, slice test, @SpringBootTest, Testcontainers: how do you build a fast and honest test suite?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Level</th><th>What loads</th><th>Speed</th><th>Use for</th></tr>\n<tr><td>Plain unit test</td><td>Nothing from Spring</td><td>Milliseconds</td><td>Business logic (constructor injection makes this easy)</td></tr>\n<tr><td><code>@WebMvcTest</code></td><td>Controllers, MVC, security filters. Other beans are mocks.</td><td>Fast</td><td>Request mapping, validation, JSON, error responses</td></tr>\n<tr><td><code>@DataJpaTest</code></td><td>JPA and repositories only</td><td>Medium</td><td>Queries, mappings, constraints</td></tr>\n<tr><td><code>@SpringBootTest</code></td><td>The whole application</td><td>Slow</td><td>A few end-to-end flows</td></tr>\n</table></div>\n<ul><li><b>Use a real database:</b> Testcontainers with the same engine as production (with <code>@ServiceConnection</code> in Boot 3.1+). H2 hides differences: JSONB, locking behaviour, sequences, case rules. A test that passes on H2 and fails on PostgreSQL is worse than no test.</li><li><b>Context caching:</b> Spring reuses a test context when the configuration is the same. Different <code>@MockBean</code> sets or properties create new contexts and slow the suite. Keep a few shared base configurations, and avoid <code>@DirtiesContext</code>.</li><li><b>Contract tests</b> between services (Pact or Spring Cloud Contract) replace most end-to-end tests.</li><li><b>Test the failure paths:</b> timeouts, 500 from a dependency, duplicate messages.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 134
+    },
+    {
+      "id": "sb14",
+      "topic": "springdeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are the traps of @Cacheable, and how do you cache safely in a multi-tenant service?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Proxy-based:</b> self-calls are not cached. The cache lives in the proxy.</li><li><b>Key:</b> the default key is built from the method arguments. In a multi-tenant system, <b>the tenant ID must be part of the key</b>, or tenant A can receive tenant B's data. This is a security bug, not only a bug.</li><li><b>No expiry by default:</b> the simple cache never expires. Use a provider with TTL and a maximum size (Caffeine in memory, Redis shared). An unbounded cache is a memory leak.</li><li><b>Stampede:</b> many threads miss at the same time and all load the data. Use <code>sync = true</code> for a per-key lock inside one pod, plus jitter on TTL.</li><li><b>Caching <code>null</code> and errors:</b> decide on purpose. Caching &quot;not found&quot; for a short time protects the database from repeated misses.</li><li><b>Mutable objects:</b> with an in-memory cache, callers can change the cached object. Cache immutable values or copies.</li><li><b>Consistency across pods:</b> a local cache in each pod can be stale for up to the TTL. Use Redis or accept short staleness, and evict on write (<code>@CacheEvict</code>) after the transaction commits, not before.</li></ul>\n<div class=\"say\"><b>Say it like this</b>A cache is a second source of truth with a delay. I decide the allowed staleness first, then the key, size and TTL.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>A cache is a second source of truth with a delay. I decide the allowed staleness first, then the key, size and TTL.</div>",
+      "example": "",
+      "words": 200
+    },
+    {
+      "id": "sr-sd1",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "RestClient vs WebClient vs RestTemplate vs HTTP Interface vs OpenFeign. How do you call other services safely?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Style</th><th>Status and fit</th></tr>\n<tr><td><code>RestTemplate</code></td><td>Blocking, template</td><td>In maintenance mode. Fine in old code, avoid in new code.</td></tr>\n<tr><td><code>RestClient</code> (Spring 6.1+)</td><td>Blocking, fluent API</td><td><b>Default choice</b> for new blocking code, including with virtual threads</td></tr>\n<tr><td><code>WebClient</code></td><td>Non-blocking, reactive</td><td>Use inside a reactive (WebFlux) app, or for streaming and many parallel calls</td></tr>\n<tr><td><b>HTTP Interface</b> (<code>@HttpExchange</code>)</td><td>Declarative proxy on top of RestClient or WebClient</td><td>Clean, type-safe client code with little boilerplate</td></tr>\n<tr><td><b>OpenFeign</b> (Spring Cloud)</td><td>Declarative, annotation-based</td><td>Widely used, rich integration (load balancing, circuit breaker); extra dependency</td></tr>\n</table></div>\n<p><b>What matters more than the client library:</b></p>\n<ul><li><b>Timeouts are not optional:</b> set connect and read timeouts on the underlying HTTP client (JDK <code>HttpClient</code>, Apache, Reactor Netty). The defaults can be infinite or very long, and a hanging dependency then takes all your threads.</li><li><b>Connection pool:</b> size and idle timeout; reuse connections; watch for stale connections behind a load balancer.</li><li><b>Resilience:</b> retry only idempotent calls, with backoff and jitter; a circuit breaker; a bulkhead; a fallback with a business meaning.</li><li><b>Error mapping:</b> convert <code>4xx</code> and <code>5xx</code> into your domain errors at the adapter. Do not let <code>HttpClientErrorException</code> travel through the code.</li><li><b>Observability:</b> build clients from the Boot-provided <b>builders</b> (<code>RestClient.Builder</code>), so tracing and metrics are applied automatically. Log request IDs, not bodies with personal data.</li><li><b>Security:</b> pass the right token (service token or exchanged user token), and never log the <code>Authorization</code> header.</li><li><b>Test:</b> WireMock or MockWebServer for the failures (slow response, <code>503</code>, broken connection), and contract tests for the API shape.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 225
+    },
+    {
+      "id": "sr-sd2",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does a Spring Boot container get OOMKilled although the heap is fine? Explain JVM memory areas and how to size them in Kubernetes.",
+      "answerHtml": "<div class=\"ans\">\n<p>The JVM uses more memory than <code>-Xmx</code>. Kubernetes limits the <b>whole process</b>, so the total decides, not the heap.</p>\n<ul><li><b>Memory areas:</b> <b>heap</b> (objects), <b>metaspace</b> (class metadata, grows with classes and proxies), <b>thread stacks</b> (about 0.5 to 1 MB per platform thread; 200 Tomcat threads = 100 to 200 MB), <b>direct and native buffers</b> (Netty, NIO, compression, JDBC drivers), <b>code cache</b> (JIT code), <b>GC structures</b>, and the memory of native libraries (glibc malloc arenas can fragment).</li><li><b>Two different failures:</b> <code>java.lang.OutOfMemoryError: Java heap space</code> is inside the JVM: the heap is too small or leaks. <b>OOMKilled</b> (exit code 137) is the kernel killing the process because the container limit was passed: the heap may look normal.</li><li><b>Sizing:</b> use <code>-XX:MaxRAMPercentage=70</code> or so (not 90) of the container limit, and leave room for the rest. Set the <b>memory request equal to the limit</b> for predictable behaviour (the pod gets a better QoS class). Limit stack depth and thread counts, and set <code>-XX:MaxDirectMemorySize</code> if you use direct buffers heavily.</li><li><b>Observe:</b> Micrometer JVM metrics (heap, non-heap, buffer pools, threads), Native Memory Tracking (<code>-XX:NativeMemoryTracking=summary</code> and <code>jcmd VM.native_memory</code>), and container metrics (<code>container_memory_working_set_bytes</code>). Compare the container total to the heap to see the overhead.</li><li><b>Common causes:</b> a large number of threads, unbounded Netty or response buffers, big uploads kept in memory, a JIT or metaspace spike at start, and a cache without a size limit.</li><li><b>CPU limits and GC:</b> with a CPU limit below 1 core the JVM may choose the serial GC and small thread pools. Check the detected processors (<code>-XX:ActiveProcessorCount</code> if needed) and GC logs.</li><li><b>Startup spikes:</b> class loading and JIT use extra memory and CPU in the first minutes. Use startup probes and do not set limits too close to the steady-state value.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 281
+    },
+    {
+      "id": "dd-sd1",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "What happens inside Spring MVC and Tomcat for one request, and how does @Transactional bind a connection to a thread?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Request path:</b></p>\n<ul><li><b>Tomcat:</b> an acceptor thread accepts the TCP connection; a poller (NIO) watches sockets; a worker thread from the pool (default max 200) parses the HTTP request and runs the <b>filter chain</b> (security, encoding, tracing) and then the <code>DispatcherServlet</code>.</li><li><b><code>DispatcherServlet</code></b> asks the <code>HandlerMapping</code> which controller method matches (path, method, headers, content type). It finds a <code>HandlerAdapter</code> that can call it.</li><li><b>Argument resolvers</b> turn the request into parameters (<code>@PathVariable</code>, <code>@RequestParam</code>, <code>@RequestBody</code> through an <code>HttpMessageConverter</code> such as Jackson, <code>@Valid</code> validation, <code>@AuthenticationPrincipal</code>).</li><li><b>Interceptors</b> run before and after. The controller method runs on the worker thread.</li><li><b>Return value handlers</b> write the result (<code>@ResponseBody</code> → converter → bytes; content negotiation by <code>Accept</code>). Exceptions go to <code>HandlerExceptionResolver</code>s (<code>@ControllerAdvice</code>, <code>ResponseStatusException</code>).</li><li><b>Async variants:</b> returning <code>Callable</code>, <code>DeferredResult</code> or <code>CompletableFuture</code> releases the container thread while another thread works. Virtual threads (<code>spring.threads.virtual.enabled=true</code> in Boot 3.2 and later) make request threads cheap, so the simple blocking style scales further.</li></ul>\n<p><b>How <code>@Transactional</code> works:</b></p>\n<ul><li>A proxy (see the proxy question) wraps the bean. Its <code>TransactionInterceptor</code> asks the <code>PlatformTransactionManager</code> (for JPA: <code>JpaTransactionManager</code>) to <b>begin</b> a transaction according to the propagation setting.</li><li>The manager takes a connection from the pool, sets auto-commit to false, creates (or joins) the <code>EntityManager</code>, and <b>binds both to the current thread</b> in <code>TransactionSynchronizationManager</code> (thread-local resources).</li><li>Any code in the same thread that uses the <code>DataSource</code> through Spring (<code>JdbcTemplate</code>, Hibernate with Spring's integration) <b>gets the same connection</b>, so all work is in one transaction.</li><li>On return, the interceptor <b>commits</b>; on a <code>RuntimeException</code> it <b>rolls back</b>. Then it releases and clears the thread-local state. After-commit callbacks (<code>@TransactionalEventListener</code>) run here.</li></ul>\n<p><b>Consequences you can explain in an interview:</b></p>\n<ul><li>A new thread has <b>no transaction</b>, so <code>@Async</code> methods and <code>parallelStream()</code> work outside it.</li><li>The connection is taken at the <b>start of the transaction</b> (or lazily, depending on settings) and held to the end. A long transaction with a remote call holds a pooled connection idle.</li><li>The thread-local design is why reactive code (many threads per request) needs a different transaction model (R2DBC with Reactor context).</li><li>The persistence context lives as long as the transaction (unless open-in-view keeps it longer).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 333
+    },
+    {
+      "id": "dd-sd2",
+      "topic": "springdeep",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "You start a new Spring Boot service tomorrow. What is on your baseline checklist, and how do you decide between blocking MVC, virtual threads and WebFlux?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Baseline (decide once, put it in a template or starter):</b></p>\n<ul><li><b>Build and runtime:</b> Gradle or Maven with a bill of materials (BOM), a pinned JDK (LTS), a multi-stage Dockerfile (or Buildpacks), non-root user, layered jars, and <code>MaxRAMPercentage</code>.</li><li><b>Configuration:</b> <code>@ConfigurationProperties</code> with validation; profiles only for environment differences; secrets from the platform (Vault or Kubernetes Secrets), never in Git.</li><li><b>API:</b> OpenAPI generation, a standard error format (<code>ProblemDetail</code>), request validation, pagination rules, an idempotency rule for <code>POST</code>, and a versioning policy.</li><li><b>Data:</b> Flyway or Liquibase, <code>ddl-auto=none</code>, <code>open-in-view=false</code>, a pool size planned across pods, <code>@Version</code> where concurrent updates are possible, Testcontainers for tests.</li><li><b>Security:</b> resource server with JWT validation, method security, tenant claim handling, CORS rules, dependency scanning.</li><li><b>Resilience:</b> timeouts on every client, circuit breaker and retry where it makes sense, graceful shutdown, liveness and readiness probes.</li><li><b>Observability:</b> Micrometer metrics and Prometheus endpoint, structured JSON logs with trace and tenant IDs, tracing with OpenTelemetry, dashboards and alerts from the SLOs.</li><li><b>Quality:</b> unit tests, slice tests, a few integration tests, an ArchUnit test, contract tests for the API, and a CI pipeline with a vulnerability scan.</li><li><b>Documentation:</b> a short README, an ADR for non-obvious decisions, and a runbook (how to deploy, roll back, and what each alert means).</li></ul>\n<div class=\"tw\"><table>\n<tr><th>Model</th><th>Choose when</th><th>Avoid when</th></tr>\n<tr><td><b>Spring MVC (blocking, platform threads)</b></td><td>Default. Simple code, rich ecosystem (JPA, JDBC), moderate concurrency</td><td>Very high concurrency of slow I/O (thread count becomes a limit)</td></tr>\n<tr><td><b>MVC + virtual threads</b></td><td>Same simple code, much higher concurrency for I/O-bound services; most new services on a modern JDK</td><td>CPU-bound work; code with long <code>synchronized</code> blocks on older JDKs; limited resources such as DB connections still need limits</td></tr>\n<tr><td><b>WebFlux (reactive)</b></td><td>Streaming, server-sent events, very high concurrency with a fully non-blocking stack (R2DBC, reactive clients), back-pressure needs</td><td>Teams new to reactive; code that uses blocking libraries (JDBC, JPA); debugging and stack traces are harder</td></tr>\n</table></div>\n<ul><li><b>Default advice:</b> MVC with virtual threads for most services. Choose WebFlux only for a clear streaming or non-blocking requirement, and then make the <b>whole</b> chain non-blocking.</li><li><b>Do not mix</b> blocking calls inside reactive code (they stall the small event-loop pool).</li><li><b>Measure first:</b> a load test with the real database and dependencies shows what limits you (CPU, the connection pool, a downstream service), before you change the model.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 356
+    }
+  ],
+  "quiz": [
+    {
+      "id": "springdeep-1",
+      "topic": "springdeep",
+      "multi": false,
+      "question": "A method with @Transactional calls another @Transactional method of the same class, and the second one needs REQUIRES_NEW. What happens?",
+      "options": [
+        "The call goes through no proxy, so REQUIRES_NEW is ignored and the same transaction is used",
+        "A new transaction starts as expected",
+        "Spring throws an exception at startup",
+        "The first transaction is committed automatically"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A self-call uses the raw object, so the proxy and its advice are skipped. Move the method to another bean, or use TransactionTemplate."
+    },
+    {
+      "id": "springdeep-2",
+      "topic": "springdeep",
+      "multi": true,
+      "question": "Which of these can cause a Spring annotation such as @Transactional or @Cacheable to have no effect?",
+      "options": [
+        "The method is called from inside the same class",
+        "The method is private or final (with a CGLIB proxy)",
+        "The object was created with new",
+        "The bean is a singleton"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Annotations that work through a proxy need a call that passes through the proxy. Singleton scope is the normal case and is not a problem."
+    },
+    {
+      "id": "springdeep-3",
+      "topic": "springdeep",
+      "multi": false,
+      "question": "Why is a liveness probe that includes the database a bad idea, and what should readiness do?",
+      "options": [
+        "A short database outage restarts all pods; readiness only removes the pod from traffic",
+        "Liveness probes cannot open connections",
+        "Readiness probes are never used on Kubernetes",
+        "Liveness must always return 200"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Liveness answers 'is the app stuck?'. Readiness answers 'can it serve traffic now?', and it can include needed dependencies."
+    },
+    {
+      "id": "springdeep-4",
+      "topic": "springdeep",
+      "multi": false,
+      "question": "Tomcat has up to 200 request threads and HikariCP has 10 connections by default. A slow query appears. What do users see first?",
+      "options": [
+        "Threads wait for a connection, then time out after connectionTimeout (30 s by default)",
+        "The pool grows to 200 automatically",
+        "Spring Boot rejects requests at once",
+        "The database creates more connections"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A bigger pool is not the first fix. Find the slow query, keep transactions short, and plan total connections over all pods."
+    },
+    {
+      "id": "springdeep-5",
+      "topic": "springdeep",
+      "multi": true,
+      "question": "Which settings help a Spring Boot pod shut down without dropping requests on Kubernetes?",
+      "options": [
+        "server.shutdown=graceful",
+        "A timeout for the shutdown phase",
+        "A short preStop delay before SIGTERM handling",
+        "terminationGracePeriodSeconds shorter than the shutdown timeout"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "The grace period must be longer than the shutdown timeout, or Kubernetes kills the pod before it finishes."
+    },
+    {
+      "id": "springdeep-6",
+      "topic": "springdeep",
+      "multi": false,
+      "question": "In a multi-tenant service, a @Cacheable method uses only the product id as key. What is the risk?",
+      "options": [
+        "Tenant A can receive tenant B's cached data",
+        "The cache never stores anything",
+        "The method runs twice",
+        "Nothing, the key is unique anyway"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Put the tenant id in the cache key. This is a data leak, not just a bug."
+    },
+    {
+      "id": "springdeep-7",
+      "topic": "springdeep",
+      "multi": false,
+      "question": "A filter throws an exception. Why does your @ControllerAdvice not handle it?",
+      "options": [
+        "Filters run before DispatcherServlet, and @ControllerAdvice is part of Spring MVC",
+        "@ControllerAdvice only handles checked exceptions",
+        "Filters are not allowed to throw",
+        "@ControllerAdvice needs @Order(0)"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Handle it in the filter, use a HandlerExceptionResolver, or use the AuthenticationEntryPoint and AccessDeniedHandler in Spring Security."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "@Repository",
+      "def": "Spring adds exception translation . Vendor exceptions (a Hibernate or JDBC error) become Spring's DataAccessException hierarchy, so the service layer does not depend on one persistence library",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "@Controller / @RestController",
+      "def": "picked up by the MVC handler mapping. @RestController adds @ResponseBody ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "@Service",
+      "def": "only a label for the business layer. No extra behaviour",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "@Configuration + @Bean",
+      "def": "you create the object yourself. Use it for third-party classes you cannot annotate, or when construction needs logic",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Options",
+      "def": "spring.main.lazy-initialization=true (faster start, but errors move to the first request, and the first request is slower), Class Data Sharing (CDS), or Spring AOT with a native image. Measure first: the startup actuator endpoint or --debug timing tells you…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Before initialisation",
+      "def": "processes @PostConstruct , @Autowired on fields, and @Value ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "After initialisation",
+      "def": "the auto-proxy creator checks if any advice (transactions, caching, security, async) applies to the bean. If so, it returns a proxy in place of the object . The proxy is what gets injected everywhere",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Extract the shared part",
+      "def": "if A and B both need some logic, put that logic in a third class C that both use",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Invert one direction with an event",
+      "def": "B publishes an ApplicationEvent or a domain event, and A listens. B no longer needs A",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Change the boundary",
+      "def": "often two services that depend on each other should be one class, or one should be a lower-level service",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Last resort",
+      "def": "@Lazy on one constructor parameter. It injects a lazy proxy that resolves the bean on first use",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Filter chain",
+      "def": "a SecurityFilterChain bean (the old WebSecurityConfigurerAdapter is gone). Requests pass through the filters before MVC",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Resource server flow",
+      "def": "BearerTokenAuthenticationFilter reads the Authorization: Bearer header → JwtDecoder validates the signature (public keys from the issuer's JWKS URL), expiry , issuer and optionally audience → a converter maps claims to authorities → the result is stored in …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Authorisation",
+      "def": "URL rules ( requestMatchers ) for coarse checks, and method security ( @PreAuthorize(\"hasAuthority('SCOPE_orders:write')\") ) for business rules close to the code",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unbounded executor",
+      "def": "a default or SimpleAsyncTaskExecutor setup can create too many threads. Define a bounded ThreadPoolTaskExecutor (core size, max size, queue capacity, rejection policy)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lost context",
+      "def": "the transaction, the SecurityContext , and the logging MDC (trace ID, tenant ID) belong to the caller's thread. They are not copied. Use a TaskDecorator or a delegating executor",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lost errors",
+      "def": "a void async method throws into a handler nobody reads. Register an AsyncUncaughtExceptionHandler , or return a CompletableFuture ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Lost work on shutdown",
+      "def": "set setWaitForTasksToCompleteOnShutdown and a timeout",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Health probes",
+      "def": "Actuator provides /actuator/health/liveness and /readiness (enabled automatically on Kubernetes). Liveness reports only whether the app is stuck (do not include the database). Readiness can include dependencies the app cannot work without, and it reports \"r…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Actuator security",
+      "def": "expose only what you need ( health , info , prometheus ), use a separate management port, and never expose env or heapdump publicly",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Metrics (Micrometer)",
+      "def": "request rate, errors, duration (RED) per endpoint; JVM memory and GC; Hikari pool usage and wait time ; thread pools; cache hit rate. Avoid high-cardinality tags such as user ID or full URL with IDs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tracing and logs",
+      "def": "Micrometer Tracing with OpenTelemetry, structured JSON logs with trace ID and tenant ID",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Resources",
+      "def": "a memory limit with -XX:MaxRAMPercentage (leave room for threads, metaspace and buffers), and CPU requests that match real use",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Keep transactions short",
+      "def": "a connection is busy for the whole transaction. A remote API call inside a transaction holds a connection while doing nothing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure",
+      "def": "pool \"active\", \"pending\" and \"acquire time\" metrics. If pending is often above zero, find the slow queries first, not just add connections",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fail fast",
+      "def": "lower connectionTimeout so a stuck dependency does not pile up 200 waiting threads. Add bulkheads (separate pools) for slow dependencies",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Context caching",
+      "def": "Spring reuses a test context when the configuration is the same. Different @MockBean sets or properties create new contexts and slow the suite. Keep a few shared base configurations, and avoid @DirtiesContext ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Proxy-based",
+      "def": "self-calls are not cached. The cache lives in the proxy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Key",
+      "def": "the default key is built from the method arguments. In a multi-tenant system, the tenant ID must be part of the key , or tenant A can receive tenant B's data. This is a security bug, not only a bug",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "No expiry by default",
+      "def": "the simple cache never expires. Use a provider with TTL and a maximum size (Caffeine in memory, Redis shared). An unbounded cache is a memory leak",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stampede",
+      "def": "many threads miss at the same time and all load the data. Use sync = true for a per-key lock inside one pod, plus jitter on TTL",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mutable objects",
+      "def": "with an in-memory cache, callers can change the cached object. Cache immutable values or copies",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consistency across pods",
+      "def": "a local cache in each pod can be stale for up to the TTL. Use Redis or accept short staleness, and evict on write ( @CacheEvict ) after the transaction commits, not before",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Timeouts are not optional",
+      "def": "set connect and read timeouts on the underlying HTTP client (JDK HttpClient , Apache, Reactor Netty). The defaults can be infinite or very long, and a hanging dependency then takes all your threads",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Connection pool",
+      "def": "size and idle timeout; reuse connections; watch for stale connections behind a load balancer",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Resilience",
+      "def": "retry only idempotent calls, with backoff and jitter; a circuit breaker; a bulkhead; a fallback with a business meaning",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Error mapping",
+      "def": "convert 4xx and 5xx into your domain errors at the adapter. Do not let HttpClientErrorException travel through the code",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Memory areas",
+      "def": "heap (objects), metaspace (class metadata, grows with classes and proxies), thread stacks (about 0.5 to 1 MB per platform thread; 200 Tomcat threads = 100 to 200 MB), direct and native buffers (Netty, NIO, compression, JDBC drivers), code cache (JIT code), …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Two different failures",
+      "def": "java.lang.OutOfMemoryError: Java heap space is inside the JVM: the heap is too small or leaks. OOMKilled (exit code 137) is the kernel killing the process because the container limit was passed: the heap may look normal",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Sizing",
+      "def": "use -XX:MaxRAMPercentage=70 or so (not 90) of the container limit, and leave room for the rest. Set the memory request equal to the limit for predictable behaviour (the pod gets a better QoS class). Limit stack depth and thread counts, and set -XX:MaxDirect…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Observe",
+      "def": "Micrometer JVM metrics (heap, non-heap, buffer pools, threads), Native Memory Tracking ( -XX:NativeMemoryTracking=summary and jcmd VM.native_memory ), and container metrics ( container_memory_working_set_bytes ). Compare the container total to the heap to s…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Common causes",
+      "def": "a large number of threads, unbounded Netty or response buffers, big uploads kept in memory, a JIT or metaspace spike at start, and a cache without a size limit",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "CPU limits and GC",
+      "def": "with a CPU limit below 1 core the JVM may choose the serial GC and small thread pools. Check the detected processors ( -XX:ActiveProcessorCount if needed) and GC logs",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Startup spikes",
+      "def": "class loading and JIT use extra memory and CPU in the first minutes. Use startup probes and do not set limits too close to the steady-state value",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tomcat",
+      "def": "an acceptor thread accepts the TCP connection; a poller (NIO) watches sockets; a worker thread from the pool (default max 200) parses the HTTP request and runs the filter chain (security, encoding, tracing) and then the DispatcherServlet ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Async variants",
+      "def": "returning Callable , DeferredResult or CompletableFuture releases the container thread while another thread works. Virtual threads ( spring.threads.virtual.enabled=true in Boot 3.2 and later) make request threads cheap, so the simple blocking style scales f…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Build and runtime",
+      "def": "Gradle or Maven with a bill of materials (BOM), a pinned JDK (LTS), a multi-stage Dockerfile (or Buildpacks), non-root user, layered jars, and MaxRAMPercentage ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Configuration",
+      "def": "@ConfigurationProperties with validation; profiles only for environment differences; secrets from the platform (Vault or Kubernetes Secrets), never in Git",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "API",
+      "def": "OpenAPI generation, a standard error format ( ProblemDetail ), request validation, pagination rules, an idempotency rule for POST , and a versioning policy",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data",
+      "def": "Flyway or Liquibase, ddl-auto=none , open-in-view=false , a pool size planned across pods, @Version where concurrent updates are possible, Testcontainers for tests",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Quality",
+      "def": "unit tests, slice tests, a few integration tests, an ArchUnit test, contract tests for the API, and a CI pipeline with a vulnerability scan",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Documentation",
+      "def": "a short README, an ADR for non-obvious decisions, and a runbook (how to deploy, roll back, and what each alert means)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Default advice",
+      "def": "MVC with virtual threads for most services. Choose WebFlux only for a clear streaming or non-blocking requirement, and then make the whole chain non-blocking",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Measure first",
+      "def": "a load test with the real database and dependencies shows what limits you (CPU, the connection pool, a downstream service), before you change the model",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Defaults to know: Tomcat uses up to 200 request threads, and HikariCP uses a pool of 10 connections. So 200 threads can compete for 10 connections. The others wait up to connectionTimeout (30 s by default), and users see timeouts.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "springdeep"
+    },
+    {
+      "claim": "CPU limits and GC: with a CPU limit below 1 core the JVM may choose the serial GC and small thread pools. Check the detected processors (-XX:ActiveProcessorCount if needed) and GC logs.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "springdeep"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Run BeanFactoryPostProcessors (for example property placeholders and @ConfigurationProperties binding setup).",
+      "source": "springdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Test with ApplicationContextRunner: fast tests for \"bean exists when property is set\" and \"backs off when the user defines one\".",
+      "source": "springdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Keep transactions short: a connection is busy for the whole transaction. A remote API call inside a transaction holds a connection while doing nothing.",
+      "source": "springdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure: pool \"active\", \"pending\" and \"acquire time\" metrics. If pending is often above zero, find the slow queries first, not just add connections.",
+      "source": "springdeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Test the failure paths: timeouts, 500 from a dependency, duplicate messages.",
+      "source": "springdeep"
+    }
+  ],
+  "pitfalls": [],
+  "counts": {
+    "questions": 18,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 7,
+    "glossary": 54,
+    "numbers": 2,
+    "pitfalls": 0,
+    "drills": 5
+  },
+  "words": 4222
+}

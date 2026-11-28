@@ -1,0 +1,68 @@
+[
+  {
+    "id": "vector-1",
+    "topic": "vector",
+    "multi": false,
+    "question": "Why is filtering during the vector search better than filtering the top results afterwards?",
+    "options": [
+      "A strict filter after the search can leave you with very few results",
+      "Post-filtering is always faster",
+      "Filters cannot be used inside HNSW",
+      "It removes the need for a payload index"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "If 9 of the top 10 fail the filter, you get 1 result even though many valid ones exist. Filter during the traversal and index the filter fields."
+  },
+  {
+    "id": "vector-2",
+    "topic": "vector",
+    "multi": true,
+    "question": "Which techniques reduce the memory used by vectors?",
+    "options": [
+      "Scalar quantization (int8)",
+      "Binary quantization",
+      "Keep full vectors on disk and rescore the top candidates",
+      "Raising ef at query time"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Raising ef only changes recall and latency, not memory. Always check recall on your golden set after compressing."
+  },
+  {
+    "id": "vector-3",
+    "topic": "vector",
+    "multi": false,
+    "question": "You switch to a new embedding model. What must you do?",
+    "options": [
+      "Re-embed everything into a new collection, test it, then switch an alias",
+      "Nothing, the vectors are compatible",
+      "Only re-embed the new documents",
+      "Change only the distance metric"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Vectors from different models live in different spaces and cannot be compared."
+  },
+  {
+    "id": "vector-4",
+    "topic": "vector",
+    "multi": false,
+    "question": "Which setting lets you trade recall for latency per request, without rebuilding the index?",
+    "options": [
+      "ef at search time",
+      "m",
+      "ef_construct",
+      "The collection name"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "m and ef_construct are used when the graph is built. ef is the search width and can change on each query."
+  }
+]

@@ -1,0 +1,575 @@
+{
+  "id": "db",
+  "quizTopic": "db",
+  "name": "Databases",
+  "title": "Databases",
+  "stage": "store",
+  "role": "Chooses the right store and keeps tenants apart.",
+  "cv": "On your CV: PostgreSQL, Oracle, MariaDB, MongoDB, CouchDB",
+  "introHtml": "<p>You list five databases, so expect &quot;why this one?&quot; questions. The safe pattern: start from the <b>data shape and the access pattern</b>, not from a favourite tool.</p>",
+  "figures": [
+    {
+      "caption": "Replicas add read capacity, not write capacity. The price is a short delay (replication lag).",
+      "label": "Writes go to the primary, reads go to replicas, replicas can lag behind",
+      "svg": "<svg viewBox=\"0 0 760 226\" role=\"img\" aria-label=\"Writes go to the primary, reads go to replicas, replicas can lag behind\">\n<rect x=\"20\" y=\"76\" width=\"100\" height=\"56\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"100\" class=\"tx\" text-anchor=\"middle\">App</text><text x=\"70\" y=\"118\" class=\"tm\" text-anchor=\"middle\">pods, workers</text>\n<rect x=\"260\" y=\"32\" width=\"140\" height=\"56\" rx=\"6\" class=\"bx ac\"></rect><text x=\"330\" y=\"56\" class=\"tx\" text-anchor=\"middle\">Primary</text><text x=\"330\" y=\"74\" class=\"tm\" text-anchor=\"middle\">takes all writes</text>\n<rect x=\"520\" y=\"16\" width=\"170\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"605\" y=\"36\" class=\"tx\" text-anchor=\"middle\">Replica A</text><text x=\"605\" y=\"52\" class=\"tm\" text-anchor=\"middle\">read only</text>\n<rect x=\"520\" y=\"96\" width=\"170\" height=\"48\" rx=\"6\" class=\"bx\"></rect><text x=\"605\" y=\"116\" class=\"tx\" text-anchor=\"middle\">Replica B</text><text x=\"605\" y=\"132\" class=\"tm\" text-anchor=\"middle\">read only</text>\n<path d=\"M120 92L258 66\" class=\"ar\"></path><text x=\"168\" y=\"66\" class=\"tm\">write</text>\n<path d=\"M400 52L518 40\" class=\"ar d\"></path><path d=\"M400 76L518 116\" class=\"ar d\"></path>\n<text x=\"414\" y=\"38\" class=\"tm\">WAL stream, lag ms to s</text>\n<path d=\"M70 132V176H605V146\" class=\"ar\"></path><text x=\"300\" y=\"170\" class=\"tm\">read</text>\n<text x=\"20\" y=\"212\" class=\"tm\">Trap: you write, then read from a replica that has not caught up yet, so the user sees old data.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "the databases on your CV",
+      "caption": "DatabaseModelStrong atWeak spotPick when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Database</th><th>Model</th><th>Strong at</th><th>Weak spot</th><th>Pick when</th></tr>\n<tr><td>PostgreSQL</td><td>Relational + JSONB</td><td>Transactions, rich SQL, extensions, row-level security</td><td>Write scaling needs design (partitioning, sharding)</td><td>Default choice for business data</td></tr>\n<tr><td>MariaDB / MySQL</td><td>Relational</td><td>Simple, fast read-heavy web apps, wide hosting support</td><td>Fewer advanced features than Postgres</td><td>Existing ecosystem, simple CRUD</td></tr>\n<tr><td>Oracle</td><td>Relational</td><td>Enterprise features, mature tooling, PL/SQL, big existing estates</td><td>Licence cost, lock-in</td><td>Existing enterprise or banking systems</td></tr>\n<tr><td>MongoDB</td><td>Documents</td><td>Flexible schema, horizontal scaling, nested data</td><td>Joins and multi-document rules are harder</td><td>Varied document shapes, rapid change</td></tr>\n<tr><td>CouchDB</td><td>Documents, HTTP API</td><td>Multi-master replication, offline-first sync</td><td>Limited queries, eventual consistency</td><td>Apps that must work offline and sync later</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "db1",
+      "topic": "db",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "SQL vs NoSQL. How do you choose without saying \"NoSQL is faster\"?",
+      "answerHtml": "<div class=\"ans\">\n<p>&quot;Faster&quot; is not a reason. Each type is faster for <i>its</i> kind of work. Ask three questions:</p>\n<ul><li><b>Is the data related, and must changes be consistent?</b> Orders, payments, users: relational with transactions (ACID).</li><li><b>Is the shape flexible or deeply nested?</b> Crawled pages with different fields per site: a document store, or Postgres JSONB.</li><li><b>How will I read it?</b> Many different ad hoc queries favour SQL. One key lookup at huge scale favours a key-value or document store.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I start with PostgreSQL because it covers most needs, and I add a specialised store (Qdrant for vectors, Redis for counters) only when a real access pattern needs it.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I start with PostgreSQL because it covers most needs, and I add a specialised store (Qdrant for vectors, Redis for counters) only when a real access pattern needs it.</div>",
+      "example": "",
+      "words": 107
+    },
+    {
+      "id": "db2",
+      "topic": "db",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is an index, and why not index every column?",
+      "answerHtml": "<div class=\"ans\">\n<p>An index is a sorted structure (usually a B-tree) that lets the database jump to rows instead of reading the whole table. It is like the index at the back of a book.</p>\n<p>Indexes are not free:</p>\n<ul><li><b>Writes get slower:</b> every insert or update must also update each index.</li><li><b>Storage:</b> indexes take disk and memory.</li><li><b>Not always used:</b> on a small table or a column with few distinct values, a full scan can be cheaper.</li></ul>\n<p>Index the columns used in <code>WHERE</code>, <code>JOIN</code>, and <code>ORDER BY</code> of your real, frequent queries. For several columns, order matters: a composite index on <code>(tenant_id, created_at)</code> serves queries that filter by tenant first.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 106
+    },
+    {
+      "id": "db3",
+      "topic": "db",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you read an EXPLAIN plan? Why might the database ignore your index?",
+      "answerHtml": "<div class=\"ans\">\n<p>Run <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Look at: the scan type (Seq Scan, Index Scan, Bitmap Scan), <b>estimated vs actual rows</b>, the join method, and where most time is spent.</p>\n<p><b>Why the index is ignored:</b></p>\n<ul><li>The query returns a big part of the table, so a sequential scan is cheaper.</li><li>Statistics are outdated, so the planner guesses wrong. Run <code>ANALYZE</code>. A big gap between estimated and actual rows is the clue.</li><li>The query hides the column in a function (<code>WHERE lower(email) = …</code>) without a matching expression index.</li><li>Type mismatch (comparing text to a number) prevents index use.</li><li>The table is small.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 96
+    },
+    {
+      "id": "db4",
+      "topic": "db",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Isolation levels: what problem does each one fix?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Level</th><th>Prevents</th><th>Still possible</th></tr>\n<tr><td>Read committed (PostgreSQL default)</td><td>Dirty reads (seeing uncommitted data)</td><td>Non-repeatable reads, phantoms</td></tr>\n<tr><td>Repeatable read</td><td>Non-repeatable reads (a row changes between two reads in one transaction)</td><td>Some write-skew cases</td></tr>\n<tr><td>Serializable</td><td>All of the above: behaves as if transactions ran one by one</td><td>Transactions may fail and need a retry</td></tr>\n</table></div>\n<p>Higher isolation gives more safety but more conflicts and retries. Use the default for most work. Use serializable (with retry logic) for rules like &quot;balance must never go below zero&quot; when several transactions race. Often you can also solve it with a row lock (<code>SELECT … FOR UPDATE</code>) or a unique constraint.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 96
+    },
+    {
+      "id": "db5",
+      "topic": "db",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do you need connection pooling when you run many pods?",
+      "answerHtml": "<div class=\"ans\">\n<p>PostgreSQL uses one process per connection, and each takes memory. If 50 pods each keep 20 connections, you have 1000 connections. The database spends its time on connection overhead, and memory runs out.</p>\n<p>With autoscaling the problem grows: a traffic spike adds pods, each opens more connections, and the database falls over exactly when you need it (a <b>connection storm</b>).</p>\n<ul><li><b>Pool in the app</b> with a small fixed size.</li><li><b>Add PgBouncer</b> (or similar) between the apps and the database, so thousands of client connections share a few dozen real ones.</li><li><b>Mind the mode:</b> transaction pooling is efficient but breaks session features (prepared statements, session variables, advisory locks) unless configured carefully.</li><li><b>Set limits</b> per service so one bad deploy cannot take all connections.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 119
+    },
+    {
+      "id": "db6",
+      "topic": "db",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do you keep tenants apart in PostgreSQL? Why use row-level security, and what are its traps?",
+      "answerHtml": "<div class=\"ans\">\n<p>With a shared schema, every table has a <code>tenant_id</code>. If developers must remember a <code>WHERE tenant_id = …</code> in every query, someone will forget one day. <b>Row-level security (RLS)</b> moves the rule into the database: a policy says a role can see only rows where <code>tenant_id</code> equals the current tenant setting.</p>\n<ul><li><b>Benefit:</b> a forgotten filter in application code cannot leak data. It is defence in depth.</li><li><b>Trap 1, pooling:</b> with transaction pooling, set the tenant with <code>SET LOCAL</code> inside each transaction, not once per connection, or tenants can mix.</li><li><b>Trap 2, privileges:</b> table owners and superusers bypass RLS unless forced. The app should use a limited role.</li><li><b>Trap 3, speed:</b> policies add conditions to every query. Index <code>tenant_id</code> (usually as the first column of composite indexes) and test with real plans.</li></ul>\n<p><b>Partitioning</b> is a different tool: split a huge table by time or tenant so queries scan only the needed partitions and old data is removed by dropping a partition (instant) instead of a slow <code>DELETE</code>.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 163
+    },
+    {
+      "id": "db7",
+      "topic": "db",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why can a user see old data right after saving, and how do you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<p>The app wrote to the primary, then the next request was served from a replica that had not received the change yet. This is <b>replication lag</b>, and it breaks &quot;read your own writes&quot;.</p>\n<ul><li><b>Route by need:</b> after a write, read from the primary for a short time (for example 5 seconds) for that user.</li><li><b>Critical reads on the primary:</b> checkout, permissions, anything where stale data causes harm.</li><li><b>Wait for position:</b> advanced option, wait until the replica has reached the write's log position.</li><li><b>Monitor lag</b> and stop sending reads to a replica that is too far behind.</li><li><b>Explain it in the UI:</b> sometimes showing the saved item locally is enough.</li></ul>\n<p>Also note: replicas scale reads only. If writes are the bottleneck, you need partitioning, batching, or sharding.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 122
+    },
+    {
+      "id": "db8",
+      "topic": "db",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Crawled pages have different fields per site. PostgreSQL JSONB or MongoDB?",
+      "answerHtml": "<div class=\"ans\">\n<p>For most teams already running PostgreSQL, <b>JSONB is enough</b>, and it is simpler overall.</p>\n<ul><li><b>Postgres JSONB:</b> keep stable fields as real columns (URL, tenant, fetched_at, content hash) and variable fields in a JSONB column. A GIN index supports queries inside it. You keep transactions, joins, and one system to operate.</li><li><b>MongoDB:</b> better if documents are the whole model, shapes change constantly, you need easy horizontal sharding, or the team already knows it well.</li></ul>\n<p>The deciding factor is often <b>operations</b>: one more database technology means more backups, monitoring, upgrades, and skills. A new store needs a clear benefit that Postgres cannot give.</p>\n<div class=\"say\"><b>Say it like this</b>I add a second database when I can name the exact requirement the first one fails. &quot;It feels more natural&quot; is not enough.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I add a second database when I can name the exact requirement the first one fails. &quot;It feels more natural&quot; is not enough.</div>",
+      "example": "",
+      "words": 126
+    },
+    {
+      "id": "sr-db1",
+      "topic": "db",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Read replicas vs caching vs materialized views vs CQRS: how do you scale reads, and what does each cost in consistency?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Idea</th><th>Staleness</th><th>Best for</th><th>Risk</th></tr>\n<tr><td><b>Better indexes / queries</b></td><td>Fix the slow part first</td><td>None</td><td>Almost always the first step</td><td>-</td></tr>\n<tr><td><b>Read replicas</b></td><td>Send reads to copies</td><td>Replication lag (ms to seconds, more under load)</td><td>More read capacity of the same queries</td><td>Read-your-own-writes breaks; long queries on a replica can conflict with replication</td></tr>\n<tr><td><b>Cache</b> (Redis, Caffeine)</td><td>Store results in memory</td><td>TTL or until you invalidate</td><td>Hot, repeated reads, expensive computations</td><td>Stampede, wrong invalidation, an extra system</td></tr>\n<tr><td><b>Materialized view / summary table</b></td><td>Precompute joins and aggregates</td><td>Until the next refresh</td><td>Dashboards, reports, search pages</td><td>Refresh cost and locking (use <code>REFRESH ... CONCURRENTLY</code>)</td></tr>\n<tr><td><b>CQRS read model</b></td><td>Separate store built from events</td><td>Event delay</td><td>Very different read shapes, huge read load</td><td>Most complex, two models to maintain</td></tr>\n</table></div>\n<ul><li><b>Order of effort:</b> query and index fixes → cache the hot paths → replicas → precomputed views → separate read stores. Each step adds a way to be wrong.</li><li><b>Say the staleness out loud</b> for every option, and agree it with the product owner. &quot;Eventual&quot; without a number is not an answer.</li><li><b>Read-your-writes:</b> after a write, route the same user to the primary for a short time, or return the written data from the write call, or wait for the replica to pass the commit position (LSN).</li><li><b>Measure</b> the real read pattern (top queries by total time, hit rate) before choosing. A cache for queries that are never repeated is waste.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 209
+    },
+    {
+      "id": "sr-db2",
+      "topic": "db",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why is soft delete (deleted = true) a trap? What are the alternatives, and what does GDPR say about it?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Problems:</b><ul><li><b>Every query must remember</b> <code>WHERE deleted = false</code>. One forgotten filter shows deleted data (a security and privacy bug). ORMs help with filters (<code>@SQLRestriction</code>), but native SQL and reports bypass them.</li><li><b>Unique constraints break:</b> a deleted user with email a@x.com blocks a new user with the same email. Fix with a <b>partial unique index</b> (<code>WHERE deleted_at IS NULL</code>).</li><li><b>Foreign keys and cascades</b> do not work as expected: children of a &quot;deleted&quot; parent still exist.</li><li><b>Tables grow</b> and indexes get bloated with dead rows that nobody reads.</li><li><b>GDPR:</b> a flag is not erasure. The personal data is still in the table, backups and logs. &quot;Delete&quot; must mean real removal or anonymisation within a reasonable time.</li></ul></li><li><b>Alternatives:</b><ul><li><b>Hard delete + audit/archive:</b> move the row to an archive table or a history table (a trigger or the application does it) and delete the original. The live tables stay clean.</li><li><b>Event or temporal history:</b> keep valid-from and valid-to (temporal tables), or an event log, if you need &quot;what did it look like in March&quot;.</li><li><b>State instead of flag:</b> a status like <code>CANCELLED</code> or <code>ARCHIVED</code> is a real business state, which is fine.</li><li><b>Anonymise:</b> keep the business record (an invoice) but replace personal fields with null or a hash.</li><li><b>Retention jobs:</b> delete soft-deleted rows for good after N days, with a test.</li></ul></li><li><b>When soft delete is fine:</b> a short &quot;trash&quot; or &quot;undo&quot; feature with a clear expiry, and a view that applies the filter so that normal code never sees the flag.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 236
+    },
+    {
+      "id": "sr-db3",
+      "topic": "db",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Why would you choose PostgreSQL over MySQL, SQL Server, Oracle, or a cloud-native database? What are the honest trade-offs?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>PostgreSQL</th><th>MySQL / MariaDB</th><th>SQL Server / Oracle</th></tr>\n<tr><td>License and cost</td><td>Open source, no per-core fee</td><td>Open source (MySQL has Oracle ownership)</td><td>Commercial, can be expensive</td></tr>\n<tr><td>SQL features</td><td>Very rich: window functions, CTEs, JSONB, arrays, many index types, extensions (PostGIS, pgvector)</td><td>Good, simpler; fewer index types</td><td>Very rich, strong tooling, enterprise features</td></tr>\n<tr><td>Extensibility</td><td><b>Strong</b>: types, extensions, foreign data wrappers</td><td>Limited</td><td>Vendor-specific</td></tr>\n<tr><td>Replication and HA</td><td>Streaming and logical replication; HA by tools (Patroni) or managed services</td><td>Mature, simple replication; Group Replication</td><td>Always On, RAC: strong, paid</td></tr>\n<tr><td>Weak points</td><td>MVCC bloat and <b>VACUUM</b> care; connection-per-process (needs a pooler); upgrades need planning</td><td>Weaker optimizer in complex queries (improving); fewer features</td><td>Lock-in and cost</td></tr>\n<tr><td>Ecosystem</td><td>Huge, all clouds offer managed versions</td><td>Huge, very common in web hosting</td><td>Enterprise, Windows, big companies</td></tr>\n</table></div>\n<ul><li><b>Why PostgreSQL is a strong default:</b> one database can cover relational data, JSON documents, full-text search, geo, time series (with extensions) and even vectors (pgvector). It reduces the number of systems to run. That matches the advice &quot;add a second database only when you can name the requirement that the first one fails&quot;.</li><li><b>Honest costs:</b> you must understand vacuum, bloat, and connection pooling; very high write volume or multi-region active-active needs extra design or another product; horizontal scale is not built in (use partitioning, Citus, or a distributed SQL database).</li><li><b>When another choice wins:</b> an existing company standard and skills; a vendor product that supports only one database; extreme global scale and automatic sharding (a distributed database such as CockroachDB, Spanner or Aurora variants, each with its own trade-offs).</li><li><b>Decide with criteria</b> (team skills, workload, operations model, cost, lock-in, compliance), and write the decision as an ADR.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 251
+    },
+    {
+      "id": "dd-db1",
+      "topic": "db",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does PostgreSQL store a row on disk? Explain pages, tuples, MVCC versions, HOT updates, TOAST, the visibility map, and the buffer cache. What do they mean for performance?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Pages:</b> a table is a file (the <b>heap</b>) split into <b>8 KB pages</b>. A page holds a header, an array of line pointers, and tuples (rows). A row is identified by its <code>ctid</code> (page number, item number). Indexes point to the <code>ctid</code>.</li><li><b>Tuple header (about 23 bytes per row):</b> it contains <code>xmin</code> (the transaction that created the version), <code>xmax</code> (the one that deleted or updated it) and flags. A query sees a version only if its snapshot says it is visible. This is <b>MVCC</b>: an <code>UPDATE</code> writes a <b>new version</b> of the row and marks the old one as dead. A <code>DELETE</code> only sets <code>xmax</code>. Space is reclaimed later by <b>vacuum</b>.</li><li><b>Consequence for narrow vs wide rows:</b> many small rows per page = fewer page reads. A table of 10 billion tiny rows pays the 23-byte header on each. Column order and alignment padding also matter a bit for very large tables.</li><li><b>HOT update (heap-only tuple):</b> if the update changes <b>no indexed column</b> and the new version fits on the <b>same page</b>, PostgreSQL does not need to update any index. This is much cheaper. So: do not index columns that you update all the time (a <code>last_seen</code> timestamp), and set <code>fillfactor</code> to 80 or 90 on update-heavy tables to leave room on each page.</li><li><b>TOAST:</b> values larger than about 2 KB (text, jsonb, bytea) are compressed and/or moved to a side table, and the row keeps a pointer. Reading such a column needs an extra lookup (&quot;detoasting&quot;). <code>SELECT *</code> on tables with big JSON columns is slow, and updating one small field in a large JSONB rewrites the whole value.</li><li><b>Visibility map:</b> a bit per page that says &quot;all rows here are visible to everyone&quot;. It lets an <b>index-only scan</b> skip the heap, and lets vacuum skip clean pages. A table with heavy updates and slow vacuum loses this benefit.</li><li><b>Free space map:</b> where there is room for new rows.</li><li><b>Caches:</b> <code>shared_buffers</code> (a typical start is about 25 percent of RAM) holds hot pages, and the <b>operating system page cache</b> holds more. The planner setting <code>effective_cache_size</code> tells it how much cache to expect (it changes plan choices, but allocates nothing).</li><li><b>Writes:</b> changes go to the WAL first (see the WAL question), dirty pages are written later by the background writer and at <b>checkpoints</b>. Very frequent checkpoints cause I/O spikes. Tune <code>max_wal_size</code> and <code>checkpoint_timeout</code>.</li></ul>\n<p><b>Practical rules:</b> keep hot rows small; keep large blobs outside the main table or in object storage; avoid indexes you do not use (they cost on every write and block HOT); keep vacuum healthy; use <code>pg_stat_user_tables</code> (dead tuples, HOT update ratio) and the <code>pageinspect</code> or <code>pgstattuple</code> extensions to look inside when needed.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 437
+    },
+    {
+      "id": "dd-db2",
+      "topic": "db",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "Schema design in real projects: which types, keys and constraints do you choose, and why? How do you make illegal states impossible?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Topic</th><th>Good default</th><th>Why / when to differ</th></tr>\n<tr><td>Primary key</td><td><code>bigint</code> identity, or a time-ordered UUID (v7) if IDs must be created outside the database</td><td>Random UUID v4 scatters index inserts. Use a separate public ID if you do not want to expose sequence numbers.</td></tr>\n<tr><td>Timestamps</td><td><code>timestamptz</code>, stored in UTC</td><td><code>timestamp</code> (without zone) invites bugs with time zones and daylight saving</td></tr>\n<tr><td>Money</td><td><code>numeric(p,s)</code> or integer minor units (cents) with a currency column</td><td>Never <code>float</code> or <code>double</code>. Never mix currencies in one column without a currency code.</td></tr>\n<tr><td>Text</td><td><code>text</code> (with a <code>CHECK</code> on length if needed)</td><td>In PostgreSQL <code>varchar(n)</code> has no speed advantage</td></tr>\n<tr><td>Status / enums</td><td><code>text</code> with a <code>CHECK</code>, or a lookup table with a foreign key</td><td>Native enums are hard to change (removing a value). Lookup tables carry extra data (labels, order).</td></tr>\n<tr><td>Flexible attributes</td><td>Typed columns for what you query and filter; <code>jsonb</code> for the rest</td><td>Avoid EAV (entity-attribute-value): it is slow and unreadable</td></tr>\n<tr><td>Nullability</td><td><code>NOT NULL</code> by default; null only when &quot;unknown&quot; is a real state</td><td>Nulls make queries and indexes harder to reason about</td></tr>\n<tr><td>Foreign keys</td><td>Yes, <b>with an index on the referencing column</b></td><td>Without that index, deleting a parent scans the child table. Drop a foreign key only with a clear reason (extreme write rate, cross-database).</td></tr>\n<tr><td>Audit columns</td><td><code>created_at</code>, <code>updated_at</code>, <code>created_by</code>; a history table or event log for sensitive data</td><td>Needed for support, security and legal questions</td></tr>\n</table></div>\n<p><b>Make illegal states unrepresentable (use the database for rules that must never break):</b></p>\n<ul><li><code>CHECK (end_date &gt; start_date)</code>, <code>CHECK (quantity &gt; 0)</code>, <code>UNIQUE</code> and partial unique indexes (one active subscription per user: <code>WHERE status = 'active'</code>).</li><li><b>Exclusion constraints</b> for overlaps: no double booking of a room:\n<pre><code>CREATE EXTENSION btree_gist;\nALTER TABLE booking ADD CONSTRAINT no_overlap\n  EXCLUDE USING gist (room_id WITH =, tstzrange(start_at, end_at) WITH &amp;&amp;);</code></pre>\nA race between two requests cannot create two overlapping bookings, whatever the application does.</li><li><b>Constraints are the last line of defence</b> against bugs, concurrency, and scripts. The application validates for friendly messages, and the database guarantees the truth.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A booking app checks availability in code and then inserts. Under load two users book the same slot. The team adds the exclusion constraint, catches the constraint violation, and returns &quot;slot taken&quot;. The race stops existing, and no distributed lock was needed.</div>\n<p><b>Process:</b> review schema changes like code, keep migrations small and reversible by the expand and contract way, and document the meaning of non-obvious columns.</p>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A booking app checks availability in code and then inserts. Under load two users book the same slot. The team adds the exclusion constraint, catches the constraint violation, and returns &quot;slot taken&quot;. The race stops existing, and no distributed lock was needed.</div>",
+      "words": 380
+    }
+  ],
+  "quiz": [
+    {
+      "id": "db-1",
+      "topic": "db",
+      "multi": false,
+      "question": "You have an index on (tenant_id, created_at). Which query uses it poorly?",
+      "options": [
+        "WHERE created_at > some date, without tenant_id",
+        "WHERE tenant_id = 5",
+        "WHERE tenant_id = 5 AND created_at > some date",
+        "WHERE tenant_id = 5 ORDER BY created_at"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A composite index follows the leftmost-prefix rule. It is sorted by tenant_id first, so a filter on created_at alone cannot jump to the right place."
+    },
+    {
+      "id": "db-2",
+      "topic": "db",
+      "multi": false,
+      "question": "What is the default isolation level in PostgreSQL?",
+      "options": [
+        "Read committed",
+        "Repeatable read",
+        "Serializable",
+        "Read uncommitted"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Read committed prevents dirty reads. Higher levels give more safety but more conflicts and retries."
+    },
+    {
+      "id": "db-3",
+      "topic": "db",
+      "multi": true,
+      "question": "Why might the planner ignore your index?",
+      "options": [
+        "The query returns a large part of the table",
+        "The table statistics are outdated",
+        "The column is wrapped in a function without a matching expression index",
+        "The table has a primary key"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "Run ANALYZE and check EXPLAIN. Estimated rows far from actual rows is the clue."
+    },
+    {
+      "id": "db-4",
+      "topic": "db",
+      "multi": false,
+      "question": "Why add a connection pooler such as PgBouncer when you run many pods?",
+      "options": [
+        "To stop hundreds of connections from overloading PostgreSQL, especially during autoscaling spikes",
+        "To make queries use indexes",
+        "To encrypt the data",
+        "To replace read replicas"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Each PostgreSQL connection is a process with its own memory. Pooling lets many clients share a few real connections."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Writes get slower",
+      "def": "every insert or update must also update each index",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Storage",
+      "def": "indexes take disk and memory",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Not always used",
+      "def": "on a small table or a column with few distinct values, a full scan can be cheaper",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Mind the mode",
+      "def": "transaction pooling is efficient but breaks session features (prepared statements, session variables, advisory locks) unless configured carefully",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trap 1, pooling",
+      "def": "with transaction pooling, set the tenant with SET LOCAL inside each transaction, not once per connection, or tenants can mix",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trap 2, privileges",
+      "def": "table owners and superusers bypass RLS unless forced. The app should use a limited role",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trap 3, speed",
+      "def": "policies add conditions to every query. Index tenant_id (usually as the first column of composite indexes) and test with real plans",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Route by need",
+      "def": "after a write, read from the primary for a short time (for example 5 seconds) for that user",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Critical reads on the primary",
+      "def": "checkout, permissions, anything where stale data causes harm",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Wait for position",
+      "def": "advanced option, wait until the replica has reached the write's log position",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Postgres JSONB",
+      "def": "keep stable fields as real columns (URL, tenant, fetched_at, content hash) and variable fields in a JSONB column. A GIN index supports queries inside it. You keep transactions, joins, and one system to operate",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "MongoDB",
+      "def": "better if documents are the whole model, shapes change constantly, you need easy horizontal sharding, or the team already knows it well",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Order of effort",
+      "def": "query and index fixes → cache the hot paths → replicas → precomputed views → separate read stores. Each step adds a way to be wrong",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Read-your-writes",
+      "def": "after a write, route the same user to the primary for a short time, or return the written data from the write call, or wait for the replica to pass the commit position (LSN)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Problems",
+      "def": "Every query must remember WHERE deleted = false . One forgotten filter shows deleted data (a security and privacy bug). ORMs help with filters ( @SQLRestriction ), but native SQL and reports bypass them",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unique constraints break",
+      "def": "a deleted user with email a@x.com blocks a new user with the same email. Fix with a partial unique index ( WHERE deleted_at IS NULL )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "GDPR",
+      "def": "a flag is not erasure. The personal data is still in the table, backups and logs. \"Delete\" must mean real removal or anonymisation within a reasonable time",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Alternatives",
+      "def": "Hard delete + audit/archive: move the row to an archive table or a history table (a trigger or the application does it) and delete the original. The live tables stay clean",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Event or temporal history",
+      "def": "keep valid-from and valid-to (temporal tables), or an event log, if you need \"what did it look like in March\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "State instead of flag",
+      "def": "a status like CANCELLED or ARCHIVED is a real business state, which is fine",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Anonymise",
+      "def": "keep the business record (an invoice) but replace personal fields with null or a hash",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Retention jobs",
+      "def": "delete soft-deleted rows for good after N days, with a test",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When soft delete is fine",
+      "def": "a short \"trash\" or \"undo\" feature with a clear expiry, and a view that applies the filter so that normal code never sees the flag",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why PostgreSQL is a strong default",
+      "def": "one database can cover relational data, JSON documents, full-text search, geo, time series (with extensions) and even vectors (pgvector). It reduces the number of systems to run. That matches the advice \"add a second database only when you can name the requ…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Honest costs",
+      "def": "you must understand vacuum, bloat, and connection pooling; very high write volume or multi-region active-active needs extra design or another product; horizontal scale is not built in (use partitioning, Citus, or a distributed SQL database)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "When another choice wins",
+      "def": "an existing company standard and skills; a vendor product that supports only one database; extreme global scale and automatic sharding (a distributed database such as CockroachDB, Spanner or Aurora variants, each with its own trade-offs)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pages",
+      "def": "a table is a file (the heap ) split into 8 KB pages . A page holds a header, an array of line pointers, and tuples (rows). A row is identified by its ctid (page number, item number). Indexes point to the ctid ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consequence for narrow vs wide rows",
+      "def": "many small rows per page = fewer page reads. A table of 10 billion tiny rows pays the 23-byte header on each. Column order and alignment padding also matter a bit for very large tables",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "HOT update (heap-only tuple)",
+      "def": "if the update changes no indexed column and the new version fits on the same page , PostgreSQL does not need to update any index. This is much cheaper. So: do not index columns that you update all the time (a last_seen timestamp), and set fillfactor to 80 o…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "TOAST",
+      "def": "values larger than about 2 KB (text, jsonb, bytea) are compressed and/or moved to a side table, and the row keeps a pointer. Reading such a column needs an extra lookup (\"detoasting\"). SELECT * on tables with big JSON columns is slow, and updating one small…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Visibility map",
+      "def": "a bit per page that says \"all rows here are visible to everyone\". It lets an index-only scan skip the heap, and lets vacuum skip clean pages. A table with heavy updates and slow vacuum loses this benefit",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Free space map",
+      "def": "where there is room for new rows",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Caches",
+      "def": "shared_buffers (a typical start is about 25 percent of RAM) holds hot pages, and the operating system page cache holds more. The planner setting effective_cache_size tells it how much cache to expect (it changes plan choices, but allocates nothing)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Writes",
+      "def": "changes go to the WAL first (see the WAL question), dirty pages are written later by the background writer and at checkpoints . Very frequent checkpoints cause I/O spikes. Tune max_wal_size and checkpoint_timeout ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Route by need: after a write, read from the primary for a short time (for example 5 seconds) for that user.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "db"
+    },
+    {
+      "claim": "Pages: a table is a file (the heap) split into 8 KB pages. A page holds a header, an array of line pointers, and tuples (rows). A row is identified by its ctid (page number, item number). Indexes point to the ctid.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "db"
+    },
+    {
+      "claim": "Caches: shared_buffers (a typical start is about 25 percent of RAM) holds hot pages, and the operating system page cache holds more. The planner setting effective_cache_size tells it how much cache to expect (it changes plan choices, but allocates nothing).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "db"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Add PgBouncer (or similar) between the apps and the database, so thousands of client connections share a few dozen real ones.",
+      "source": "db"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure the real read pattern (top queries by total time, hit rate) before choosing. A cache for queries that are never repeated is waste.",
+      "source": "db"
+    },
+    {
+      "kind": "extracted",
+      "body": "CHECK (end_date > start_date), CHECK (quantity > 0), UNIQUE and partial unique indexes (one active subscription per user: WHERE status = 'active').",
+      "source": "db"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Statistics are outdated, so the planner guesses wrong. Run ANALYZE . A big gap between estimated and actual rows is the clue.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "db3",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Type mismatch (comparing text to a number) prevents index use.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "db3",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Set limits per service so one bad deploy cannot take all connections.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "db5",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Monitor lag and stop sending reads to a replica that is too far behind.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "db7",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 13,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 34,
+    "numbers": 3,
+    "pitfalls": 4,
+    "drills": 3
+  },
+  "words": 2858
+}

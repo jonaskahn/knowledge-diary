@@ -1,0 +1,815 @@
+{
+  "id": "sqldeep",
+  "quizTopic": "sqldeep",
+  "name": "SQL in depth",
+  "title": "SQL in depth (PostgreSQL internals)",
+  "stage": "store",
+  "role": "What happens inside PostgreSQL.",
+  "cv": "Goes deeper than the basic Databases section. Examples use PostgreSQL, with MySQL differences noted.",
+  "introHtml": "<p>Senior interviews stop asking &quot;what is an index&quot; and start asking <b>&quot;what happens inside when two transactions touch the same row?&quot;</b> These questions test the engine: storage, logging, locking, planning. Learn the mechanism, then the trade-off, then what you do in production.</p>",
+  "figures": [
+    {
+      "caption": "The database does not write your data pages at commit time. It writes a small, sequential log, because that is cheap and safe.",
+      "label": "PostgreSQL write path: change page in shared buffers, write WAL record, fsync WAL at commit, checkpoint writes data files later, replica replays WAL",
+      "svg": "<svg viewBox=\"0 0 760 248\" role=\"img\" aria-label=\"PostgreSQL write path: change page in shared buffers, write WAL record, fsync WAL at commit, checkpoint writes data files later, replica replays WAL\">\n<rect x=\"20\" y=\"92\" width=\"100\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"70\" y=\"115\" class=\"tx\" text-anchor=\"middle\">Client</text><text x=\"70\" y=\"132\" class=\"tm\" text-anchor=\"middle\">UPDATE, COMMIT</text>\n<rect x=\"156\" y=\"92\" width=\"130\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"221\" y=\"115\" class=\"tx\" text-anchor=\"middle\">Backend process</text><text x=\"221\" y=\"132\" class=\"tm\" text-anchor=\"middle\">parse, plan, run</text>\n<rect x=\"340\" y=\"34\" width=\"150\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"415\" y=\"57\" class=\"tx\" text-anchor=\"middle\">Shared buffers</text><text x=\"415\" y=\"74\" class=\"tm\" text-anchor=\"middle\">changed pages in RAM</text>\n<rect x=\"340\" y=\"150\" width=\"150\" height=\"52\" rx=\"6\" class=\"bx ac\"></rect><text x=\"415\" y=\"173\" class=\"tx\" text-anchor=\"middle\">WAL on disk</text><text x=\"415\" y=\"190\" class=\"tm\" text-anchor=\"middle\">append only, fsync</text>\n<rect x=\"570\" y=\"34\" width=\"170\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"655\" y=\"57\" class=\"tx\" text-anchor=\"middle\">Data files</text><text x=\"655\" y=\"74\" class=\"tm\" text-anchor=\"middle\">heap and indexes</text>\n<rect x=\"570\" y=\"150\" width=\"170\" height=\"52\" rx=\"6\" class=\"bx\"></rect><text x=\"655\" y=\"173\" class=\"tx\" text-anchor=\"middle\">Replica</text><text x=\"655\" y=\"190\" class=\"tm\" text-anchor=\"middle\">replays the WAL</text>\n<path d=\"M120 118H154\" class=\"ar\"></path><path d=\"M286 104L338 68\" class=\"ar\"></path><path d=\"M286 132L338 168\" class=\"ar\"></path>\n<path d=\"M490 60H568\" class=\"ar d\"></path><text x=\"498\" y=\"52\" class=\"tm\">checkpoint, later</text>\n<path d=\"M490 176H568\" class=\"ar\"></path><text x=\"512\" y=\"168\" class=\"tm\">stream</text>\n<text x=\"20\" y=\"224\" class=\"tm\">1 Change the page in RAM.  2 Write a log record to WAL.  3 At COMMIT, fsync the WAL, then answer OK.</text>\n<text x=\"20\" y=\"240\" class=\"tm\">4 Data files are written later. After a crash, the WAL is replayed. That is how a commit survives a power cut.</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "join algorithms",
+      "caption": "AlgorithmHow it worksFast whenSlow when",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Algorithm</th><th>How it works</th><th>Fast when</th><th>Slow when</th></tr>\n<tr><td>Nested loop</td><td>For each row on the left, look up matches on the right (ideally by index)</td><td>Left side is small and the right side has an index</td><td>Both sides are large with no index: cost grows like N × M</td></tr>\n<tr><td>Hash join</td><td>Build a hash table from the smaller side, probe it with the larger side</td><td>Large unsorted inputs, equality join</td><td>Hash table does not fit in <code>work_mem</code> (spills to disk). Only works for equality.</td></tr>\n<tr><td>Merge join</td><td>Sort both sides on the join key, then walk through them together</td><td>Both inputs already sorted (index order) or you need sorted output</td><td>Sorting large inputs is needed first</td></tr>\n</table></div>"
+    },
+    {
+      "heading": "index types in PostgreSQL",
+      "caption": "TypeGood forNot for",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Type</th><th>Good for</th><th>Not for</th></tr>\n<tr><td>B-tree (default)</td><td>Equality, ranges, sorting, <code>ORDER BY … LIMIT</code></td><td>Searching inside arrays, JSON, or full text</td></tr>\n<tr><td>GIN</td><td>JSONB, arrays, full-text search (many keys per row)</td><td>Heavy-write tables: updates are costly (it has a pending list to soften this)</td></tr>\n<tr><td>GiST</td><td>Geometry, ranges, nearest-neighbour, fuzzy search</td><td>Plain equality (B-tree is better)</td></tr>\n<tr><td>BRIN</td><td>Huge tables where the value follows physical order (timestamps in an append-only log). Tiny index.</td><td>Randomly ordered data</td></tr>\n<tr><td>Hash</td><td>Pure equality only</td><td>Ranges, sorting. Rarely better than B-tree.</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "sq1",
+      "topic": "sqldeep",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why normalise tables, and when do you deliberately denormalise?",
+      "answerHtml": "<div class=\"ans\">\n<p>Normalisation puts each fact in <b>one place</b>. The point is to prevent update anomalies: if a customer's address is copied into 10,000 order rows, you must update all of them, and one missed row makes the data contradict itself.</p>\n<ul><li><b>1NF:</b> each cell holds one value, no repeating groups.</li><li><b>2NF:</b> every non-key column depends on the <i>whole</i> key (matters for composite keys).</li><li><b>3NF:</b> non-key columns depend on the key and nothing else. No &quot;city depends on zip code&quot; inside the same table.</li></ul>\n<p><b>Denormalise on purpose</b> when the join cost matters more than the duplicate: read-heavy reporting tables, a stored <code>order_total</code>, a copy of a product name on an order line (so a later rename does not change history). Rules: the source of truth stays normalised, the copy is updated by one clear mechanism (trigger, job, or event), and you can rebuild it.</p>\n<div class=\"say\"><b>Say it like this</b>I normalise by default, because correctness is expensive to fix later. I denormalise a specific read path after I measured it and I know how the copy stays correct.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I normalise by default, because correctness is expensive to fix later. I denormalise a specific read path after I measured it and I know how the copy stays correct.</div>",
+      "example": "",
+      "words": 171
+    },
+    {
+      "id": "sq2",
+      "topic": "sqldeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does a B-tree index work? Why does column order in a composite index matter, and what is an index-only scan?",
+      "answerHtml": "<div class=\"ans\">\n<p>A B-tree is a balanced, sorted tree. Each lookup walks from the root through a few levels (usually 3 to 4, even for hundreds of millions of rows) to a leaf page that points to the table row. Leaves are linked, so a range scan walks along them in order.</p>\n<p><b>Composite index <code>(a, b, c)</code></b> is sorted by <code>a</code>, then <code>b</code> inside equal <code>a</code>, then <code>c</code>. Think of a phone book sorted by last name then first name.</p>\n<ul><li>Works well: <code>WHERE a = 1</code>, <code>WHERE a = 1 AND b = 2</code>, <code>WHERE a = 1 AND b &gt; 5</code>, <code>WHERE a = 1 ORDER BY b</code>.</li><li>Poor: <code>WHERE b = 2</code> alone. The index is not sorted by <code>b</code> globally, so the engine cannot jump to it (the &quot;leftmost prefix&quot; rule).</li><li><b>Column order rule of thumb:</b> equality columns first, then the range or sort column. Tenant ID usually goes first in a multi-tenant system.</li><li>A <b>leading wildcard</b> <code>LIKE '%abc'</code> cannot use a B-tree, because the sort order starts from the first character.</li></ul>\n<p><b>Index-only scan:</b> if the index already contains every column the query needs, the engine never reads the table. Add extra columns with <code>INCLUDE (col)</code> to cover a query without making them part of the sort key. In PostgreSQL it also depends on the <b>visibility map</b>, which is kept up to date by VACUUM.</p>\n<ul><li><b>Cost:</b> every index slows INSERT and UPDATE, takes memory, and an update to an indexed column prevents a cheap HOT update (see the MVCC question).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 248
+    },
+    {
+      "id": "sq3",
+      "topic": "sqldeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Nested loop vs hash join vs merge join. How does the planner choose, and what do you do when it chooses wrong?",
+      "answerHtml": "<div class=\"ans\">\n<p>See the table above. The planner estimates the <b>cost</b> of each plan using table statistics (row counts, value distributions, correlation) and picks the cheapest. It is only as good as those estimates.</p>\n<p><b>When it chooses wrong, the cause is almost always bad row estimates:</b></p>\n<ul><li>Read <code>EXPLAIN (ANALYZE, BUFFERS)</code> and compare <b>estimated rows</b> with <b>actual rows</b> at each node. A 1000-fold gap is the clue.</li><li><b>Stale statistics:</b> run <code>ANALYZE</code> (autovacuum normally does it).</li><li><b>Correlated columns:</b> the planner assumes columns are independent, so <code>city = 'Hanoi' AND country = 'VN'</code> is underestimated. Fix with <code>CREATE STATISTICS</code> (extended statistics).</li><li><b>Skewed values:</b> raise the statistics target on that column.</li><li><b>Nested loop over a large &quot;small&quot; side:</b> the planner thought 10 rows, there were 2 million. Each of those runs an index lookup, so it takes minutes.</li><li><b>Hash join spilling:</b> <code>Batches: 8</code> in the plan means it used disk. Raise <code>work_mem</code> for that query, carefully (it is per sort or hash, per query, so many connections multiply it).</li></ul>\n<p>Last resort is a rewrite of the query, not a planner hint. PostgreSQL has no hints by default, on purpose.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 178
+    },
+    {
+      "id": "sq4",
+      "topic": "sqldeep",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "GROUP BY vs window functions. Write \"the latest 3 orders per customer\".",
+      "answerHtml": "<div class=\"ans\">\n<p><code>GROUP BY</code> <b>collapses</b> rows: one output row per group. A <b>window function</b> computes a value over a set of related rows but <b>keeps every row</b>. Use windows for ranking, running totals, and &quot;compare with the previous row&quot;.</p>\n<pre><code>SELECT * FROM (\n  SELECT o.*,\n         ROW_NUMBER() OVER (PARTITION BY customer_id\n                            ORDER BY created_at DESC, id DESC) AS rn\n  FROM orders o\n) t\nWHERE rn &lt;= 3;</code></pre>\n<ul><li><b>ROW_NUMBER</b> gives unique 1, 2, 3. <b>RANK</b> gives ties the same number and leaves gaps (1, 1, 3). <b>DENSE_RANK</b> leaves no gaps (1, 1, 2).</li><li><b>LAG / LEAD:</b> value from the previous or next row, for &quot;change since last month&quot;.</li><li><b>Running total:</b> <code>SUM(amount) OVER (ORDER BY day)</code>. Careful: the default frame with <code>ORDER BY</code> is &quot;from the start to the current row, including ties&quot;.</li><li>You cannot filter on a window result in the same <code>WHERE</code>, so wrap it in a subquery or CTE as above.</li></ul>\n<p>Performance: an index on <code>(customer_id, created_at DESC)</code> helps the sort. For a huge table with few customers wanted, a <code>LATERAL</code> join with <code>LIMIT 3</code> per customer can be faster.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 176
+    },
+    {
+      "id": "sq5",
+      "topic": "sqldeep",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "CTE vs subquery vs temp table. Why did CTEs used to be an \"optimisation fence\"?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Before PostgreSQL 12:</b> every CTE was <b>materialised</b>: computed once, stored, and the outer query could not push filters into it. A CTE over a big table could be much slower than the same subquery.</li><li><b>PostgreSQL 12 and later:</b> a non-recursive, side-effect-free CTE that is referenced <b>once</b> is inlined like a subquery. If it is referenced several times, it is still materialised by default. You can force it with <code>AS MATERIALIZED</code> or prevent it with <code>AS NOT MATERIALIZED</code>.</li><li><b>Temp table:</b> real storage, can be indexed and analysed. Use it when a large intermediate result is reused many times or you need statistics for good plans.</li><li><b>Recursive CTE:</b> walks hierarchies (org charts, category trees, bill of materials). Always guard against cycles with a depth limit or visited-path check.</li></ul>\n<p>Use CTEs for readability. Check the plan if performance matters, because &quot;readable&quot; and &quot;fast&quot; are different questions.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 140
+    },
+    {
+      "id": "sq6",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How does MVCC work in PostgreSQL? Why does a table bloat, and what does VACUUM do?",
+      "answerHtml": "<div class=\"ans\">\n<p>MVCC (multi-version concurrency control) means <b>readers do not block writers and writers do not block readers</b>. Instead of overwriting a row, PostgreSQL writes a <b>new version</b> of it.</p>\n<ul><li>Every row version has hidden fields: <code>xmin</code> (transaction that created it) and <code>xmax</code> (transaction that deleted or replaced it).</li><li>A query takes a <b>snapshot</b> (which transactions were committed at that moment) and sees only the versions that are visible to that snapshot.</li><li>An UPDATE = mark the old version dead (set <code>xmax</code>) + insert a new version, and also new entries in every index that points to the row.</li></ul>\n<p><b>Why bloat:</b> dead versions stay in the table until nobody can possibly need them. If updates are heavy, dead space grows, tables and indexes get bigger, scans get slower, and cache hit rates drop.</p>\n<p><b>VACUUM</b> marks dead versions as reusable space (it does not normally shrink the file), updates the visibility map and free space map, and freezes old transaction IDs to avoid wraparound. <code>autovacuum</code> does this in the background.</p>\n<ul><li><b>Biggest practical trap:</b> a <b>long-running transaction</b> (or an idle-in-transaction session, or a standby that uses <code>hot_standby_feedback</code>) holds the oldest snapshot. VACUUM cannot remove anything newer than that, so bloat grows without limit even though autovacuum is running.</li><li><b>HOT updates:</b> if no indexed column changes and the new version fits on the same page, PostgreSQL skips the index updates. Lower <code>fillfactor</code> (for example 85) on hot-update tables to leave room.</li><li><b>Tuning:</b> make autovacuum more aggressive per large table (<code>autovacuum_vacuum_scale_factor</code>), watch <code>n_dead_tup</code>, and alert on old transactions.</li></ul>\n<p><b>Compare InnoDB (MySQL):</b> updates happen in place, and old versions go to an <b>undo log</b>. There is less table bloat, but long transactions make the undo log grow, and rollbacks of big transactions are slow.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 283
+    },
+    {
+      "id": "sq7",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Explain the write-ahead log (WAL). Why does it make commits fast and safe, and what does synchronous_commit = off trade?",
+      "answerHtml": "<div class=\"ans\">\n<p>See the diagram. Writing data pages directly at commit would mean many <b>random</b> disk writes, and a crash in the middle could leave a page half written. The WAL rule: <b>log first, then change the data file</b>. The log is <b>sequential</b> (fast, even on slow disks), and a commit is durable once its log record is flushed with <code>fsync</code>.</p>\n<ul><li><b>Crash recovery:</b> on restart, replay the WAL from the last checkpoint. Committed changes are redone, uncommitted ones are ignored.</li><li><b>Checkpoints:</b> periodically flush dirty pages to the data files and mark a recovery start point, so the WAL does not grow forever and recovery is bounded. Too frequent means I/O spikes, too rare means long recovery.</li><li><b>Replication:</b> replicas replay the same WAL stream. Backups plus archived WAL give <b>point-in-time recovery</b>.</li><li><b>Full-page writes:</b> after a checkpoint, the first change to a page logs the whole page, to protect against torn pages. It is a cause of WAL volume spikes.</li></ul>\n<p><b><code>synchronous_commit = off</code>:</b> the commit returns <b>before</b> the WAL is flushed. After a crash you may lose the last fraction of a second of commits (typically up to about three times <code>wal_writer_delay</code>), but the database stays <b>consistent</b>, never corrupted. Good for logs, metrics, and non-critical events. Never for payments. You can set it per transaction.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 208
+    },
+    {
+      "id": "sq8",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "What are lost update and write skew? Why does \"repeatable read\" not stop write skew, and how do you protect against each?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Lost update:</b> two transactions read a value, both compute a new one, both write. The second overwrites the first. Example: both read stock = 10, both subtract 1, both write 9. It should be 8.</p>\n<p><b>Write skew:</b> two transactions read an overlapping set of rows, each makes a decision, and each writes <i>different</i> rows. Neither conflicts on a row, yet together they break a rule. Example: &quot;at least one doctor must be on call&quot;. Both doctors check that two are on call, both go off call. Zero remain.</p>\n<p>PostgreSQL's <b>repeatable read</b> is snapshot isolation. It stops dirty reads, non-repeatable reads and phantoms, and it detects a lost update on the same row (the second writer gets a serialization error). But <b>it allows write skew</b>, because the writes touch different rows.</p>\n<ul><li><b>Atomic update:</b> <code>UPDATE stock SET qty = qty - 1 WHERE id = 1 AND qty &gt; 0</code>. No read-then-write gap.</li><li><b>Pessimistic lock:</b> <code>SELECT … FOR UPDATE</code> locks the rows you are going to change (and for write skew, the rows you <i>read to decide</i>).</li><li><b>Optimistic lock:</b> a <code>version</code> column. <code>UPDATE … SET …, version = version + 1 WHERE id = ? AND version = ?</code>, then check that 1 row changed, else retry.</li><li><b>Serializable:</b> PostgreSQL uses SSI (serializable snapshot isolation). It detects dangerous patterns and aborts one transaction. The app <b>must retry</b> on error 40001.</li><li><b>Constraints:</b> a unique or exclusion constraint turns many rules into something the database enforces for you.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I prefer to make the rule a constraint or a single atomic statement. If it cannot be, I use locks or serializable, and I design the retry.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I prefer to make the rule a constraint or a single atomic statement. If it cannot be, I use locks or serializable, and I design the retry.</div>",
+      "example": "",
+      "words": 269
+    },
+    {
+      "id": "sq9",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "How do deadlocks happen, and how do you build a safe job queue with SKIP LOCKED? What makes schema changes dangerous?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Deadlock:</b> transaction A locks row 1 and waits for row 2, while B locks row 2 and waits for row 1. PostgreSQL detects the cycle (after <code>deadlock_timeout</code>, default 1 s) and aborts one with an error.</p>\n<ul><li><b>Prevention:</b> always lock in the same order (for example sort IDs before updating many rows), keep transactions short, do not call external services inside a transaction, and retry on deadlock errors.</li></ul>\n<p><b>Job queue in a table:</b> many workers must not take the same job and must not wait for each other.</p>\n<pre><code>WITH next AS (\n  SELECT id FROM jobs\n  WHERE status = 'queued'\n  ORDER BY id\n  LIMIT 10\n  FOR UPDATE SKIP LOCKED\n)\nUPDATE jobs SET status = 'running'\nFROM next WHERE jobs.id = next.id\nRETURNING jobs.*;</code></pre>\n<p><code>SKIP LOCKED</code> ignores rows another worker has locked, so workers spread across different jobs. Add a &quot;visibility timeout&quot; column to recover jobs from crashed workers. For high volume, a real broker is better.</p>\n<p><b>Dangerous DDL:</b> <code>ALTER TABLE</code> needs a strong lock. If it waits behind one long query, <b>every new query queues behind the ALTER</b>, and the table appears frozen.</p>\n<ul><li>Set <code>lock_timeout</code> (for example 3 s) and retry, so a DDL gives up instead of blocking everyone.</li><li><code>CREATE INDEX CONCURRENTLY</code> does not block writes, but takes longer, and a failure leaves an <code>INVALID</code> index to drop.</li><li>Adding a column with a constant default is fast since PostgreSQL 11 (no table rewrite). Changing a column type usually rewrites the whole table.</li><li>Add constraints as <code>NOT VALID</code> first, then <code>VALIDATE CONSTRAINT</code> (lighter lock).</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 251
+    },
+    {
+      "id": "sq10",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "OFFSET pagination vs keyset pagination. Why does page 5,000 get slow?",
+      "answerHtml": "<div class=\"ans\">\n<p><code>OFFSET 100000 LIMIT 20</code> makes the database <b>find and throw away 100,000 rows</b> before returning 20. Cost grows linearly with the page number. Also, if rows are inserted or deleted while the user pages, items appear twice or are skipped.</p>\n<p><b>Keyset (seek) pagination</b> remembers the last row seen and asks for what comes after it:</p>\n<pre><code>SELECT id, created_at, title\nFROM posts\nWHERE (created_at, id) &lt; (:last_created_at, :last_id)\nORDER BY created_at DESC, id DESC\nLIMIT 20;\n-- index: (created_at, id)</code></pre>\n<ul><li><b>Fast at any depth:</b> the index jumps straight to the start point, cost is the same for page 1 and page 5,000.</li><li><b>Stable:</b> no duplicates or gaps when data changes.</li><li><b>Needs a unique, deterministic sort:</b> that is why <code>id</code> is the tiebreaker. Without it, rows with equal <code>created_at</code> are lost between pages.</li><li><b>Trade-off:</b> no &quot;jump to page 400&quot;. Good for feeds, APIs, and infinite scroll. Use OFFSET only for small, bounded result sets.</li></ul>\n<p>Also avoid <code>SELECT COUNT(*)</code> on every page for big tables. Show &quot;10,000+&quot; or use an estimate.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 165
+    },
+    {
+      "id": "sq11",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Which index type would you use for JSONB, full-text, time-series logs, or \"only active rows\"? Why?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>JSONB containment (<code>data @&gt; '{&quot;status&quot;:&quot;open&quot;}'</code>):</b> <b>GIN</b>. It maps each key or value to the rows containing it. <code>jsonb_path_ops</code> is smaller and faster for <code>@&gt;</code> only. For one hot field, an <b>expression index</b> <code>((data-&gt;&gt;'status'))</code> on a B-tree is smaller and faster.</li><li><b>Full-text:</b> <b>GIN</b> on a <code>tsvector</code> column. Store the <code>tsvector</code> as a generated column so you do not recompute it on every query.</li><li><b>Huge append-only log, query by time range:</b> <b>BRIN</b>. It stores min and max per block of pages, is a few KB instead of GB, and works because physical order follows time. If rows are inserted out of order, it degrades.</li><li><b>Only a small part of rows matters (<code>status = 'pending'</code>):</b> <b>partial index</b> <code>CREATE INDEX … WHERE status = 'pending'</code>. It is tiny and cheap to maintain because finished rows are not in it. The query must include a matching condition.</li><li><b>Case-insensitive search:</b> expression index on <code>lower(email)</code>, or the <code>citext</code> type.</li><li><b>Unique rule only for some rows:</b> partial unique index (for example one active subscription per user).</li></ul>\n<p>Watch the cost: every index adds write work. Review <code>pg_stat_user_indexes</code> and drop indexes with zero scans.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 179
+    },
+    {
+      "id": "sq12",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Physical vs logical replication, sync vs async, and how do you design failover?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>Physical (streaming)</th><th>Logical</th></tr>\n<tr><td>What is sent</td><td>Raw WAL: exact byte-level copy of the whole cluster</td><td>Decoded row changes (INSERT, UPDATE, DELETE) per table</td></tr>\n<tr><td>Replica</td><td>Read-only, same major version</td><td>A normal writable database, can differ in version, indexes, extra tables</td></tr>\n<tr><td>Use for</td><td>High availability, read replicas</td><td>Zero-downtime major upgrades, selective copy, feeding other systems (CDC)</td></tr>\n<tr><td>Limits</td><td>Whole instance only</td><td>No schema changes (DDL) sent, sequences not synced, needs primary keys</td></tr>\n</table></div>\n<p><b>Sync vs async:</b> async replication has no write delay but can <b>lose</b> the last commits if the primary dies (RPO greater than 0). Synchronous waits for a replica to confirm, so RPO is 0, but a slow or dead replica stalls writes, so you need at least two candidates (quorum sync).</p>\n<p><b>Failover design:</b> use a tool that manages leader election with a consensus store (Patroni with etcd, or a managed service). Needs: fencing so the old primary cannot accept writes (avoid split-brain), a stable connection endpoint (virtual IP, proxy, or DNS with short TTL), apps that retry connections, and regular <b>failover drills</b>. Define RPO (how much data you may lose) and RTO (how long you may be down) first, because they decide the setup and the cost.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 187
+    },
+    {
+      "id": "sq13",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Partitioning vs sharding. When is each the right step, and why is sharding so much harder?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Partitioning</b> splits one table into pieces <b>inside one database server</b> (by range, list, or hash). <b>Sharding</b> splits data across <b>several servers</b>.</p>\n<ul><li><b>Partitioning wins:</b> partition pruning (queries on the partition key read only the relevant partitions), fast data removal (<code>DROP</code> an old partition instead of a huge <code>DELETE</code>, which also avoids bloat), and smaller indexes per partition. Typical: range by month for events.</li><li><b>Limits:</b> the partition key should be in the primary and unique keys, queries without the key scan all partitions, and thousands of partitions slow planning.</li></ul>\n<p><b>Sharding</b> is the last step, after vertical scaling, indexing, caching, read replicas, and partitioning. It is hard because:</p>\n<ul><li><b>Choosing the shard key</b> is nearly irreversible. A bad key gives hot shards (for example by country when one country is 60 percent of traffic).</li><li><b>Cross-shard queries and joins</b> are slow or impossible, and <b>cross-shard transactions</b> need sagas or two-phase commit.</li><li><b>Resharding</b> (moving data when you add servers) is a big operation. Consistent hashing or many small logical shards mapped to servers make it easier.</li><li><b>Operations multiply:</b> backups, schema changes, monitoring across N databases.</li></ul>\n<p>Tools: Citus (PostgreSQL), Vitess (MySQL), or a distributed SQL database (CockroachDB, YugabyteDB). For multi-tenant systems, <b>tenant ID</b> is the natural shard key, and big tenants can get their own shard.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 205
+    },
+    {
+      "id": "sq14",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Design",
+      "group": "core",
+      "text": "A query that took 50 ms now takes 30 s. Walk through your diagnosis, step by step.",
+      "answerHtml": "<div class=\"ans\">\n<p>Work from &quot;what changed&quot; to evidence. Do not start by adding indexes.</p>\n<ul><li><b>1. Is it slow or waiting?</b> Check <code>pg_stat_activity</code>: <code>wait_event_type = Lock</code> means blocked by another session (find the blocker with <code>pg_blocking_pids</code>). That is a locking problem, not a plan problem.</li><li><b>2. Get the real plan:</b> <code>EXPLAIN (ANALYZE, BUFFERS)</code> for the same parameters (prepared statements can use a generic plan that is bad for some values).</li><li><b>3. Compare estimated vs actual rows.</b> Big gap leads to statistics (<code>ANALYZE</code>, extended stats). Right estimates but a bad plan leads to a missing index or a bad query shape.</li><li><b>4. Look at I/O:</b> many <code>shared read</code> buffers means data is not in cache (cold cache, or the table got too large or bloated).</li><li><b>5. What changed:</b> data volume crossed a threshold, a deploy changed the query or ORM behaviour (N+1), autovacuum fell behind, an index was dropped, a parameter value is now very common.</li><li><b>6. Find the worst offenders over time:</b> <code>pg_stat_statements</code> (total time, mean time, calls) and <code>auto_explain</code> for slow plans in production.</li><li><b>7. Fix at the right level:</b> index, rewrite, statistics, partition, cache, or change the access pattern. Then add a monitor or test so it does not return.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 193
+    },
+    {
+      "id": "sr-sq1",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Materialized views vs summary tables vs triggers vs streaming aggregation: how do you precompute results, and what do you pay?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th></th><th>How it updates</th><th>Staleness</th><th>Cost and risk</th></tr>\n<tr><td><b>Materialized view</b></td><td><code>REFRESH MATERIALIZED VIEW</code> (full recompute; <code>CONCURRENTLY</code> needs a unique index and allows reads during refresh)</td><td>Until the next refresh</td><td>Full refresh can be heavy. PostgreSQL has no built-in incremental refresh.</td></tr>\n<tr><td><b>Summary table</b> maintained by a job</td><td>Batch job, or incremental by time window</td><td>Job interval</td><td>You write and test the logic. Good control, can be incremental.</td></tr>\n<tr><td><b>Triggers</b></td><td>On every insert, update, delete, in the same transaction</td><td>None (consistent)</td><td>Slows writes, hot rows (a counter row becomes a lock point), logic hidden from the app</td></tr>\n<tr><td><b>Streaming / CDC aggregation</b></td><td>Consume changes and update a table or store</td><td>Seconds</td><td>More infrastructure; must be idempotent and rebuildable</td></tr>\n<tr><td>Extensions (TimescaleDB continuous aggregates)</td><td>Incremental, automatic</td><td>Configurable</td><td>Extension dependency</td></tr>\n</table></div>\n<ul><li><b>Choose by freshness need:</b> a dashboard that can be 5 minutes old → materialized view or a job. A balance that must be exact → compute on read from a ledger, or keep it in the same transaction (with care for contention).</li><li><b>Hot row problem:</b> <code>UPDATE counters SET n = n + 1</code> on one row from many transactions serialises on the row lock. Use sharded counters (N rows, sum on read), or append rows and aggregate in batches.</li><li><b>Make it rebuildable:</b> a summary is derived data. You must be able to recompute it from the source to fix bugs.</li><li><b>Measure</b> the cost of the live query first. A good index may be enough, and then no precomputation is needed.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 222
+    },
+    {
+      "id": "sr-sq2",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does the planner choose a bad plan even when statistics are fresh? Think about correlated columns, skew and prepared statements.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>The planner estimates row counts</b> from statistics (histograms, most common values, number of distinct values). A bad estimate (for example 10 rows expected, 2 million real) leads to a wrong join type or order. Compare <code>rows=</code> (estimate) with <code>actual rows</code> in <code>EXPLAIN (ANALYZE, BUFFERS)</code>. The first node where they differ a lot is the cause.</li><li><b>Correlated columns:</b> the planner multiplies selectivities as if columns were independent. <code>WHERE city = 'Berlin' AND country = 'DE'</code> is much more selective than the product suggests. Fix: <b>extended statistics</b> (<code>CREATE STATISTICS ... (dependencies, ndistinct, mcv)</code>), then <code>ANALYZE</code>.</li><li><b>Skew and low sample:</b> a few values hold most rows (a huge tenant). Raise the <b>statistics target</b> on that column (<code>ALTER TABLE ... SET STATISTICS 1000</code>) so the histogram is finer.</li><li><b>Expressions and functions:</b> a filter on <code>lower(email)</code> or a computed value has no statistics unless an expression index exists, so the estimate is a guess.</li><li><b>Prepared statements and generic plans:</b> after several executions PostgreSQL may switch to a <b>generic plan</b> that ignores parameter values. For a skewed column, one plan cannot fit a small tenant and a huge tenant. Check with <code>plan_cache_mode = force_custom_plan</code> for the problem queries. (Other databases call this &quot;parameter sniffing&quot;.) Also connection poolers in transaction mode change how prepared statements work.</li><li><b>Stale statistics:</b> after a big load, <code>ANALYZE</code> may not have run yet. Autovacuum thresholds are relative, so huge tables update statistics rarely. Lower the scale factor per table.</li><li><b>Many joins:</b> beyond <code>join_collapse_limit</code> and the GEQO threshold the planner stops searching all orders. Simplify the query or split it.</li><li><b>Last resort:</b> rewrite the query (a CTE with <code>MATERIALIZED</code>, a lateral join), add a better index, or use extensions for hints. Do not disable features globally.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 276
+    },
+    {
+      "id": "dd-sq1",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does a PostgreSQL query really run? Explain parse → plan → execute, statistics, join algorithms, why the planner picks a bad plan, and how to read EXPLAIN (ANALYZE, BUFFERS).",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Pipeline:</b> parse the SQL → <b>rewrite</b> (views, rules) → <b>plan</b> (the optimiser compares many ways and picks the cheapest by <b>estimated cost</b>) → <b>execute</b>. Prepared statements can reuse a plan; after a few runs PostgreSQL may switch to a <b>generic plan</b> that ignores parameter values, which can be bad for skewed data (<code>plan_cache_mode</code> controls it).</li><li><b>Statistics:</b> the planner uses table statistics (row counts, most common values, histograms, correlation) collected by <b>ANALYZE</b> (autovacuum runs it). Wrong statistics → wrong row estimates → bad plans. Raise <code>default_statistics_target</code> or per-column targets for skewed columns, and use <b>extended statistics</b> (<code>CREATE STATISTICS</code>) when columns are correlated (city and zip code).</li><li><b>Scan types:</b> <b>Seq Scan</b> (read the whole table; fine for small tables or when you need most rows), <b>Index Scan</b> (index, then table rows), <b>Index Only Scan</b> (answer from the index if the visibility map says pages are all-visible; needs vacuum), <b>Bitmap Heap Scan</b> (many matching rows: collect pages first, then read in physical order).</li><li><b>Join algorithms:</b> <b>Nested Loop</b> (for each outer row, look up inner; great with a small outer side and an index on the inner), <b>Hash Join</b> (build a hash table of the smaller side; good for big unsorted inputs, needs memory, <code>work_mem</code>), <b>Merge Join</b> (both sides sorted; good for large sorted or indexed inputs). A wrong row estimate often leads to a nested loop over millions of rows.</li><li><b>Reading EXPLAIN:</b> read from the <b>innermost, most indented</b> node outwards. Compare <b>estimated rows vs actual rows</b> at each node: a gap of 10× or more is the clue. Look at <code>loops</code> (actual time and rows are <b>per loop</b>; multiply!), <code>Rows Removed by Filter</code> (an index could help), <code>Sort Method: external merge Disk</code> (not enough <code>work_mem</code>), and <code>Buffers: shared hit/read</code> (cache hits vs disk reads). <code>EXPLAIN ANALYZE</code> really runs the query (wrap writes in a transaction and roll back).</li><li><b>Why an index is not used:</b> the table is small or the condition matches many rows (a seq scan is cheaper); a function or cast on the column (<code>WHERE lower(email)=...</code> needs an expression index); a type mismatch; a leading <code>%</code> in <code>LIKE</code> (use trigram <code>pg_trgm</code>); a multicolumn index with the wrong column order (the <b>leftmost prefix</b> rule); stale statistics.</li><li><b>MVCC and bloat:</b> an update writes a <b>new row version</b>; old versions stay until <b>VACUUM</b> removes them. A long-running transaction (or an idle-in-transaction session) blocks cleanup, so tables and indexes bloat and queries slow down. HOT updates (no indexed column changed) are cheaper. Monitor dead tuples, the oldest transaction age, and replication slots that hold WAL.</li><li><b>WAL and checkpoints:</b> changes go to the write-ahead log first, so the commit is a sequential write (<code>synchronous_commit</code> trades durability for speed). Checkpoints flush dirty pages; wrong settings cause I/O spikes.</li><li><b>Locking:</b> row locks (<code>FOR UPDATE</code>, <code>SKIP LOCKED</code>) and table locks; a DDL like <code>ALTER TABLE</code> needs a strong lock and <b>queues behind</b> long queries, then blocks all new queries. Use <code>lock_timeout</code>, <code>CREATE INDEX CONCURRENTLY</code>, and small, safe migrations.</li><li><b>Pagination:</b> <code>OFFSET 100000</code> reads and drops 100,000 rows. Use <b>keyset pagination</b> (<code>WHERE (created_at, id) &lt; (:t, :id) ORDER BY created_at DESC, id DESC LIMIT 50</code>) with a matching index.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 509
+    },
+    {
+      "id": "dd-sq2",
+      "topic": "sqldeep",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "How do you choose and design indexes and schema changes in a live system? How do you tune a slow query step by step, and how do you run zero-downtime migrations?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Tuning method (do it in this order):</b></p>\n<ol><li><b>Find the real problem:</b> use <code>pg_stat_statements</code> to sort by <b>total time</b> (not only by slowest single run). A 5 ms query called 10 million times matters more than a 3 s report run once a day.</li><li><b>Reproduce</b> with real parameters and similar data size (a copy of production statistics, not a tiny dev database).</li><li><b>Read the plan</b> with <code>EXPLAIN (ANALYZE, BUFFERS)</code>; find where estimates and actual rows differ.</li><li><b>Fix in this order:</b> query shape (remove <code>SELECT *</code>, avoid functions on indexed columns, avoid <code>OFFSET</code>) → statistics → <b>the right index</b> → schema (denormalise a count, partition) → hardware or cache. Prefer the cheapest fix.</li><li><b>Verify</b> on production-like data, then measure after release.</li></ol>\n<p><b>Index design rules:</b></p>\n<ul><li>Equality columns first, then the range or sort column: for <code>WHERE tenant_id=? AND status=? ORDER BY created_at DESC</code> use <code>(tenant_id, status, created_at DESC)</code>.</li><li>A <b>partial index</b> for a small hot subset: <code>WHERE status = 'PENDING'</code> is tiny and fast. <b>Covering</b> index with <code>INCLUDE</code> for index-only scans.</li><li>Every index <b>costs writes, space and vacuum time</b>. Remove unused indexes (check <code>pg_stat_user_indexes</code>) and duplicates.</li><li>Choose the type by need: <b>B-tree</b> (default), <b>GIN</b> (arrays, JSONB, full text), <b>GiST</b>/<b>SP-GiST</b> (geometry, ranges), <b>BRIN</b> (huge, naturally ordered tables like logs), <b>hash</b> (rare).</li><li>Foreign key columns usually need an index (for joins and for cascade checks).</li></ul>\n<p><b>Zero-downtime migration pattern (expand → migrate → contract):</b></p>\n<ol><li><b>Expand:</b> add the new column as <b>nullable</b> with no default that rewrites the table (modern PostgreSQL adds constant defaults quickly, but check your version). Create indexes with <code>CONCURRENTLY</code>. Add constraints as <code>NOT VALID</code>, then <code>VALIDATE CONSTRAINT</code> later (a lighter lock).</li><li><b>Dual-write</b> in the application (old and new column), release it.</li><li><b>Backfill</b> in small batches (for example 5,000 rows, with a pause), not in one huge transaction.</li><li><b>Switch reads</b> to the new column; watch metrics.</li><li><b>Contract:</b> stop writing the old column, release, and drop it in a later release.</li></ol>\n<p>Set <code>lock_timeout</code> for DDL, run migrations away from peak hours, and keep every release compatible with the <b>previous and next</b> schema, so rollback is possible.</p>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A list endpoint filtered by tenant and status becomes slow as the table reaches 80 million rows. EXPLAIN shows a bitmap scan reading 2 million rows and sorting on disk. The team adds a partial index on <code>(tenant_id, created_at DESC) WHERE status='ACTIVE'</code> using <code>CONCURRENTLY</code>, and changes the page to keyset pagination. Latency drops from 2.5 s to 15 ms, and writes slow down by a few percent, which they accept.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A list endpoint filtered by tenant and status becomes slow as the table reaches 80 million rows. EXPLAIN shows a bitmap scan reading 2 million rows and sorting on disk. The team adds a partial index on <code>(tenant_id, created_at DESC) WHERE status='ACTIVE'</code> using <code>CONCURRENTLY</code>, and changes the page to keyset pagination. Latency drops from 2.5 s to 15 ms, and writes slow down by a few percent, which they accept.</div>",
+      "words": 402
+    }
+  ],
+  "quiz": [
+    {
+      "id": "sqldeep-1",
+      "topic": "sqldeep",
+      "multi": false,
+      "question": "PostgreSQL's repeatable read isolation still allows which problem?",
+      "options": [
+        "Write skew",
+        "Dirty reads",
+        "Non-repeatable reads",
+        "Reading uncommitted rows"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "It is snapshot isolation. Two transactions can read overlapping rows and write different rows, which breaks a rule. Use constraints, locks, or serializable with retries."
+    },
+    {
+      "id": "sqldeep-2",
+      "topic": "sqldeep",
+      "multi": true,
+      "question": "What effects can a long-running or idle-in-transaction session have in PostgreSQL?",
+      "options": [
+        "VACUUM cannot remove dead rows that are newer than the oldest open snapshot",
+        "Tables and indexes can bloat",
+        "A standby with hot_standby_feedback can hold back cleanup in a similar way",
+        "It turns every query into a serializable one"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "The oldest snapshot decides what VACUUM may remove. Alert on old transactions."
+    },
+    {
+      "id": "sqldeep-3",
+      "topic": "sqldeep",
+      "multi": false,
+      "question": "Why does keyset pagination need a unique tiebreaker such as id?",
+      "options": [
+        "Rows with equal sort values would otherwise be skipped or repeated between pages",
+        "It makes the index smaller",
+        "It allows jumping to page 400",
+        "It removes the need for ORDER BY"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "A deterministic, unique sort order is required, for example ORDER BY created_at DESC, id DESC."
+    },
+    {
+      "id": "sqldeep-4",
+      "topic": "sqldeep",
+      "multi": false,
+      "question": "Why can a plain ALTER TABLE freeze a busy table?",
+      "options": [
+        "It waits for a strong lock, and new queries queue behind it",
+        "It always rewrites the whole table",
+        "It disables the WAL",
+        "It drops all indexes"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Set lock_timeout and retry. Use CREATE INDEX CONCURRENTLY and NOT VALID constraints to lower the impact."
+    },
+    {
+      "id": "sqldeep-5",
+      "topic": "sqldeep",
+      "multi": false,
+      "question": "Which index type fits a huge append-only table queried by time range, where physical order follows time?",
+      "options": [
+        "BRIN",
+        "GIN",
+        "Hash",
+        "GiST"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "BRIN stores the min and max per block of pages, so it is tiny. It degrades when rows arrive out of order."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "Column order rule of thumb",
+      "def": "equality columns first, then the range or sort column. Tenant ID usually goes first in a multi-tenant system",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stale statistics",
+      "def": "run ANALYZE (autovacuum normally does it)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Correlated columns",
+      "def": "the planner assumes columns are independent, so city = 'Hanoi' AND country = 'VN' is underestimated. Fix with CREATE STATISTICS (extended statistics)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Skewed values",
+      "def": "raise the statistics target on that column",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hash join spilling",
+      "def": "Batches: 8 in the plan means it used disk. Raise work_mem for that query, carefully (it is per sort or hash, per query, so many connections multiply it)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "LAG / LEAD",
+      "def": "value from the previous or next row, for \"change since last month\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Running total",
+      "def": "SUM(amount) OVER (ORDER BY day) . Careful: the default frame with ORDER BY is \"from the start to the current row, including ties\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Before PostgreSQL 12",
+      "def": "every CTE was materialised : computed once, stored, and the outer query could not push filters into it. A CTE over a big table could be much slower than the same subquery",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "PostgreSQL 12 and later",
+      "def": "a non-recursive, side-effect-free CTE that is referenced once is inlined like a subquery. If it is referenced several times, it is still materialised by default. You can force it with AS MATERIALIZED or prevent it with AS NOT MATERIALIZED ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Temp table",
+      "def": "real storage, can be indexed and analysed. Use it when a large intermediate result is reused many times or you need statistics for good plans",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Recursive CTE",
+      "def": "walks hierarchies (org charts, category trees, bill of materials). Always guard against cycles with a depth limit or visited-path check",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Biggest practical trap",
+      "def": "a long-running transaction (or an idle-in-transaction session, or a standby that uses hot_standby_feedback ) holds the oldest snapshot. VACUUM cannot remove anything newer than that, so bloat grows without limit even though autovacuum is running",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "HOT updates",
+      "def": "if no indexed column changes and the new version fits on the same page, PostgreSQL skips the index updates. Lower fillfactor (for example 85) on hot-update tables to leave room",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Tuning",
+      "def": "make autovacuum more aggressive per large table ( autovacuum_vacuum_scale_factor ), watch n_dead_tup , and alert on old transactions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Crash recovery",
+      "def": "on restart, replay the WAL from the last checkpoint. Committed changes are redone, uncommitted ones are ignored",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Checkpoints",
+      "def": "periodically flush dirty pages to the data files and mark a recovery start point, so the WAL does not grow forever and recovery is bounded. Too frequent means I/O spikes, too rare means long recovery",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Replication",
+      "def": "replicas replay the same WAL stream. Backups plus archived WAL give point-in-time recovery ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Full-page writes",
+      "def": "after a checkpoint, the first change to a page logs the whole page, to protect against torn pages. It is a cause of WAL volume spikes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Atomic update",
+      "def": "UPDATE stock SET qty = qty - 1 WHERE id = 1 AND qty > 0 . No read-then-write gap",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pessimistic lock",
+      "def": "SELECT … FOR UPDATE locks the rows you are going to change (and for write skew, the rows you read to decide )",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Optimistic lock",
+      "def": "a version column. UPDATE … SET …, version = version + 1 WHERE id = ? AND version = ? , then check that 1 row changed, else retry",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Serializable",
+      "def": "PostgreSQL uses SSI (serializable snapshot isolation). It detects dangerous patterns and aborts one transaction. The app must retry on error 40001",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Constraints",
+      "def": "a unique or exclusion constraint turns many rules into something the database enforces for you",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prevention",
+      "def": "always lock in the same order (for example sort IDs before updating many rows), keep transactions short, do not call external services inside a transaction, and retry on deadlock errors",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fast at any depth",
+      "def": "the index jumps straight to the start point, cost is the same for page 1 and page 5,000",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stable",
+      "def": "no duplicates or gaps when data changes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Needs a unique, deterministic sort",
+      "def": "that is why id is the tiebreaker. Without it, rows with equal created_at are lost between pages",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Full-text",
+      "def": "GIN on a tsvector column. Store the tsvector as a generated column so you do not recompute it on every query",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Case-insensitive search",
+      "def": "expression index on lower(email) , or the citext type",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Unique rule only for some rows",
+      "def": "partial unique index (for example one active subscription per user)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Partitioning wins",
+      "def": "partition pruning (queries on the partition key read only the relevant partitions), fast data removal ( DROP an old partition instead of a huge DELETE , which also avoids bloat), and smaller indexes per partition. Typical: range by month for events",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Operations multiply",
+      "def": "backups, schema changes, monitoring across N databases",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Choose by freshness need",
+      "def": "a dashboard that can be 5 minutes old → materialized view or a job. A balance that must be exact → compute on read from a ledger, or keep it in the same transaction (with care for contention)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Hot row problem",
+      "def": "UPDATE counters SET n = n + 1 on one row from many transactions serialises on the row lock. Use sharded counters (N rows, sum on read), or append rows and aggregate in batches",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Skew and low sample",
+      "def": "a few values hold most rows (a huge tenant). Raise the statistics target on that column ( ALTER TABLE ... SET STATISTICS 1000 ) so the histogram is finer",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Expressions and functions",
+      "def": "a filter on lower(email) or a computed value has no statistics unless an expression index exists, so the estimate is a guess",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Prepared statements and generic plans",
+      "def": "after several executions PostgreSQL may switch to a generic plan that ignores parameter values. For a skewed column, one plan cannot fit a small tenant and a huge tenant. Check with plan_cache_mode = force_custom_plan for the problem queries. (Other databas…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Many joins",
+      "def": "beyond join_collapse_limit and the GEQO threshold the planner stops searching all orders. Simplify the query or split it",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Last resort",
+      "def": "rewrite the query (a CTE with MATERIALIZED , a lateral join), add a better index, or use extensions for hints. Do not disable features globally",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pipeline",
+      "def": "parse the SQL → rewrite (views, rules) → plan (the optimiser compares many ways and picks the cheapest by estimated cost ) → execute . Prepared statements can reuse a plan; after a few runs PostgreSQL may switch to a generic plan that ignores parameter valu…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Statistics",
+      "def": "the planner uses table statistics (row counts, most common values, histograms, correlation) collected by ANALYZE (autovacuum runs it). Wrong statistics → wrong row estimates → bad plans. Raise default_statistics_target or per-column targets for skewed colum…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Scan types",
+      "def": "Seq Scan (read the whole table; fine for small tables or when you need most rows), Index Scan (index, then table rows), Index Only Scan (answer from the index if the visibility map says pages are all-visible; needs vacuum), Bitmap Heap Scan (many matching r…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Join algorithms",
+      "def": "Nested Loop (for each outer row, look up inner; great with a small outer side and an index on the inner), Hash Join (build a hash table of the smaller side; good for big unsorted inputs, needs memory, work_mem ), Merge Join (both sides sorted; good for larg…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Why an index is not used",
+      "def": "the table is small or the condition matches many rows (a seq scan is cheaper); a function or cast on the column ( WHERE lower(email)=... needs an expression index); a type mismatch; a leading % in LIKE (use trigram pg_trgm ); a multicolumn index with the wr…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "MVCC and bloat",
+      "def": "an update writes a new row version ; old versions stay until VACUUM removes them. A long-running transaction (or an idle-in-transaction session) blocks cleanup, so tables and indexes bloat and queries slow down. HOT updates (no indexed column changed) are c…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "WAL and checkpoints",
+      "def": "changes go to the write-ahead log first, so the commit is a sequential write ( synchronous_commit trades durability for speed). Checkpoints flush dirty pages; wrong settings cause I/O spikes",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Locking",
+      "def": "row locks ( FOR UPDATE , SKIP LOCKED ) and table locks; a DDL like ALTER TABLE needs a strong lock and queues behind long queries, then blocks all new queries. Use lock_timeout , CREATE INDEX CONCURRENTLY , and small, safe migrations",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Pagination",
+      "def": "OFFSET 100000 reads and drops 100,000 rows. Use keyset pagination ( WHERE (created_at, id) < (:t, :id) ORDER BY created_at DESC, id DESC LIMIT 50 ) with a matching index",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Find the real problem",
+      "def": "use pg_stat_statements to sort by total time (not only by slowest single run). A 5 ms query called 10 million times matters more than a 3 s report run once a day",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Fix in this order",
+      "def": "query shape (remove SELECT * , avoid functions on indexed columns, avoid OFFSET ) → statistics → the right index → schema (denormalise a count, partition) → hardware or cache. Prefer the cheapest fix",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Expand",
+      "def": "add the new column as nullable with no default that rewrites the table (modern PostgreSQL adds constant defaults quickly, but check your version). Create indexes with CONCURRENTLY . Add constraints as NOT VALID , then VALIDATE CONSTRAINT later (a lighter lock)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Contract",
+      "def": "stop writing the old column, release, and drop it in a later release",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Nested loop over a large \"small\" side: the planner thought 10 rows, there were 2 million. Each of those runs an index lookup, so it takes minutes.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Optimistic lock: a version column. UPDATE … SET …, version = version + 1 WHERE id = ? AND version = ?, then check that 1 row changed, else retry.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "OFFSET 100000 LIMIT 20 makes the database find and throw away 100,000 rows before returning 20. Cost grows linearly with the page number. Also, if rows are inserted or deleted while the user pages, items appear twice or are skipped.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Choosing the shard key is nearly irreversible. A bad key gives hot shards (for example by country when one country is 60 percent of traffic).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Choose by freshness need: a dashboard that can be 5 minutes old → materialized view or a job. A balance that must be exact → compute on read from a ledger, or keep it in the same transaction (with care for contention).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Pagination: OFFSET 100000 reads and drops 100,000 rows. Use keyset pagination (WHERE (created_at, id) < (:t, :id) ORDER BY created_at DESC, id DESC LIMIT 50) with a matching index.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Find the real problem: use pg_stat_statements to sort by total time (not only by slowest single run). A 5 ms query called 10 million times matters more than a 3 s report run once a day.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    },
+    {
+      "claim": "Backfill in small batches (for example 5,000 rows, with a pause), not in one huge transaction.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "sqldeep"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Add constraints as NOT VALID first, then VALIDATE CONSTRAINT (lighter lock).",
+      "source": "sqldeep"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure the cost of the live query first. A good index may be enough, and then no precomputation is needed.",
+      "source": "sqldeep"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Poor: WHERE b = 2 alone. The index is not sorted by b globally, so the engine cannot jump to it (the &quot;leftmost prefix&quot; rule).",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sq2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "A leading wildcard LIKE '%abc' cannot use a B-tree, because the sort order starts from the first character.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sq2",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "You cannot filter on a window result in the same WHERE , so wrap it in a subquery or CTE as above.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sq4",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "CREATE INDEX CONCURRENTLY does not block writes, but takes longer, and a failure leaves an INVALID index to drop.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sq9",
+      "kind": "extracted"
+    },
+    {
+      "symptom": "Cross-shard queries and joins are slow or impossible, and cross-shard transactions need sagas or two-phase commit.",
+      "cause": "",
+      "detect": "",
+      "fix": "",
+      "source": "sq13",
+      "kind": "extracted"
+    }
+  ],
+  "counts": {
+    "questions": 18,
+    "tables": 2,
+    "figures": 1,
+    "quiz": 5,
+    "glossary": 52,
+    "numbers": 8,
+    "pitfalls": 5,
+    "drills": 2
+  },
+  "words": 4952
+}

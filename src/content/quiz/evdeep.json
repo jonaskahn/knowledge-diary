@@ -1,0 +1,250 @@
+[
+  {
+    "id": "evdeep-1",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "Which name is a real event, and not a command in disguise?",
+    "options": [
+      "UserRegistered",
+      "SendWelcomeEmail",
+      "CreateInvoice",
+      "RunNightlyReport"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "An event is a fact in the past. The publisher does not know who listens. A command asks one receiver to do something."
+  },
+  {
+    "id": "evdeep-2",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "A Kafka topic has replication factor 3, min.insync.replicas=2 and the producer uses acks=all. One broker fails. What happens to writes?",
+    "options": [
+      "They continue, and acknowledged data is safe on at least 2 replicas",
+      "They stop for the whole cluster",
+      "Data written before the failure is lost",
+      "Writes continue but without any acknowledgement"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "If two brokers fail and only one replica is in sync, writes fail instead of being unsafe. That is consistency over availability."
+  },
+  {
+    "id": "evdeep-3",
+    "topic": "evdeep",
+    "multi": true,
+    "question": "Which statements about the Kafka idempotent producer are true?",
+    "options": [
+      "It uses a producer id and sequence numbers per partition",
+      "It removes duplicates caused by producer retries",
+      "It does not stop your application from publishing the same business fact twice after a crash and restart",
+      "It makes the consumer's database writes exactly-once"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Idempotence covers one producer session and Kafka. For the outside world you still need the outbox and idempotent consumers."
+  },
+  {
+    "id": "evdeep-4",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "A consumer reads from Kafka, saves to PostgreSQL, then commits the offset. It crashes between the save and the commit. What is the right defence?",
+    "options": [
+      "Save the event id with the result in the same database transaction, and skip repeats",
+      "Commit the offset before saving",
+      "Use acks=0",
+      "Turn on compression"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Exactly-once is real inside Kafka. For Kafka-to-database, use at-least-once plus an idempotent handler (inbox or upsert)."
+  },
+  {
+    "id": "evdeep-5",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "One tenant sends 80 percent of the traffic, with the key tenantId. What do you see?",
+    "options": [
+      "One partition and one consumer are overloaded, and lag grows only there",
+      "All partitions share the load equally",
+      "Kafka rebalances keys automatically",
+      "Messages are lost"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use a composite key like tenantId + bucket if strict order per tenant is not needed, or give the big tenant its own topic."
+  },
+  {
+    "id": "evdeep-6",
+    "topic": "evdeep",
+    "multi": true,
+    "question": "What can happen when you add partitions to an existing keyed topic?",
+    "options": [
+      "hash(key) % N changes, so new events of a key may go to another partition",
+      "Ordering for a key can break around the change",
+      "Compacted topics may hold the same key in two partitions",
+      "Existing consumers stop working forever"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Plan the partition count early. You also cannot reduce the number of partitions."
+  },
+  {
+    "id": "evdeep-7",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "What is a tombstone in a compacted Kafka topic?",
+    "options": [
+      "A message with a key and a null value, meaning delete this key",
+      "A message that failed processing",
+      "A marker for the end of a partition",
+      "A message older than the retention time"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "It is kept for delete.retention.ms so slow consumers can see the delete, and then removed completely."
+  },
+  {
+    "id": "evdeep-8",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "In RabbitMQ, which setup is the safest default for important work queues?",
+    "options": [
+      "Quorum queues, persistent messages, publisher confirms, manual acks and a dead letter exchange",
+      "Classic non-durable queue with auto-ack",
+      "Fanout exchange with auto-ack",
+      "One huge prefetch value so consumers never wait"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Auto-ack loses a message when the consumer crashes. A very high prefetch lets one slow consumer hold many messages."
+  },
+  {
+    "id": "evdeep-9",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "In event sourcing, two commands change the same aggregate at the same time. How do you detect the conflict?",
+    "options": [
+      "Append with an expected version, and a unique (streamId, version) constraint rejects the second one",
+      "Lock the whole event table",
+      "Delete the older event",
+      "Ignore it; the last event wins"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Reload the stream and retry the command. Events are never edited. Mistakes are fixed by new events."
+  },
+  {
+    "id": "evdeep-10",
+    "topic": "evdeep",
+    "multi": true,
+    "question": "Which techniques help with personal data (GDPR) in an immutable event log?",
+    "options": [
+      "Keep personal data out of events and store a reference",
+      "Encrypt personal fields with a per-person key and delete the key (crypto-shredding)",
+      "Use tombstones on compacted state topics",
+      "Edit old events in place whenever needed"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Editing stored events breaks the idea of an immutable log and breaks consumers that already read them."
+  },
+  {
+    "id": "evdeep-11",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "A phone sends events 10 minutes late. Your stream job counts per minute by processing time. What goes wrong?",
+    "options": [
+      "Late events land in the wrong minute; use event time, watermarks and allowed lateness",
+      "Nothing, processing time is always correct",
+      "Kafka reorders the events",
+      "Windows do not support late data"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Choose the time that matches the business question, and decide how late data you accept. It is a latency versus correctness trade-off."
+  },
+  {
+    "id": "evdeep-12",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "You need to rebuild a search index from one year of events. What is the safest approach?",
+    "options": [
+      "Start a new consumer group writing to a new index, then switch an alias",
+      "Reset offsets of the live consumer group to earliest",
+      "Delete the topic and publish again",
+      "Replay directly into the production index"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "The live system stays untouched. Throttle the replay and make sure that side-effect reactors do not repeat emails or payments."
+  },
+  {
+    "id": "evdeep-13",
+    "topic": "evdeep",
+    "multi": true,
+    "question": "Which are good practices for sending webhooks to customers?",
+    "options": [
+      "Sign each request with an HMAC and a timestamp",
+      "Retry with exponential backoff and jitter, and disable an endpoint after long failure",
+      "Block internal and cloud metadata addresses (SSRF protection)",
+      "Call the customer URL inside your business transaction"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Delivery should be at-least-once with an event id. Give customers a delivery log and a resend button."
+  },
+  {
+    "id": "evdeep-14",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "A browser needs live one-way updates (job progress). Which is usually the simplest good choice?",
+    "options": [
+      "Server-Sent Events, with Last-Event-ID for missed events",
+      "Polling every 100 ms",
+      "WebSocket with custom framing",
+      "Email"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "With many pods you need a backplane (Redis, Kafka, RabbitMQ) so the event reaches the pod that holds the connection."
+  },
+  {
+    "id": "evdeep-15",
+    "topic": "evdeep",
+    "multi": false,
+    "question": "When is a choreography of events a poor fit?",
+    "options": [
+      "For long, business-critical flows that need timeouts, retries and clear status",
+      "For simple reactions like indexing or sending a notification",
+      "For adding a new listener without changing the publisher",
+      "For loose coupling at design time"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Use an orchestrator (Temporal, Camunda, a saga table) there, and keep choreography for simple reactions."
+  }
+]

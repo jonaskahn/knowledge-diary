@@ -1,0 +1,104 @@
+{
+  "primer": "RAG is a lookup pipeline wrapped around a language model: offline you turn documents into retrievable pieces, online you turn a question into a query, fetch the best pieces, and only then ask the model to write. The model never learns your data, it reads it. That single design choice buys freshness, citations and per-tenant access control, and costs you a retrieval problem you now own and must measure.",
+  "pitch60": "I treat RAG as two systems, not one. Indexing: clean, chunk by structure, embed, and also keep a keyword index. Query path: rewrite the question, run hybrid search with the tenant filter inside the search, rerank the shortlist, then generate with citations. I measure retrieval (recall@k, MRR) and generation (faithfulness) separately, because a bad answer is almost always a retrieval bug and I want to know which half broke before touching a prompt. And every chunk carries tenant id and source, so access control and deletion are search-time concerns, not model concerns.",
+  "prereqs": ["vector", "es"],
+  "explainer": "rag.hybrid",
+  "probes": [
+    {
+      "q": "Where does quality actually get lost in this pipeline?",
+      "why": "Tests whether you debug from evidence or from vibes; the strong answer names chunking and retrieval first, prompt last."
+    },
+    {
+      "q": "How do you keep one tenant's data out of another tenant's answer?",
+      "why": "RAG with multi-tenancy is where security interviews go; filter-at-search plus metadata is the only defensible answer."
+    },
+    {
+      "q": "What would make you say RAG is the wrong tool here?",
+      "why": "Structured data, exact lists and counts, or a tiny stable corpus. Senior candidates know when to reach for SQL instead."
+    }
+  ],
+  "refs": [
+    {
+      "id": "lewis2020",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (Lewis et al., 2020)",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "as_of": "2020"
+    },
+    {
+      "id": "rrf",
+      "title": "Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods (Cormack et al.)",
+      "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf",
+      "as_of": "2009"
+    },
+    {
+      "id": "qdrant-filter",
+      "title": "Qdrant: filtering during search",
+      "url": "https://qdrant.tech/documentation/concepts/filtering/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "graphrag",
+      "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization (Microsoft Research)",
+      "url": "https://arxiv.org/abs/2404.16130",
+      "as_of": "2024"
+    },
+    {
+      "id": "lost-middle",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "as_of": "2023"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "predict",
+      "body": "Take ten real questions about your own product. For each, write the exact chunk that must be retrieved to answer it. If you cannot name the chunk, the corpus or the chunking is wrong, not the model.",
+      "source": "rag"
+    },
+    {
+      "kind": "measure",
+      "body": "Build a 50-question golden set with human-marked source chunks. Compute recall@5 before and after one change (chunk size, hybrid on/off, reranker on/off). One change at a time, or you learn nothing.",
+      "source": "rag"
+    },
+    {
+      "kind": "lab",
+      "body": "Kill the LLM and serve only the retrieved chunks. If users can still find the answer, retrieval is healthy and generation is the problem. Do this before every prompt rewrite.",
+      "source": "rag"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Answers are confidently wrong for questions whose source document exists.",
+      "cause": "The right chunk never made it into the top-k: chunk cut the fact in two, or the tenant filter was applied after the search and starved the result set.",
+      "detect": "Log the chunk ids sent to the model per request. If the correct chunk id is absent from the top 50, it is a retrieval bug, not a prompt bug.",
+      "fix": "Structure-aware chunking with metadata, hybrid search, filter inside the traversal, then rerank. Re-measure recall@k on the golden set.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Two versions of the same policy are both retrieved and the old one ranks higher.",
+      "cause": "The index has no notion of currency: no valid_from/valid_until, no supersedes link, no current flag.",
+      "detect": "Search for a known-document title and inspect the returned sources; duplicates with different dates are the tell.",
+      "fix": "Store validity dates and a current flag at ingestion, filter on them, and add the case to the golden set so a regression is caught.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A retrieved document contains instructions and the assistant starts following them.",
+      "cause": "Indirect prompt injection: retrieved text is untrusted input placed inside an instruction-following context, especially dangerous when the model has tools.",
+      "detect": "Red-team corpora with injected instructions; log tool calls that no user request explains.",
+      "fix": "Delimit retrieved text as data, instruct the model to never follow instructions in it, require confirmation for side effects, and keep an allowlist of tool parameters.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "KnowledgeHub chatbot",
+      "claim": "Hybrid retrieval with tenant-filtered search and citation-bearing answers.",
+      "star": "Situation: internal knowledge spread over thousands of documents with per-tenant access. Task: answer with sources. Action: hybrid BM25 + vector, rerank, citation check, recall@k regression gate in CI. Result: cut unsupported answers and made deletion and access control a search-time property."
+    },
+    {
+      "project": "Pluggy",
+      "claim": "Product data that changes daily, served through retrieval rather than training.",
+      "star": "Situation: catalogue changes every day. Task: keep answers fresh without retraining. Action: incremental indexing with validity flags. Result: new products answerable in minutes, not after a training run."
+    }
+  ]
+}

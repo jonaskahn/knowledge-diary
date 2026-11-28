@@ -1,0 +1,68 @@
+[
+  {
+    "id": "events-1",
+    "topic": "events",
+    "multi": false,
+    "question": "What does at-least-once delivery mean for your consumers?",
+    "options": [
+      "Messages can arrive twice, so consumers must be idempotent",
+      "Messages can be lost",
+      "Messages always arrive exactly once",
+      "Messages can arrive in any order but never twice"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "A worker may crash after the work but before the ack, so the broker sends the message again."
+  },
+  {
+    "id": "events-2",
+    "topic": "events",
+    "multi": true,
+    "question": "Which are valid ways to make a consumer idempotent?",
+    "options": [
+      "Upsert with a stable ID (for example a hash of tenant, URL and chunk number)",
+      "Store a deduplication key with SET NX and an expiry",
+      "Save the key in the same transaction as the result",
+      "Acknowledge the message before processing it"
+    ],
+    "answers": [
+      0,
+      1,
+      2
+    ],
+    "why": "Acking first gives at-most-once delivery: a crash loses the message. It does not make the processing idempotent."
+  },
+  {
+    "id": "events-3",
+    "topic": "events",
+    "multi": false,
+    "question": "What problem does the outbox pattern solve?",
+    "options": [
+      "Saving to the database and publishing an event can fail halfway (dual write)",
+      "Slow database indexes",
+      "Message ordering across topics",
+      "Large message sizes"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "Write the data and the event in one transaction, then a relay publishes the event. Duplicates are handled by idempotent consumers."
+  },
+  {
+    "id": "events-4",
+    "topic": "events",
+    "multi": false,
+    "question": "You need consumers to replay the events from the past week. Which broker design fits best?",
+    "options": [
+      "Kafka: a log with consumer offsets",
+      "RabbitMQ with auto-ack",
+      "A Redis list",
+      "A direct HTTP call"
+    ],
+    "answers": [
+      0
+    ],
+    "why": "RabbitMQ removes a message after the ack. Kafka keeps the log, so a consumer can read again from an earlier offset."
+  }
+]

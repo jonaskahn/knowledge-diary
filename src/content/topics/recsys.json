@@ -1,0 +1,572 @@
+{
+  "id": "recsys",
+  "quizTopic": "recsys",
+  "name": "Recommendation and analytics",
+  "title": "Recommendation and analytics (Matomo)",
+  "stage": "learn",
+  "role": "The feedback loop of the product.",
+  "cv": "On your CV: Plugilo recommendations, tracking, Matomo analytics",
+  "introHtml": "<p>Plugilo is a bookmarking platform for EU clients, so the interviewer will mix two topics: how to recommend well, and how to track people <b>legally</b>. Prepare both.</p>",
+  "figures": [
+    {
+      "caption": "Two stages keep it fast: a cheap step finds many candidates, an expensive step ranks only those.",
+      "label": "Recommendation pipeline from events to feed, with a feedback loop",
+      "svg": "<svg viewBox=\"0 0 760 230\" role=\"img\" aria-label=\"Recommendation pipeline from events to feed, with a feedback loop\">\n<text x=\"312\" y=\"46\" class=\"tm\">retrieve wide, cheap</text><text x=\"458\" y=\"46\" class=\"tm\">rank narrow, smart</text>\n<rect x=\"20\" y=\"56\" width=\"124\" height=\"60\" rx=\"6\" class=\"bx\"></rect><text x=\"82\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Events</text><text x=\"82\" y=\"98\" class=\"tm\" text-anchor=\"middle\">view, click, save</text>\n<rect x=\"166\" y=\"56\" width=\"124\" height=\"60\" rx=\"6\" class=\"bx\"></rect><text x=\"228\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Features</text><text x=\"228\" y=\"98\" class=\"tm\" text-anchor=\"middle\">user, item, context</text>\n<rect x=\"312\" y=\"56\" width=\"124\" height=\"60\" rx=\"6\" class=\"bx ac\"></rect><text x=\"374\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Candidates</text><text x=\"374\" y=\"98\" class=\"tm\" text-anchor=\"middle\">about 1000 items</text>\n<rect x=\"458\" y=\"56\" width=\"124\" height=\"60\" rx=\"6\" class=\"bx ac\"></rect><text x=\"520\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Ranker</text><text x=\"520\" y=\"98\" class=\"tm\" text-anchor=\"middle\">score, keep 50</text>\n<rect x=\"604\" y=\"56\" width=\"124\" height=\"60\" rx=\"6\" class=\"bx\"></rect><text x=\"666\" y=\"80\" class=\"tx\" text-anchor=\"middle\">Rules + feed</text><text x=\"666\" y=\"98\" class=\"tm\" text-anchor=\"middle\">variety, consent</text>\n<path d=\"M144 86H164\" class=\"ar\"></path><path d=\"M290 86H310\" class=\"ar\"></path><path d=\"M436 86H456\" class=\"ar\"></path><path d=\"M582 86H602\" class=\"ar\"></path>\n<path d=\"M666 116V170H82V118\" class=\"ar d\"></path>\n<text x=\"374\" y=\"190\" class=\"tm\" text-anchor=\"middle\">feedback loop: what people click becomes the next training data</text>\n</svg>"
+    }
+  ],
+  "compareTables": [
+    {
+      "heading": "main recommendation methods",
+      "caption": "MethodUsesCold start (new item / new user)Easy to explain?Main risk",
+      "html": "<div class=\"tw\"><table>\n<tr><th>Method</th><th>Uses</th><th>Cold start (new item / new user)</th><th>Easy to explain?</th><th>Main risk</th></tr>\n<tr><td>Popularity</td><td>Global counts</td><td>Works for both</td><td>Yes</td><td>Same list for everyone</td></tr>\n<tr><td>Content-based</td><td>Item features and text embeddings</td><td>New item OK, new user needs a few clicks</td><td>Yes (&quot;similar to what you saved&quot;)</td><td>Filter bubble, no surprise</td></tr>\n<tr><td>Collaborative</td><td>Who liked what (behaviour)</td><td>Fails for both</td><td>Hard</td><td>Needs lots of data, popularity bias</td></tr>\n<tr><td>Hybrid / two-tower</td><td>Both signals</td><td>Handles both better</td><td>Medium</td><td>More complex to build and monitor</td></tr>\n</table></div>"
+    }
+  ],
+  "questions": [
+    {
+      "id": "rs1",
+      "topic": "recsys",
+      "level": "b",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Content-based vs collaborative filtering. When would you choose each?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Content-based:</b> &quot;You saved a Kubernetes article, so here are other articles about Kubernetes.&quot; It compares item features, not people.</p>\n<p><b>Collaborative:</b> &quot;People who saved what you saved also saved this.&quot; It uses behaviour only, so it can find surprising matches that share no keywords.</p>\n<ul><li>Early stage, little data, new catalogue: <b>content-based</b>, because it needs no history.</li><li>Lots of behaviour data and a stable catalogue: add <b>collaborative</b> to find hidden patterns.</li><li>Real systems: <b>hybrid</b>, because each covers the other's weakness.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 76
+    },
+    {
+      "id": "rs2",
+      "topic": "recsys",
+      "level": "b",
+      "kind": "Why",
+      "group": "core",
+      "text": "What is the cold-start problem and how do you reduce it?",
+      "answerHtml": "<div class=\"ans\">\n<p>A recommender learns from past behaviour. A new user or new item has none, so there is nothing to learn from.</p>\n<ul><li><b>New item:</b> use its content (text embedding, category, brand) to place it next to similar items, and give it a small &quot;exploration&quot; share of traffic so it can collect clicks.</li><li><b>New user:</b> start with popular items in their language or region, then adapt after the first few clicks in the same session. Optional: ask 2 or 3 interest questions.</li><li><b>Measure it:</b> report quality for new users and old users separately. An average hides the cold-start group.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 95
+    },
+    {
+      "id": "rs3",
+      "topic": "recsys",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do real systems use two stages (candidate generation, then ranking)?",
+      "answerHtml": "<div class=\"ans\">\n<p>Because of cost. A good ranking model uses many features and is slow. You cannot run it on 5 million items for each page load. So:</p>\n<ul><li><b>Stage 1, candidates:</b> fast methods (vector search, &quot;recently popular in this category&quot;, co-saved items) return about 1000 items in a few milliseconds. The goal is <b>recall</b>: do not miss good items.</li><li><b>Stage 2, ranking:</b> a model scores only those 1000 using richer features and returns the top 50. The goal is <b>precision</b>.</li><li><b>Stage 3, rules:</b> remove items out of stock, add variety, respect consent and business rules.</li></ul>\n<p>It also makes the system easy to improve: you can swap a candidate source or the ranker without rebuilding everything.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 111
+    },
+    {
+      "id": "rs4",
+      "topic": "recsys",
+      "level": "i",
+      "kind": "Why",
+      "group": "core",
+      "text": "Which events do you track, and why is \"clicks\" a weak signal alone?",
+      "answerHtml": "<div class=\"ans\">\n<p>Clicks are easy to count but noisy: a catchy title gets clicks and no value (clickbait), and items shown at the top get more clicks only because of their <b>position</b>.</p>\n<ul><li><b>Stronger signals:</b> save, share, return visit, time on page (with care), purchase or outbound click that converts.</li><li><b>Negative signals:</b> quick back-click, hide, &quot;not interested&quot;. Often more informative than another positive.</li><li><b>Log context too:</b> what was shown, at which position, on which device. Without the &quot;shown but not clicked&quot; data you cannot learn properly.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I treat each signal as a noisy vote and give saves more weight than clicks. I also log impressions, otherwise I cannot see what was ignored.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I treat each signal as a noisy vote and give saves more weight than clicks. I also log impressions, otherwise I cannot see what was ignored.</div>",
+      "example": "",
+      "words": 110
+    },
+    {
+      "id": "rs5",
+      "topic": "recsys",
+      "level": "i",
+      "kind": "Compare",
+      "group": "core",
+      "text": "Offline metrics vs A/B tests. Why can a model win offline and lose online?",
+      "answerHtml": "<div class=\"ans\">\n<p>Offline metrics (precision@k, NDCG, recall@k) use <b>past</b> clicks. Past clicks were produced by the <i>old</i> system, so they reward models that copy the old system. A new model that shows different, maybe better, items looks bad offline because nobody clicked those items before.</p>\n<ul><li><b>Use offline</b> as a cheap filter to reject bad models quickly.</li><li><b>Use A/B tests</b> for the real decision. Pick one main metric (for example saves per session) and guardrails (page speed, bounce rate, complaints).</li><li><b>Run long enough</b> to cover weekly patterns, and check the sample size first.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 88
+    },
+    {
+      "id": "rs6",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why do recommenders drift into a \"bubble\", and how do you fix it?",
+      "answerHtml": "<div class=\"ans\">\n<p>This is the <b>feedback loop</b>. The system shows what it expects people to like, people click only what they see, and the data then &quot;proves&quot; the system was right. Popular items get more popular and the catalogue's long tail <c>[atrophies]</c>.</p>\n<ul><li><b>Exploration:</b> reserve 5 to 10 percent of slots for items with little data (bandit-style).</li><li><b>Diversity rules:</b> limit items from the same brand, domain, or topic in one list.</li><li><b>Debias training:</b> weight clicks by position, or train on logged exploration traffic.</li><li><b>Monitor:</b> catalogue coverage, share of traffic going to the top 1 percent of items.</li></ul>\n<p>For a platform with OEMs and distributors, this is also a fairness and business question: if new products never get shown, partners leave.</p>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 114
+    },
+    {
+      "id": "rs7",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Why",
+      "group": "core",
+      "text": "Why Matomo, and how do you track users in the EU without breaking GDPR?",
+      "answerHtml": "<div class=\"ans\">\n<p>Matomo can be <b>self-hosted</b>, so the data stays on your own servers in a chosen region and no third party gets it. That fits enterprise clients (for example in Germany) who ask where data is stored and who can access it.</p>\n<ul><li><b>Consent first:</b> behaviour tracking with cookies needs opt-in. Do not fire tracking before the choice. Keep a record of the consent.</li><li><b>Data minimisation:</b> anonymise IP addresses, avoid storing names or emails in events, set a retention period and delete old data.</li><li><b>Cookieless / session mode:</b> without consent you can still do <b>session-based</b> recommendations (what this visitor did in this visit), which needs no profile.</li><li><b>Rights:</b> be able to export and delete one person's data on request.</li><li><b>Legal detail:</b> rules differ by case, so involve the client's data protection officer instead of guessing.</li></ul>\n<div class=\"say\"><b>Say it like this</b>I design the recommender to degrade gracefully: full personalisation with consent, session-level without it.</div>\n</div>",
+      "say": "<div class=\"say\"><b>Say it like this</b>I design the recommender to degrade gracefully: full personalisation with consent, session-level without it.</div>",
+      "example": "",
+      "words": 146
+    },
+    {
+      "id": "sr-rec1",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Compare",
+      "group": "senior",
+      "text": "Item-to-item co-occurrence vs matrix factorization vs two-tower models vs sequence models. What would a small team start with?",
+      "answerHtml": "<div class=\"ans\">\n<div class=\"tw\"><table>\n<tr><th>Approach</th><th>Idea</th><th>Good</th><th>Bad</th></tr>\n<tr><td><b>Item-to-item co-occurrence</b> (&quot;people who viewed X also viewed Y&quot;)</td><td>Count pairs in sessions, normalise (for example cosine or PMI)</td><td>Simple, explainable, strong baseline, works with SQL</td><td>Popularity bias, weak for new items, no personalisation</td></tr>\n<tr><td><b>Matrix factorization</b> (ALS)</td><td>Learn user and item vectors from the interaction matrix</td><td>Good personalisation, scales well, mature libraries</td><td>Cold start, static (retrain in batches), no content features</td></tr>\n<tr><td><b>Two-tower</b> (neural)</td><td>One network for the user side and one for the item side; nearest-neighbour search on item vectors</td><td>Uses content and context features, fits the &quot;candidate generation&quot; stage, serves from a vector index</td><td>Needs more data, training pipeline, careful negative sampling</td></tr>\n<tr><td><b>Sequence models</b> (session-based)</td><td>Predict the next item from the order of actions</td><td>Captures intent in a session; good for anonymous users</td><td>Heavier, harder to explain and to operate</td></tr>\n</table></div>\n<ul><li><b>Small team advice:</b> start with co-occurrence + popularity + a few business rules (in stock, same category). Measure it online. It is often 80 percent of the value.</li><li><b>Then:</b> add a <b>content-based</b> part using item embeddings (it fixes cold start), and a <b>ranker</b> (gradient boosted trees) on top of the candidates with features such as price, recency, and user affinity.</li><li><b>Move to two-tower or sequence models</b> only when you have enough data, a clear gap in the metrics, and people to run them.</li><li><b>Anonymous and GDPR-friendly:</b> session-based and item-to-item methods need no long-term personal profile, which is a real advantage in the EU.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 220
+    },
+    {
+      "id": "sr-rec2",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why do position bias and feedback loops make your click data lie? What are exploration and bandits, and how do they differ from A/B tests?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Position bias:</b> items at the top get more clicks only because they are at the top. If you train on raw clicks, the model learns &quot;what we showed first&quot;, not &quot;what users like&quot;.</li><li><b>Feedback loop:</b> the model shows popular items, so they get more clicks, so the model shows them more. New or niche items never get a chance. The data you collect is <b>produced by your own policy</b> (selection bias).</li><li><b>Fixes:</b> log the <b>position</b> and the <b>whole list shown</b> (impressions, not only clicks); use position as a feature during training and fix it at serving time, or reweight (inverse propensity); keep a small <b>random or exploration slice</b> of traffic to collect unbiased data.</li><li><b>Exploration:</b> sometimes show something uncertain to learn about it. Simple form: epsilon-greedy (5 percent random). Better: <b>bandit</b> algorithms (Thompson sampling, UCB) that explore more where they are unsure.</li><li><b>Bandit vs A/B test:</b> an A/B test splits traffic <b>fixed</b> between versions for a set time and gives a clean answer with statistics. A bandit shifts traffic to the better option <b>while it learns</b>, so less is lost during the test, but conclusions are less clean and it fits a stable, repeated choice (which banner, which sort order) and not a big product change. Use A/B for decisions that need proof, bandits for continuous optimisation.</li><li><b>Measure the right thing:</b> long-term value (return visits, purchases, diversity) and not only the click-through rate, which is easy to inflate with clickbait.</li><li><b>Interview point:</b> say &quot;I log what was shown, not only what was clicked&quot;, because it shows you know where recommender systems really break.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 257
+    },
+    {
+      "id": "sr-rec3",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Why",
+      "group": "senior",
+      "text": "Why does GDPR change how you build recommendation features and training data? What about the right to erasure and consent?",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Personal data is wider than you think:</b> a cookie ID, a device ID, an IP address and a user ID are personal data (pseudonymous is still personal). Behaviour logs are personal data.</li><li><b>Legal basis:</b> in the EU tracking for personalisation usually needs <b>consent</b> (ePrivacy plus GDPR). With no consent you can still do <b>non-personalised</b> recommendations (popular items, same-category, item-to-item), and aggregated, cookieless analytics where the rules allow it. Build the system so that <b>personalisation is a layer</b> that switches off when consent is missing.</li><li><b>Data minimisation and purpose limitation:</b> collect only what the model uses. Do not reuse data for another purpose without a basis. Set <b>retention limits</b> (for example 13 months of raw events) and delete or aggregate after that.</li><li><b>Right to erasure (and access):</b> you need to find a person's data in <b>every copy</b>: raw events, the warehouse, feature store, caches, training sets, and logs. Keep a map of where it lives, use a stable pseudonymous key that you can delete, and make deletion a tested job.</li><li><b>Trained models:</b> a model learned from a person's data is a grey area. Practical approach: do not train on identifiable data if you can avoid it (use hashed, aggregated or item-level features), retrain regularly so that deleted users drop out of the next version, and document it. Ask the data protection officer for the company's position.</li><li><b>Profiling and automated decisions:</b> be able to explain at a simple level why an item was shown, and offer an opt-out.</li><li><b>Self-hosting analytics</b> (Matomo) keeps data in your control and in the EU, which makes the processing agreements and transfers easier. It does not replace consent.</li><li>This is not legal advice. Involve legal and the DPO early, and record decisions.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 278
+    },
+    {
+      "id": "dd-rec1",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Deep dive",
+      "group": "deep",
+      "text": "How does a production recommender really work inside? Explain implicit-feedback ALS, two-tower training with in-batch negatives, feature stores, and training-serving skew.",
+      "answerHtml": "<div class=\"ans\">\n<ul><li><b>Implicit-feedback matrix factorization (ALS):</b> you do not have ratings, only events (views, carts, purchases). Build a user × item matrix of <b>confidence</b> (a purchase counts more than a view). ALS learns a vector per user and per item so that the dot product predicts preference. It alternates: fix item vectors and solve a least-squares problem for all users, then the reverse. It is easy to parallelise and works well on sparse data. Missing entries are treated as &quot;probably not preferred, with low confidence&quot;.</li><li><b>Two-tower model:</b> a user tower (user features, recent history) and an item tower (item id, content, category) each produce a vector; the score is the dot product. Training uses positives (what the user interacted with) and <b>negatives</b>. <b>In-batch negatives</b> use the other items in the same batch as negatives: cheap and fast, but <b>popular items appear more often as negatives</b> than their true share suggests, which biases the model. A correction (a log-probability adjustment) or mixed sampling fixes it. At serving time, item vectors are stored in a vector index, and the user vector is computed online.</li><li><b>Ranking stage:</b> a gradient-boosted tree (or a neural ranker) scores the few hundred candidates with many features: user, item, context, and cross features (user's affinity to this category, price relative to the user's average). Objective: click, add-to-cart, purchase, or a weighted mix.</li><li><b>Feature store:</b> one definition of each feature for <b>offline</b> (training) and <b>online</b> (low latency serving). It prevents each team from re-implementing features.</li><li><b>Training-serving skew:</b> the features at serving time differ from training (different code, different time window, missing values). The model silently gets worse. Defences: shared feature code, logging the <b>served features</b> and training on those, and monitoring feature distributions.</li><li><b>Point-in-time correctness:</b> when you build training rows, use only data that was available <b>at the moment of the event</b>. Using &quot;the user's total purchases&quot; computed after the event is <b>label leakage</b>, and the offline metric looks great and fails online.</li><li><b>Freshness:</b> batch retrain daily or weekly; update user context features in near real time (recent clicks) without retraining.</li></ul>\n</div>",
+      "say": "",
+      "example": "",
+      "words": 334
+    },
+    {
+      "id": "dd-rec2",
+      "topic": "recsys",
+      "level": "a",
+      "kind": "Real life",
+      "group": "deep",
+      "text": "You must add recommendations to a mid-size online shop in a few months. What do you build in phase 1, 2 and 3, and what do you log from day one?",
+      "answerHtml": "<div class=\"ans\">\n<p><b>Start with the data and the measurement, not the model.</b></p>\n<ul><li><b>Day one logging (the most important step):</b> impressions (what was shown, in which position, in which widget), clicks, add-to-cart, purchases, search queries, a session ID, an anonymous or consented user ID, timestamps, the item catalogue with stock and price history, and the <b>model or rule version</b> that produced each list. Respect consent (see the GDPR question). Without impressions you cannot correct position bias later.</li><li><b>Phase 1, baseline (weeks):</b> popular items per category, &quot;recently viewed&quot;, and item-to-item co-occurrence (&quot;bought together&quot;), with business rules (in stock, margin, no duplicates, no items already bought). Put them in 2 or 3 places (product page, cart, home). Add an A/B test setup. This often gives most of the value.</li><li><b>Phase 2, personalisation (months):</b> content-based vectors (title, description, image embeddings) for cold start; a candidate generator (ALS or embeddings) plus a simple ranker (gradient boosting). Add exploration (a small random share) and diversity rules (not 10 items from one brand).</li><li><b>Phase 3, scale and sophistication:</b> session-based models, two-tower with online user features, multi-objective ranking (conversion and margin and return rate), re-ranking for diversity and fairness, and a feature store.</li><li><b>Evaluation ladder:</b> offline metrics (recall@k, NDCG) to filter bad ideas → A/B tests on business metrics (conversion, revenue per session, returns) → long-term checks (repeat purchase, catalogue coverage).</li><li><b>Operations:</b> a fallback list when the service is slow (cached popular items), a latency budget (for example 50 ms), a kill switch, and monitoring of coverage and click-through per widget.</li><li><b>Team and cost:</b> phase 1 needs one engineer and an analyst. Phase 2 needs data engineering and ML. Do not hire for phase 3 before the A/B data shows that phase 2 pays back.</li></ul>\n<div class=\"ex\"><b>Real-life example (typical scenario)</b>A shop launches a &quot;personalised&quot; model and sees a high click-through rate but flat revenue. Analysis shows that it recommends cheap accessories that many people click. The team changes the objective to expected revenue per impression and adds a diversity rule. Revenue goes up, and click-through goes slightly down.</div>\n</div>",
+      "say": "",
+      "example": "<div class=\"ex\"><b>Real-life example (typical scenario)</b>A shop launches a &quot;personalised&quot; model and sees a high click-through rate but flat revenue. Analysis shows that it recommends cheap accessories that many people click. The team changes the objective to expected revenue per impression and adds a diversity rule. Revenue goes up, and click-through goes slightly down.</div>",
+      "words": 331
+    }
+  ],
+  "quiz": [
+    {
+      "id": "recsys-1",
+      "topic": "recsys",
+      "multi": false,
+      "question": "What is the best way to help a brand-new item that has no clicks yet?",
+      "options": [
+        "Use its content features or embedding, and give it a small exploration share",
+        "Hide it until it has clicks",
+        "Use only collaborative filtering",
+        "Copy the most popular item"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Collaborative filtering needs behaviour data. Content features place the item near similar items, and exploration collects the first clicks."
+    },
+    {
+      "id": "recsys-2",
+      "topic": "recsys",
+      "multi": true,
+      "question": "Which signals are usually stronger than a simple click?",
+      "options": [
+        "A save or bookmark",
+        "A return visit",
+        "A purchase or a successful outbound click",
+        "An impression (the item was only shown)"
+      ],
+      "answers": [
+        0,
+        1,
+        2
+      ],
+      "why": "An impression is not interest. Log impressions for training, but do not count them as positive."
+    },
+    {
+      "id": "recsys-3",
+      "topic": "recsys",
+      "multi": false,
+      "question": "A model wins offline but loses in an A/B test. A common reason is:",
+      "options": [
+        "Offline data was produced by the old system, so it rewards copying it",
+        "A/B tests are always wrong",
+        "Offline metrics cannot be calculated",
+        "The test ran for too long"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Items the old system never showed have no clicks, so a better model can look worse offline. Use offline metrics as a filter and A/B tests for the decision."
+    },
+    {
+      "id": "recsys-4",
+      "topic": "recsys",
+      "multi": false,
+      "question": "A visitor has not given consent for tracking. What can you still do?",
+      "options": [
+        "Session-based recommendations from what they do in this visit",
+        "Build a long-term profile anyway",
+        "Match them to their email address",
+        "Store a hidden identifier"
+      ],
+      "answers": [
+        0
+      ],
+      "why": "Design the recommender to degrade gracefully: full personalisation with consent, session level without it."
+    }
+  ],
+  "sayBoxes": [],
+  "examples": [],
+  "keyPoints": [],
+  "glossary": [
+    {
+      "term": "New item",
+      "def": "use its content (text embedding, category, brand) to place it next to similar items, and give it a small \"exploration\" share of traffic so it can collect clicks",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "New user",
+      "def": "start with popular items in their language or region, then adapt after the first few clicks in the same session. Optional: ask 2 or 3 interest questions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stage 1, candidates",
+      "def": "fast methods (vector search, \"recently popular in this category\", co-saved items) return about 1000 items in a few milliseconds. The goal is recall : do not miss good items",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stage 2, ranking",
+      "def": "a model scores only those 1000 using richer features and returns the top 50. The goal is precision ",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stage 3, rules",
+      "def": "remove items out of stock, add variety, respect consent and business rules",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Stronger signals",
+      "def": "save, share, return visit, time on page (with care), purchase or outbound click that converts",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Negative signals",
+      "def": "quick back-click, hide, \"not interested\". Often more informative than another positive",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Log context too",
+      "def": "what was shown, at which position, on which device. Without the \"shown but not clicked\" data you cannot learn properly",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Exploration",
+      "def": "reserve 5 to 10 percent of slots for items with little data (bandit-style)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Diversity rules",
+      "def": "limit items from the same brand, domain, or topic in one list",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Debias training",
+      "def": "weight clicks by position, or train on logged exploration traffic",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Monitor",
+      "def": "catalogue coverage, share of traffic going to the top 1 percent of items",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Consent first",
+      "def": "behaviour tracking with cookies needs opt-in. Do not fire tracking before the choice. Keep a record of the consent",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data minimisation",
+      "def": "anonymise IP addresses, avoid storing names or emails in events, set a retention period and delete old data",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Cookieless / session mode",
+      "def": "without consent you can still do session-based recommendations (what this visitor did in this visit), which needs no profile",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Rights",
+      "def": "be able to export and delete one person's data on request",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Legal detail",
+      "def": "rules differ by case, so involve the client's data protection officer instead of guessing",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Small team advice",
+      "def": "start with co-occurrence + popularity + a few business rules (in stock, same category). Measure it online. It is often 80 percent of the value",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Anonymous and GDPR-friendly",
+      "def": "session-based and item-to-item methods need no long-term personal profile, which is a real advantage in the EU",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Position bias",
+      "def": "items at the top get more clicks only because they are at the top. If you train on raw clicks, the model learns \"what we showed first\", not \"what users like\"",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Feedback loop",
+      "def": "the model shows popular items, so they get more clicks, so the model shows them more. New or niche items never get a chance. The data you collect is produced by your own policy (selection bias)",
+      "why": "",
+      "occ": 2,
+      "kind": "extracted"
+    },
+    {
+      "term": "Interview point",
+      "def": "say \"I log what was shown, not only what was clicked\", because it shows you know where recommender systems really break",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Legal basis",
+      "def": "in the EU tracking for personalisation usually needs consent (ePrivacy plus GDPR). With no consent you can still do non-personalised recommendations (popular items, same-category, item-to-item), and aggregated, cookieless analytics where the rules allow it.…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Data minimisation and purpose limitation",
+      "def": "collect only what the model uses. Do not reuse data for another purpose without a basis. Set retention limits (for example 13 months of raw events) and delete or aggregate after that",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Right to erasure (and access)",
+      "def": "you need to find a person's data in every copy : raw events, the warehouse, feature store, caches, training sets, and logs. Keep a map of where it lives, use a stable pseudonymous key that you can delete, and make deletion a tested job",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Trained models",
+      "def": "a model learned from a person's data is a grey area. Practical approach: do not train on identifiable data if you can avoid it (use hashed, aggregated or item-level features), retrain regularly so that deleted users drop out of the next version, and documen…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Profiling and automated decisions",
+      "def": "be able to explain at a simple level why an item was shown, and offer an opt-out",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Ranking stage",
+      "def": "a gradient-boosted tree (or a neural ranker) scores the few hundred candidates with many features: user, item, context, and cross features (user's affinity to this category, price relative to the user's average). Objective: click, add-to-cart, purchase, or …",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Feature store",
+      "def": "one definition of each feature for offline (training) and online (low latency serving). It prevents each team from re-implementing features",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Training-serving skew",
+      "def": "the features at serving time differ from training (different code, different time window, missing values). The model silently gets worse. Defences: shared feature code, logging the served features and training on those, and monitoring feature distributions",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Point-in-time correctness",
+      "def": "when you build training rows, use only data that was available at the moment of the event . Using \"the user's total purchases\" computed after the event is label leakage , and the offline metric looks great and fails online",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Phase 1, baseline (weeks)",
+      "def": "popular items per category, \"recently viewed\", and item-to-item co-occurrence (\"bought together\"), with business rules (in stock, margin, no duplicates, no items already bought). Put them in 2 or 3 places (product page, cart, home). Add an A/B test setup. T…",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Phase 2, personalisation (months)",
+      "def": "content-based vectors (title, description, image embeddings) for cold start; a candidate generator (ALS or embeddings) plus a simple ranker (gradient boosting). Add exploration (a small random share) and diversity rules (not 10 items from one brand)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Phase 3, scale and sophistication",
+      "def": "session-based models, two-tower with online user features, multi-objective ranking (conversion and margin and return rate), re-ranking for diversity and fairness, and a feature store",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Evaluation ladder",
+      "def": "offline metrics (recall@k, NDCG) to filter bad ideas → A/B tests on business metrics (conversion, revenue per session, returns) → long-term checks (repeat purchase, catalogue coverage)",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    },
+    {
+      "term": "Team and cost",
+      "def": "phase 1 needs one engineer and an analyst. Phase 2 needs data engineering and ML. Do not hire for phase 3 before the A/B data shows that phase 2 pays back",
+      "why": "",
+      "occ": 1,
+      "kind": "extracted"
+    }
+  ],
+  "numbers": [
+    {
+      "claim": "Exploration: reserve 5 to 10 percent of slots for items with little data (bandit-style).",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    },
+    {
+      "claim": "Monitor: catalogue coverage, share of traffic going to the top 1 percent of items.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    },
+    {
+      "claim": "Small team advice: start with co-occurrence + popularity + a few business rules (in stock, same category). Measure it online. It is often 80 percent of the value.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    },
+    {
+      "claim": "Exploration: sometimes show something uncertain to learn about it. Simple form: epsilon-greedy (5 percent random). Better: bandit algorithms (Thompson sampling, UCB) that explore more where they are unsure.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    },
+    {
+      "claim": "Data minimisation and purpose limitation: collect only what the model uses. Do not reuse data for another purpose without a basis. Set retention limits (for example 13 months of raw events) and delete or aggregate after that.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    },
+    {
+      "claim": "Operations: a fallback list when the service is slow (cached popular items), a latency budget (for example 50 ms), a kill switch, and monitoring of coverage and click-through per widget.",
+      "ref": null,
+      "kind": "extracted",
+      "source": "recsys"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "extracted",
+      "body": "Measure it: report quality for new users and old users separately. An average hides the cold-start group.",
+      "source": "recsys"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use offline as a cheap filter to reject bad models quickly.",
+      "source": "recsys"
+    },
+    {
+      "kind": "extracted",
+      "body": "Use A/B tests for the real decision. Pick one main metric (for example saves per session) and guardrails (page speed, bounce rate, complaints).",
+      "source": "recsys"
+    },
+    {
+      "kind": "extracted",
+      "body": "Run long enough to cover weekly patterns, and check the sample size first.",
+      "source": "recsys"
+    },
+    {
+      "kind": "extracted",
+      "body": "Measure the right thing: long-term value (return visits, purchases, diversity) and not only the click-through rate, which is easy to inflate with clickbait.",
+      "source": "recsys"
+    }
+  ],
+  "pitfalls": [],
+  "counts": {
+    "questions": 12,
+    "tables": 1,
+    "figures": 1,
+    "quiz": 4,
+    "glossary": 36,
+    "numbers": 6,
+    "pitfalls": 0,
+    "drills": 5
+  },
+  "words": 2532
+}
