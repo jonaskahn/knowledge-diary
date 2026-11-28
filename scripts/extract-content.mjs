@@ -188,7 +188,9 @@ for (const section of template.content.querySelectorAll('section.topic')) {
 const stageModels = STAGES.map((stage, index) => ({ ...stage, number: index + 1 }));
 
 const meta = {
-  generatedAt: new Date().toISOString(),
+  // deliberately not a clock reading: the file must be byte-stable so CI can
+  // prove the committed content still matches the book
+  schema: 1,
   source: { path: 'content-source/interview-walkthrough.html', sha256: sha, bytes: raw.length },
   stages: stageModels,
   zones: ZONES,

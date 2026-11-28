@@ -1,0 +1,31 @@
+{
+  "primer": "A queue is a promise about what happens when something fails. Every messaging question — duplicates, retries, ordering, dead letters — is a failure question wearing different clothes. Choose the shape by what must not be lost: a work queue for jobs that need one consumer and a retry, a log for facts that several readers need to see for themselves. Then decide what happens on a crash, and write the consumer so running it twice is harmless.",
+  "pitch60": "I put a queue in when the caller should not wait and the work should survive a crash, and I say which of the two shapes I need: a work queue when one consumer should do a job once and retry on failure, a log when several readers each need the full history. Then the failure plan — ack after the work, a bounded retry with backoff, a dead-letter queue that has an owner and a dashboard, and an idempotent consumer keyed on a business id. For a database write plus an event, the outbox, so the two cannot disagree.",
+  "prereqs": ["db"],
+  "probes": [
+    { "q": "What happens to the message in flight when the consumer pod dies?", "why": "Tests whether you know acknowledgement, redelivery and at-least-once as one mechanism rather than three facts." },
+    { "q": "Why is a dead-letter queue with no owner worse than no dead-letter queue?", "why": "Operational judgement: an unread DLQ hides a permanent failure and looks like coverage." },
+    { "q": "You need the same event read by the indexer and the mailer. Queue or log?", "why": "Separates competing consumers from fan-out; the answer changes the broker." }
+  ],
+  "refs": [
+    { "id": "amqp-concepts", "title": "RabbitMQ: AMQP 0-9-1 concepts (exchanges, queues, bindings, ack)", "url": "https://www.rabbitmq.com/tutorials/amqp-concepts", "as_of": "2026-11" },
+    { "id": "redis-streams", "title": "Redis documentation: Streams (consumer groups, pending entries)", "url": "https://redis.io/docs/latest/develop/data-types/streams/", "as_of": "2026-11" },
+    { "id": "redis-persistence", "title": "Redis documentation: persistence (RDB and AOF)", "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/", "as_of": "2026-11" },
+    { "id": "kafka-design", "title": "Kafka: a Distributed Messaging System for Log Processing (Kreps et al.)", "url": "https://notes.stephenholiday.com/Kafka.pdf", "as_of": "2011" },
+    { "id": "eip", "title": "Enterprise Integration Patterns (Hohpe, Woolf)", "url": "https://www.enterpriseintegrationpatterns.com/", "as_of": "2026-11" }
+  ],
+  "drills": [
+    { "kind": "lab", "body": "Set a consumer to sleep past the visibility timeout, then check whether the broker redelivers. Watch what your handler does the second time. That single experiment tells you whether you have at-least-once with idempotence, or duplicates waiting for a busy day.", "source": "events" },
+    { "kind": "measure", "body": "Chart queue depth, age of the oldest message, redelivery count and DLQ arrivals per message type. Age, not depth, is what the customer feels: a shallow queue of stuck messages looks healthy on depth alone.", "source": "events" },
+    { "kind": "predict", "body": "Before you change a retry policy, write down what a poison message does under it: how many attempts, how long the queue head is blocked, and where the message ends. Then test it with a handler that always fails.", "source": "events" }
+  ],
+  "pitfalls": [
+    { "symptom": "The same email goes out twice, minutes apart.", "cause": "Ack after the work plus a crash between the side effect and the ack; the broker did its job and redelivered.", "detect": "Log the message id at entry and after the side effect; two entries with one successful send between them is the pattern.", "fix": "Record the message id in the same transaction as the effect, skip ids already seen, and make the external call itself idempotent where the provider allows a key.", "kind": "authored" },
+    { "symptom": "A queue grows all night and drains only after a manual restart.", "cause": "Prefetch set too high with slow handlers, or a poison message retried forever at the head, so nothing behind it moves.", "detect": "Age of the oldest unacked message alongside consumer count and redelivery count per message.", "fix": "Bound prefetch, cap redeliveries, route the failures to a dead-letter queue with an owner, and alert on message age rather than depth.", "kind": "authored" },
+    { "symptom": "After a Redis restart, jobs that were queued are simply gone.", "cause": "Redis used as the system of record for work that must not be lost, with a persistence setting that tolerates losing the tail.", "detect": "Compare the job count submitted with the count processed across a restart window in staging.", "fix": "Keep the source of truth in a durable store or a broker with delivery guarantees, or use Streams with consumer groups and acknowledge only after the work, and accept the loss window you configured.", "kind": "authored" },
+    { "symptom": "Throughput plateaus while workers sit at low CPU.", "cause": "Sizing by guesswork instead of by arrival rate and service time; the in-flight requests needed exceed what the pool allows, and the rest wait.", "detect": "Arrival rate, mean service time and in-flight count per instance on one chart; the product of the first two is the concurrency you actually need.", "fix": "Size the worker pool from measured arrival rate and service time with headroom, then re-measure at the new setting before assuming the queue is the bottleneck.", "kind": "authored" }
+  ],
+  "cvEvidence": [
+    { "project": "DTP4a", "claim": "Queue-backed ingestion with retries and a monitored dead-letter path.", "star": "Situation: documents arrive from several producers at uneven rates. Task: process them without losing work or duplicating side effects. Action: RabbitMQ work queues with manual acks, bounded prefetch, backoff and a dead-letter queue with a dashboard, idempotent handlers keyed on document id. Result: restarts lose nothing, a bad message lands in one place with its reason, and the team sees trouble in message age rather than in a customer complaint." }
+  ]
+}

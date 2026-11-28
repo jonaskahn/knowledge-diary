@@ -146,7 +146,7 @@ export interface QuestionIndexEntry {
 }
 
 export const meta = metaJson as unknown as {
-  generatedAt: string;
+  schema: number;
   source: { path: string; sha256: string; bytes: number };
   stages: Stage[];
   zones: [string, string][];
