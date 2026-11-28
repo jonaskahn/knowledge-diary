@@ -97,7 +97,7 @@
   ],
   "cvEvidence": [
     {
-      "project": "Hibernate 6 with Spring Data JPA",
+      "project": "Hibernate 6",
       "claim": "Fetch plans chosen deliberately, with the statement count asserted in tests.",
       "star": "Situation: list endpoints slowed as data grew, and the cause was invisible on a small test dataset. Task: make the query count a property of the code rather than of luck. Action: counted statements per request with statistics on, replaced serialiser-driven lazy loads with projections for read endpoints, and batched the remaining associations. Result: request cost stopped depending on row count, and a regression in fetching failed a test instead of a dashboard."
     }

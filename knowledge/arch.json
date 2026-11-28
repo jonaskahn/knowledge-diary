@@ -1,10 +1,7 @@
 {
   "primer": "Architecture is the direction of dependencies, not the diagram on the wall. The dependency rule says source code points inwards, to the business rules; frameworks, databases and HTTP live at the edge as adapters. Patterns are a vocabulary for problems you have already met in Spring, so a good answer names the problem, the pattern, and the cost of the indirection. Ports and adapters, module borders that a test enforces, and a record of decisions that are expensive to reverse are what keep that shape honest a year later.",
   "pitch60": "I start from the direction of dependencies, not from a pattern name. The domain and the use cases sit in the middle and know nothing about Spring, JPA or the wire; controllers, repositories and clients are adapters that implement ports. I use patterns because I have met the problem before — strategy where an algorithm varies, decorator where behaviour wraps a call, state where transitions have rules — and I always say what the indirection costs. Borders are enforced, not hoped for: ArchUnit rules, module tests, and an ADR for every decision that is expensive to reverse. For a simple CRUD service I keep it simple and say so.",
-  "prereqs": [
-    "tenancy",
-    "micro"
-  ],
+  "prereqs": ["tenancy", "micro"],
   "probes": [
     {
       "q": "Where does the dependency rule break in a typical Spring service, and how would you see it?",
@@ -22,7 +19,7 @@
   "refs": [
     {
       "id": "fowler-eaa",
-      "title": "Patterns of Enterprise Application Architecture — catalog (Martin Fowler)",
+      "title": "Patterns of Enterprise Application Architecture — pattern catalogue (Martin Fowler)",
       "url": "https://martinfowler.com/eaaCatalog/",
       "as_of": "2002"
     },

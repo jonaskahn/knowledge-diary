@@ -22,7 +22,9 @@
 </script>
 
 <header class="top">
-  <a class="brand" href="#/"><span class="mark" aria-hidden="true"></span>Knowledge hub</a>
+  <a class="brand" href="#/" aria-label="Knowledge hub, back to the platform map">
+    <span class="mark" aria-hidden="true"></span><span class="wordmark">Knowledge hub</span>
+  </a>
   <span class="progress">{known} / {questionIndex.length} known</span>
   <span class="spacer"></span>
 
@@ -51,7 +53,9 @@
     {/each}
   </div>
 
-  <a class="btn ghost" href="#/search" aria-label="Search the whole book">Search</a>
+  <a class="btn ghost search" href="#/search" aria-label="Search the whole book">
+    <span class="search-word">Search</span>
+  </a>
   <button class="btn" type="button" onclick={ontoggleTheme}>
     {$progress.theme === 'night' ? 'Paper' : 'Night'}
   </button>
@@ -89,9 +93,24 @@
   .contents {
     display: none;
   }
+  .brand {
+    white-space: nowrap;
+  }
   @media (max-width: 1100px) {
     .segmented {
       display: none;
+    }
+  }
+  @media (max-width: 800px) {
+    .wordmark {
+      display: none;
+    }
+    .search-word {
+      display: none;
+    }
+    .brand .mark {
+      width: 26px;
+      height: 26px;
     }
   }
   @media (max-width: 960px) {

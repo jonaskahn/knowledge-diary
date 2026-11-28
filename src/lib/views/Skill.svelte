@@ -773,6 +773,25 @@
   @media (max-width: 900px) {
     .skill-head {
       grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .skill-stat {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 4px 10px;
+      align-items: center;
+    }
+    .skill-stat .num {
+      font-size: 18px;
+    }
+    .skill-stat .lbl {
+      font-size: 12px;
+    }
+    .skill-stat .meter {
+      grid-column: 1 / -1;
+    }
+    .skill-stat .btn {
+      margin-top: 0 !important;
     }
     .explainer {
       grid-template-columns: minmax(0, 1fr);

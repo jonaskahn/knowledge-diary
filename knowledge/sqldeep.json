@@ -1,9 +1,7 @@
 {
   "primer": "A relational database is a log plus a set of versions of each row. A write appends to the log before anything else happens, so a commit is a durable note rather than a flush of the data files; readers see a snapshot of committed versions instead of taking locks. Everything senior about SQL follows from that: bloat because old versions stay until they are cleaned, a planner that chooses between scans and joins from statistics, and isolation levels that trade concurrency against which anomalies remain possible.",
   "pitch60": "I read the engine before I read the query. Postgres gives me multi-version concurrency, a write-ahead log and a cost-based planner, so I start from the plan: EXPLAIN with buffers, the row estimate next to the actual, and the node where the estimate was wrong. Then I fix it in order — statistics, indexes, query shape, and only then hardware. For writes I think about what a transaction touches, because the lock is the real cost. For changes on a live table I go concurrent, expand and contract, and I never let a migration take a long exclusive lock in the middle of traffic.",
-  "prereqs": [
-    "db"
-  ],
+  "prereqs": ["db"],
   "explainer": "sqldeep.lsm",
   "probes": [
     {
@@ -99,8 +97,8 @@
     },
     {
       "project": "PostgreSQL",
-      "claim": "A schema change on a live table with no maintenance window.",
-      "star": "Situation: a column needed a new constraint on a table taking constant writes. Task: deploy during business hours. Action: add nullable, backfill in batches, add the constraint not valid and validate it separately, keep old and new shape side by side. Result: no lock queue and no restore needed for rollback."
+      "claim": "Schema changes designed for a live system rather than for a maintenance window.",
+      "star": "Situation: a new constraint was needed on a table that took constant writes, and the team had always taken an outage for this. Task: deploy during business hours. Action: add the column nullable, backfill in batches with pauses, add the constraint so the table is not rewritten, keep old and new shape live together while the code moved. Result: no outage and a rollback that did not need a restore."
     }
   ]
 }

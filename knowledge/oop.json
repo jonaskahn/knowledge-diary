@@ -94,5 +94,12 @@
       "fix": "Split into a move-only commit that keeps tests green, then a behaviour commit on top, and use the refactoring catalogue to name the mechanical step.",
       "kind": "authored"
     }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Spring service",
+      "claim": "Design principles used where they made a change cheaper, and dropped where they only added indirection.",
+      "star": "Situation: a service class that had grown several responsibilities, with a switch on payment type inside it. Task: let a new payment method be added without editing that class. Action: extracted the cohesive pricing rules into their own types, introduced a strategy behind an interface the service depends on, and split the refactor from the behaviour change into two reviewable commits. Result: adding a method touched one new class, and the reviewer could see that the move-only commit changed nothing."
+    }
   ]
 }

@@ -1,14 +1,11 @@
 {
   "primer": "A lead is judged on decisions, not on code. The job is to make the cost of being wrong small enough that the team can learn quickly: name the user problem and the metric, build the boring baseline first, and put a gate where evidence is cheap. AI work sharpens this, because quality is probabilistic, the provider can change under you, and the bill grows with success. So the output is a delivery system that keeps working when the model does not.",
   "pitch60": "I lead with evidence and exit criteria. Every request starts as a problem with a metric and a baseline without AI; if the baseline is good enough, we stop there and save the budget. The work runs through gates — a time-boxed spike, a pilot with an evaluation set, a launch with a kill switch and a fallback — and each gate can end the project, which is a good outcome when it ends early. I keep the model behind an interface so a provider change is a swap, track cost per request next to quality, and write the decision down so the next person inherits the reasoning.",
-  "prereqs": [
-    "micro",
-    "rag"
-  ],
+  "prereqs": ["micro", "rag"],
   "probes": [
     {
-      "q": "A stakeholder wants an AI assistant. What do you do in the first days?",
-      "why": "Whether you reach for a model or for the baseline and the metric. The answer also shows if you can say no cheaply."
+      "q": "You have one quarter and a fixed team. Which two of five proposed AI ideas get built, and what do you tell the other three?",
+      "why": "Portfolio judgement and the ability to refuse politely. The strong answer ranks on cost of a wrong answer and on whether a baseline already solves it."
     },
     {
       "q": "How do you define done for a feature whose output is probabilistic?",

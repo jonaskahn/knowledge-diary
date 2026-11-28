@@ -1,9 +1,7 @@
 {
   "primer": "A NoSQL store is a bet about access patterns. You give up joins, ad-hoc queries or strong multi-row guarantees, and you get a shape that scales writes or serves one query fast. So the question is never which database is better: it is what you read, how often, and which price you agreed to pay. Modelling starts from the query and works backwards to the key and the consistency you actually need, with the truth in one place.",
   "pitch60": "I choose the store from the access pattern and the consistency I owe the business. If I need ad-hoc queries and joins, that is Postgres, and a document store will not save me later. If the pattern is known and write-heavy, I model around the partition key and accept that a bad key means a hot node. I read consistency as a dial: quorum for the cases that matter, and a stated answer for what a read may miss. And I keep one system of record, with everything else rebuilt from it, because two sources of truth is how the reports start lying.",
-  "prereqs": [
-    "db"
-  ],
+  "prereqs": ["db"],
   "explainer": "nosql.ring",
   "probes": [
     {

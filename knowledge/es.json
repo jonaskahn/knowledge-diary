@@ -1,10 +1,7 @@
 {
   "primer": "Elasticsearch is Lucene with a cluster around it. Text becomes terms in an inverted index, and relevance comes from how rare those terms are across the corpus, so a small or unrepresentative index produces scores that look wrong. The index is written as immutable segments that are flushed, merged and made searchable after a refresh, which is why search is near real-time rather than immediate. Everything operational follows: shard and segment counts decide cost, mappings decide what is even queryable, and an alias decides which index the application sees.",
   "pitch60": "I treat Elasticsearch as a derived index with one owner. The truth stays in a relational store; changes go through an outbox or a change stream into a bulk writer, never a dual write from the request path. I design the mapping deliberately — text for what people search, keyword for what I filter or aggregate, doc values for sorting — and put exact predicates in filter context so they are cached and do not affect score. Relevance I tune against a judged query set, not by staring at results. Mapping changes mean a new index behind an alias, a reindex and a switch.",
-  "prereqs": [
-    "db",
-    "vector"
-  ],
+  "prereqs": ["db", "vector"],
   "probes": [
     {
       "q": "Why does a term query return nothing against a field that clearly contains the word?",

@@ -13,8 +13,8 @@
       "why": "Event loop delay and heap growth are leading signals; request latency alone tells you after the damage."
     },
     {
-      "q": "Why would you pick Node over Spring Boot for one service and the reverse for the next?",
-      "why": "I/O shape, team knowledge and operational maturity. A blank 'Node is faster' answer misses that the win is concurrency per connection, not raw compute."
+      "q": "Your team writes Java today and you are proposing Node for the next service. What makes the argument honest?",
+      "why": "Whether you argue from the I/O shape, the on-call burden and the existing skills, instead of from a benchmark that measures neither."
     }
   ],
   "refs": [
@@ -91,7 +91,7 @@
   ],
   "cvEvidence": [
     {
-      "project": "BFF work",
+      "project": "Back-end and BFF work",
       "claim": "A backend-for-frontend that aggregates services without becoming the bottleneck.",
       "star": "Situation: several downstream services with different shapes and latencies. Task: one response for the client without serialising the calls. Action: parallel fetches with per-call timeouts, streaming where the client can consume it, caching with a bound. Result: page data arrives in the time of the slowest dependency instead of the sum."
     },

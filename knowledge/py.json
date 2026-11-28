@@ -1,10 +1,7 @@
 {
   "primer": "Python rewards you for knowing what the interpreter is actually doing. Names are references to objects; objects carry a type and a reference count; the global interpreter lock means only one thread runs bytecode at a time. asyncio is a single-threaded scheduler on top of that, so one blocking call stalls every coroutine on the loop. Production quality comes from the boring parts: a locked dependency set, a small image, typed boundaries, bounded concurrency and resource limits on anything that leaves the process.",
   "pitch60": "I start from the shape of the work. If it waits on the network, I use asyncio with a semaphore, a timeout and a task group so one failure cannot leak the rest; if it burns CPU, I move it to a process or a native library, because the lock gives me nothing on threads. Data structures and memory are a deliberate choice: generators for streams, typed models at the boundary, bounded caches. Packaging is a lock file and a small image built from wheels, not a build that compiles on the server. And I profile before I optimise, because intuition about Python hot spots is usually wrong.",
-  "prereqs": [
-    "oop",
-    "java"
-  ],
+  "prereqs": ["oop"],
   "probes": [
     {
       "q": "A single blocking call freezes an entire async service. What exactly is blocked?",

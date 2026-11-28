@@ -1,9 +1,7 @@
 {
   "primer": "Leading people is a system you maintain, not a set of conversations you have when something breaks. Expectations are explicit, feedback is early and specific, and the work is arranged so that people can finish things. Most performance problems are environment problems wearing a person's name, and most resignations were visible months before the notice. The lead's job is to keep the conditions right — clarity, safety to admit a mistake, room to grow — and to act on the weak signal rather than the annual review.",
   "pitch60": "I run the team on clarity and short feedback loops. Every person knows what good looks like in their role, has a weekly conversation with me, and hears about a problem while it is still small and private. When something goes wrong I look at the system first — the tooling, the expectations, the queue — because asking a person to try harder rarely fixes a broken process. I make growth visible with concrete work rather than promises, protect focus, and say out loud that admitting an incident is safe. And I tell the truth about my own mistakes, including the ones that cost money.",
-  "prereqs": [
-    "lead"
-  ],
+  "prereqs": ["lead"],
   "probes": [
     {
       "q": "Tell me about a time you turned an underperformer around, or decided you could not.",
@@ -14,8 +12,8 @@
       "why": "Signals you actually watch: who speaks in reviews, who is always on the critical path, whose work never ships."
     },
     {
-      "q": "You were a CTO. Why this role now?",
-      "why": "Self-knowledge and honesty about what you want to spend your days on, not a rehearsed career narrative."
+      "q": "What did you stop doing when you moved from hands-on work to leading, and what did you keep?",
+      "why": "Honesty about identity and control. Candidates who claim to keep everything reveal that they have not actually delegated."
     }
   ],
   "refs": [

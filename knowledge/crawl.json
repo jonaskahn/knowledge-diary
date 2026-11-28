@@ -8,7 +8,7 @@
       "why": "Tests whether the ladder is evidence-driven with a budget, or a preference dressed up as a design."
     },
     {
-      "q": "Ten million pages a day — where does the time actually go?",
+      "q": "Design me a crawl at a large daily page volume. Where does the time actually go?",
       "why": "Capacity reasoning from first principles: DNS and TLS setup, per-domain politeness, render cost, and the arithmetic that follows."
     },
     {
