@@ -13,6 +13,7 @@
   import Numbers from '$lib/views/Numbers.svelte';
   import Progress from '$lib/views/Progress.svelte';
   import Done from '$lib/views/Done.svelte';
+  import Session from '$lib/views/Session.svelte';
   import SearchRoute from '$lib/views/SearchRoute.svelte';
   import NotFound from '$lib/views/NotFound.svelte';
   import { route, routeKey, goto, hashOf, walkStep } from '$lib/nav';
@@ -49,6 +50,7 @@
       numbers: 'Numbers sheet',
       progress: 'Progress',
       done: 'Review queue',
+      session: 'Study session',
       search: 'Search',
     };
     return map[kind] ?? '';
@@ -122,6 +124,8 @@
           <Progress />
         {:else if page.kind === 'done'}
           <Done />
+        {:else if page.kind === 'session'}
+          <Session />
         {:else if page.kind === 'search'}
           <SearchRoute query={page.id ?? ''} />
         {:else}

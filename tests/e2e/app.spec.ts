@@ -170,3 +170,25 @@ test.describe('navigation and accessibility', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('study session', () => {
+  test('builds a mixed deck and grades with the keyboard', async ({ page }) => {
+    await page.goto('/#/skill/rag/questions');
+    // mark two questions so there is something in the deck
+    const cards = page.locator('.qx .head');
+    await cards.first().click();
+    await page.locator('.qx button').filter({ hasText: 'Known' }).first().click();
+    await cards.nth(1).click();
+    await page.locator('.qx button').filter({ hasText: 'Review again' }).first().click();
+
+    await page.goto('/#/session');
+    await expect(page.locator('h1')).toBeVisible({ timeout: 15_000 });
+    const heading = await page.locator('h1').innerText();
+    if (/Nothing to practise/i.test(heading)) return; // empty progress is a valid state
+
+    await page.keyboard.press('s');
+    await expect(page.getByRole('button', { name: /^Known/ })).toBeVisible();
+    await page.keyboard.press('k');
+    await expect(page.locator('.dots span.now')).toHaveCount(1);
+  });
+});

@@ -32,6 +32,7 @@ export type RouteKind =
   | 'numbers'
   | 'progress'
   | 'done'
+  | 'session'
   | 'search'
   | 'notfound';
 
@@ -75,6 +76,8 @@ export function parse(hash: string): Route {
       return { kind: 'progress', raw };
     case 'done':
       return { kind: 'done', raw };
+    case 'session':
+      return { kind: 'session', raw };
     case 'search':
       return { kind: 'search', id: second ? decodeURIComponent(second) : '', raw };
     default:

@@ -84,6 +84,7 @@
     <div class="row">
       <a class="btn primary" href="#/path">Follow the learning path</a>
       <a class="btn" href="#/skill/rag">Start with RAG</a>
+      <a class="btn" href="#/session">Study session</a>
       <a class="btn ghost" href="#/done">Review queue ({missed})</a>
     </div>
     <div class="readout">

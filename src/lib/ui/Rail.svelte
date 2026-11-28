@@ -67,6 +67,7 @@
   <p class="rail-group">You</p>
   <ol class="rail">
     <li><a href="#/progress" aria-current={current.kind === 'progress' ? 'page' : undefined}>Progress</a></li>
+    <li><a href="#/session" aria-current={current.kind === 'session' ? 'page' : undefined}>Study session</a></li>
     <li><a href="#/done" aria-current={current.kind === 'done' ? 'page' : undefined}>Review queue</a></li>
   </ol>
 </nav>
