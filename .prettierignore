@@ -2,6 +2,9 @@ dist/
 node_modules/
 playwright-report/
 test-results/
-src/content/topics/
-src/content/quiz/
+# generated content: prettier must never rewrite what the extractor emits
+src/content/
 public/search.json
+
+# the book is the source of truth: never let a formatter rewrite it
+content-source/

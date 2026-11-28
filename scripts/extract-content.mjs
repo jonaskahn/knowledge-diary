@@ -38,19 +38,22 @@ const { document } = parseHTML(html);
 /* ----------------------------------------------------------------- literals */
 
 function readLiterals() {
-  const start = html.indexOf('const STAGES = [');
-  const end = html.indexOf('const QUIZ_TOPIC');
-  if (start < 0 || end < 0) throw new Error('STAGES/ZONES literals not found in source');
+  const start = html.indexOf('const STAGES');
+  const end = html.indexOf('const ZONES');
+  const quizTopicAt = html.indexOf('const QUIZ_TOPIC');
+  if (start < 0 || end < 0 || quizTopicAt < 0) throw new Error('STAGES/ZONES literals not found in source');
   const sandbox = {};
   vm.createContext(sandbox);
-  vm.runInContext(`${html.slice(start, end)}\nthis.out = { STAGES, ZONES };`, sandbox, { timeout: 2000 });
+  vm.runInContext(`${html.slice(start, quizTopicAt)}\nthis.out = { STAGES, ZONES };`, sandbox, { timeout: 2000 });
   return sandbox.out;
 }
 
 const { STAGES, ZONES } = readLiterals();
 
 function readQuiz() {
-  const blocks = [...html.matchAll(/<script>\s*\n?QUIZ\.push\(([\s\S]*?)\n?\);\s*\n<\/script>/g)];
+  // Formatting of the book is not contractual: accept any whitespace/indent
+  // between `<script>`, `QUIZ.push(` and the closing `</script>`.
+  const blocks = [...html.matchAll(/<script[^>]*>\s*QUIZ\.push\(([\s\S]*?)\);?\s*<\/script>/g)];
   if (!blocks.length) throw new Error('no QUIZ.push blocks found');
   const sandbox = { QUIZ: [] };
   vm.createContext(sandbox);

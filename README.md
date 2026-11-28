@@ -44,30 +44,30 @@ public/search.json           1,700+ documents across everything
 knowledge/*.json             authored: primer, pitch, probes, pitfalls, drills, refs
 ```
 
-| command | what it does |
-|---|---|
-| `make data` | re-extract + rebuild indexes + search, then verify invariants |
-| `make check-data` | asserts 24 topics / 10 stages / 371 questions (268/55/48) / 133 quiz / 27 tables / 26 figures |
-| `make knowledge` | validates authored files and **fails on an uncited number** |
-| `make knowledge-report` | which topics are authored, which still need work |
-| `make diagrams` | reports which of the 26 figures can be lifted to 3D |
+| command                 | what it does                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `make data`             | re-extract + rebuild indexes + search, then verify invariants                                 |
+| `make check-data`       | asserts 24 topics / 10 stages / 371 questions (268/55/48) / 133 quiz / 27 tables / 26 figures |
+| `make knowledge`        | validates authored files and **fails on an uncited number**                                   |
+| `make knowledge-report` | which topics are authored, which still need work                                              |
+| `make diagrams`         | reports which of the 26 figures can be lifted to 3D                                           |
 
 ## The knowledge layer
 
 Each skill page is a set of tabs, not just a question list:
 
-| tab | content | source |
-|---|---|---|
-| **Study** | intro, primer, figures, comparison tables, 60-second answer, likely probes | extracted + authored |
-| **Glossary** | definitions taken from `<b>Term:</b> definition` bullets, plus authored ones | extracted + authored |
-| **Cheat sheet** | every comparison table of the skill with its headings | extracted |
-| **Explainer** | a step-through 3D walk of the key mechanism, or a concept map generated from the prose | authored + derived |
-| **Pitfalls** | symptom → cause → detect → fix | authored + harvested |
-| **Drills** | things to *do*, tickable, persisted | authored + harvested |
-| **References** | canonical sources; every quoted number must point here | authored |
-| **Questions** | the book's questions, grouped and filterable | extracted |
-| **Quiz** | the book's quiz cards, keyboard driven | extracted |
-| **Mastery** | retrieval + vocabulary + drills + quiz, per skill | computed |
+| tab             | content                                                                                | source               |
+| --------------- | -------------------------------------------------------------------------------------- | -------------------- |
+| **Study**       | intro, primer, figures, comparison tables, 60-second answer, likely probes             | extracted + authored |
+| **Glossary**    | definitions taken from `<b>Term:</b> definition` bullets, plus authored ones           | extracted + authored |
+| **Cheat sheet** | every comparison table of the skill with its headings                                  | extracted            |
+| **Explainer**   | a step-through 3D walk of the key mechanism, or a concept map generated from the prose | authored + derived   |
+| **Pitfalls**    | symptom → cause → detect → fix                                                         | authored + harvested |
+| **Drills**      | things to _do_, tickable, persisted                                                    | authored + harvested |
+| **References**  | canonical sources; every quoted number must point here                                 | authored             |
+| **Questions**   | the book's questions, grouped and filterable                                           | extracted            |
+| **Quiz**        | the book's quiz cards, keyboard driven                                                 | extracted            |
+| **Mastery**     | retrieval + vocabulary + drills + quiz, per skill                                      | computed             |
 
 Read `knowledge/README.md` before authoring: it has the schema, the voice rules,
 and the list of things the linter rejects.
@@ -85,13 +85,13 @@ and the list of things the linter rejects.
 
 Eight interactive explainers and four scene types, all under one budget:
 
-| scene | where | note |
-|---|---|---|
-| platform graph | overview | ten stages by zone, click to open |
-| readiness orb | progress | fills with questions known |
-| concept map | any skill | generated from that skill's own prose |
-| ambient field | overview | one draw call, decorative |
-| diagram lift | each figure | opt-in per figure; the SVG stays the default |
+| scene          | where       | note                                         |
+| -------------- | ----------- | -------------------------------------------- |
+| platform graph | overview    | ten stages by zone, click to open            |
+| readiness orb  | progress    | fills with questions known                   |
+| concept map    | any skill   | generated from that skill's own prose        |
+| ambient field  | overview    | one draw call, decorative                    |
+| diagram lift   | each figure | opt-in per figure; the SVG stays the default |
 
 `src/lib/three/runtime.ts` is the only place a `WebGLRenderer` is created: one
 loop, one `IntersectionObserver`, DPR ≤ 1.5, paused when hidden, static frame

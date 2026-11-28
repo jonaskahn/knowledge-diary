@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T18:30:21.031Z",
+  "generatedAt": "2026-11-28T18:37:38.218Z",
   "source": {
     "path": "content-source/interview-walkthrough.html",
     "sha256": "5364309ec45fda951b171addd03df1a39b8c50777694b73e967291e2f18c185a",
@@ -22,9 +22,21 @@
       "minute": "I start from tenants, load and team size. I choose an isolation model for each part, keep a modular monolith until there is a clear reason to split, and keep dependencies pointing inwards, towards business rules. For each choice I say the cost and when I would change my mind.",
       "handoff": "Now the platform has a shape. Next, it needs data.",
       "skills": [
-        ["tenancy", "Multi-tenant architecture", "Chooses how tenants share or separate everything."],
-        ["micro", "Microservices patterns", "Draws service borders and plans for network failure."],
-        ["arch", "Patterns and clean architecture", "Keeps the code inside each service easy to change."]
+        [
+          "tenancy",
+          "Multi-tenant architecture",
+          "Chooses how tenants share or separate everything."
+        ],
+        [
+          "micro",
+          "Microservices patterns",
+          "Draws service borders and plans for network failure."
+        ],
+        [
+          "arch",
+          "Patterns and clean architecture",
+          "Keeps the code inside each service easy to change."
+        ]
       ],
       "number": 1
     },
@@ -43,7 +55,13 @@
       ],
       "minute": "I use a ladder: try the cheapest fetch first and climb only when the result fails a check. A frontier controls the rate per domain, content hashes detect change, and legal limits are part of the design.",
       "handoff": "The changed page becomes a message for the rest of the system.",
-      "skills": [["crawl", "Web crawling", "The front door for outside data."]],
+      "skills": [
+        [
+          "crawl",
+          "Web crawling",
+          "The front door for outside data."
+        ]
+      ],
       "number": 2
     },
     {
@@ -62,9 +80,21 @@
       "minute": "I assume at-least-once delivery, so every consumer is idempotent [safe to repeat]. Retries use backoff and end in a dead-letter queue with an owner. I publish through an outbox, and I choose the broker by the job: work queue or a log with history.",
       "handoff": "The worker now writes the truth to storage.",
       "skills": [
-        ["events", "Event-driven pipelines", "The basics: queues, duplicates, retries."],
-        ["evdeep", "Event-driven systems in depth", "Kafka, ordering, replay and schemas."],
-        ["microdeep", "Microservices in depth", "Sagas, idempotency and tracing across services."]
+        [
+          "events",
+          "Event-driven pipelines",
+          "The basics: queues, duplicates, retries."
+        ],
+        [
+          "evdeep",
+          "Event-driven systems in depth",
+          "Kafka, ordering, replay and schemas."
+        ],
+        [
+          "microdeep",
+          "Microservices in depth",
+          "Sagas, idempotency and tracing across services."
+        ]
       ],
       "number": 3
     },
@@ -84,9 +114,21 @@
       "minute": "I start from the data shape and access patterns. One store holds the truth, usually relational. I add indexes for real queries, pick an isolation level on purpose, and add replicas, caches or NoSQL only with a clear cost in consistency.",
       "handoff": "From the truth, we build copies that are good at searching.",
       "skills": [
-        ["db", "Databases", "Chooses the right store and keeps tenants apart."],
-        ["sqldeep", "SQL in depth", "What happens inside PostgreSQL."],
-        ["nosql", "NoSQL databases", "What you give up and what you gain."]
+        [
+          "db",
+          "Databases",
+          "Chooses the right store and keeps tenants apart."
+        ],
+        [
+          "sqldeep",
+          "SQL in depth",
+          "What happens inside PostgreSQL."
+        ],
+        [
+          "nosql",
+          "NoSQL databases",
+          "What you give up and what you gain."
+        ]
       ],
       "number": 4
     },
@@ -106,8 +148,16 @@
       "minute": "Search indexes are copies, never the truth. I combine keyword and vector search, filter inside the search, size memory before choosing settings, and change mappings or embedding models by building a new index and switching over.",
       "handoff": "The data is ready. Now a user asks a question.",
       "skills": [
-        ["vector", "Vector search with Qdrant", "Finds text by meaning."],
-        ["es", "Elasticsearch", "Finds text by words, with filters and scoring."]
+        [
+          "vector",
+          "Vector search with Qdrant",
+          "Finds text by meaning."
+        ],
+        [
+          "es",
+          "Elasticsearch",
+          "Finds text by words, with filters and scoring."
+        ]
       ],
       "number": 5
     },
@@ -127,8 +177,16 @@
       "minute": "I treat it as a pipeline I can measure: rewrite, hybrid search, rerank, generate with citations, and evaluate each step. I use an agent graph only when the path is truly dynamic [unpredictable], with shared state, checkpoints, limits and safe tools.",
       "handoff": "What the user does next is a signal. We learn from it.",
       "skills": [
-        ["rag", "RAG and GraphRAG", "Looks up facts, then writes the answer."],
-        ["langgraph", "LangGraph and agents", "Controls the steps when one call is not enough."]
+        [
+          "rag",
+          "RAG and GraphRAG",
+          "Looks up facts, then writes the answer."
+        ],
+        [
+          "langgraph",
+          "LangGraph and agents",
+          "Controls the steps when one call is not enough."
+        ]
       ],
       "number": 6
     },
@@ -147,7 +205,13 @@
       ],
       "minute": "I split recommendation into cheap candidate generation and careful ranking, collect strong signals with consent, solve cold start with content, and trust online experiments more than offline scores.",
       "handoff": "That closes the loop. Below it are the foundations that make every stage work.",
-      "skills": [["recsys", "Recommendation and analytics", "The feedback loop of the product."]],
+      "skills": [
+        [
+          "recsys",
+          "Recommendation and analytics",
+          "The feedback loop of the product."
+        ]
+      ],
       "number": 7
     },
     {
@@ -166,12 +230,36 @@
       "minute": "I know what the runtime does under the framework: proxies and transactions in Spring, the persistence context in JPA, the event loop in Node.js and Python. I pick the language by workload and team, and use principles only when they make change cheaper.",
       "handoff": "Working code still needs a safe place to run.",
       "skills": [
-        ["oop", "OOP and SOLID", "The design habits behind clean code."],
-        ["java", "Java and Spring Boot", "The JVM and Spring basics."],
-        ["springdeep", "Spring Boot in depth", "Startup, proxies, security and tuning."],
-        ["jpa", "JPA and Hibernate", "How objects become SQL."],
-        ["node", "Node.js", "The event loop and API services."],
-        ["py", "Python", "The language of the AI pipeline."]
+        [
+          "oop",
+          "OOP and SOLID",
+          "The design habits behind clean code."
+        ],
+        [
+          "java",
+          "Java and Spring Boot",
+          "The JVM and Spring basics."
+        ],
+        [
+          "springdeep",
+          "Spring Boot in depth",
+          "Startup, proxies, security and tuning."
+        ],
+        [
+          "jpa",
+          "JPA and Hibernate",
+          "How objects become SQL."
+        ],
+        [
+          "node",
+          "Node.js",
+          "The event loop and API services."
+        ],
+        [
+          "py",
+          "Python",
+          "The language of the AI pipeline."
+        ]
       ],
       "number": 8
     },
@@ -190,7 +278,13 @@
       ],
       "minute": "I connect each tool to a problem. Small images, honest probes and requests, secrets from a vault, gradual releases with a fast rollback, and autoscaling on a signal that shows real load.",
       "handoff": "Last comes the human side: what to build, and with whom.",
-      "skills": [["infra", "Kubernetes, Vault and CI/CD", "Where and how everything runs."]],
+      "skills": [
+        [
+          "infra",
+          "Kubernetes, Vault and CI/CD",
+          "Where and how everything runs."
+        ]
+      ],
       "number": 9
     },
     {
@@ -209,18 +303,41 @@
       "minute": "I ask for the problem and the measure of success first, release in small gates, track quality and cost, and say no with a reason and another option. With people, I use true stories: situation, decision, result and lesson.",
       "handoff": "You have walked the whole platform, from a web page to a team decision.",
       "skills": [
-        ["lead", "AI lead: delivery", "Decisions, risk, cost and quality."],
-        ["people", "AI lead: people", "Team, stakeholders and your story."]
+        [
+          "lead",
+          "AI lead: delivery",
+          "Decisions, risk, cost and quality."
+        ],
+        [
+          "people",
+          "AI lead: people",
+          "Team, stakeholders and your story."
+        ]
       ],
       "number": 10
     }
   ],
   "zones": [
-    ["design", "Design"],
-    ["data", "Data flow"],
-    ["user", "User flow"],
-    ["base", "Foundations [groundwork]"],
-    ["lead", "Leadership"]
+    [
+      "design",
+      "Design"
+    ],
+    [
+      "data",
+      "Data flow"
+    ],
+    [
+      "user",
+      "User flow"
+    ],
+    [
+      "base",
+      "Foundations [groundwork]"
+    ],
+    [
+      "lead",
+      "Leadership"
+    ]
   ],
   "levels": {
     "b": "Beginner",

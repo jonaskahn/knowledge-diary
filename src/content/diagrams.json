@@ -6,67 +6,90 @@
       "topic": "arch",
       "index": 0,
       "caption": "Hexagonal = Ports and Adapters. Clean and Onion architecture follow the same dependency rule with different names.",
-      "problems": ["6 boxes but 4 labels"]
+      "problems": [
+        "6 boxes but 4 labels"
+      ]
     },
     {
       "topic": "es",
       "index": 0,
       "caption": "It is the index at the back of a book: for each word, the pages where it appears. Real indexes also store positions and frequencies.",
-      "problems": ["5 boxes but 8 labels"]
+      "problems": [
+        "5 boxes but 8 labels"
+      ]
     },
     {
       "topic": "evdeep",
       "index": 0,
       "caption": "A broker with a log (Kafka) is different from a broker with queues (RabbitMQ): the first keeps history and consumers track a position, the second removes a message after it is acknowledged.",
-      "problems": ["7 boxes but 4 labels"]
+      "problems": [
+        "7 boxes but 4 labels"
+      ]
     },
     {
       "topic": "infra",
       "index": 0,
       "caption": "Top: how a request reaches your code. Bottom: how a code change and a secret reach the pods.",
-      "problems": ["11 boxes but 10 labels"]
+      "problems": [
+        "11 boxes but 10 labels"
+      ]
     },
     {
       "topic": "java",
       "index": 0,
       "caption": "Spring wraps your beans in proxies to add features like transactions and security. The proxy only sees calls that come from outside the bean.",
-      "problems": ["8 boxes but 7 labels"]
+      "problems": [
+        "8 boxes but 7 labels"
+      ]
     },
     {
       "topic": "microdeep",
       "index": 0,
       "caption": "No broker or HTTP call can be part of the database transaction. The outbox moves the \"send\" into the database, so it cannot be lost.",
-      "problems": ["8 boxes but 5 labels"]
+      "problems": [
+        "8 boxes but 5 labels"
+      ]
     },
     {
       "topic": "nosql",
       "index": 0,
       "caption": "Cassandra, ScyllaDB, HBase, RocksDB and many others use this design. A classic B-tree database updates pages in place instead.",
-      "problems": ["8 boxes but 5 labels"]
+      "problems": [
+        "8 boxes but 5 labels"
+      ]
     },
     {
       "topic": "people",
       "index": 0,
       "caption": "The same person needs different leadership for different tasks. A strong engineer can be a beginner at evaluation work.",
-      "problems": ["no arrows"]
+      "problems": [
+        "no arrows"
+      ]
     },
     {
       "topic": "py",
       "index": 0,
       "caption": "First question to ask about any slow or concurrent Python code: is it waiting (I/O) or computing (CPU)? The answer picks the tool.",
-      "problems": ["no arrows"]
+      "problems": [
+        "no arrows"
+      ]
     },
     {
       "topic": "tenancy",
       "index": 0,
       "caption": "Moving right, you buy more isolation and pay with money and operations work.",
-      "problems": ["11 boxes but 8 labels"]
+      "problems": [
+        "11 boxes but 8 labels"
+      ]
     },
     {
       "topic": "vector",
       "index": 0,
       "caption": "HNSW is like a motorway, a main road, then a street. You get close quickly, then look around locally.",
-      "problems": ["no boxes", "0 boxes but 1 labels"]
+      "problems": [
+        "no boxes",
+        "0 boxes but 1 labels"
+      ]
     }
   ]
 }
