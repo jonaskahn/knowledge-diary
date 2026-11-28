@@ -10,7 +10,7 @@
 
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor data check-data knowledge knowledge-report diagrams indexes search build preview dev lint fmt typecheck test e2e budget ci clean gh-init deploy-logs release
+.PHONY: help setup doctor data check-data knowledge knowledge-report diagrams indexes search build preview dev lint fmt typecheck test e2e budget ci clean gh-init links release
 
 SOURCE ?= content-source/interview-walkthrough.html
 PNPM ?= pnpm
@@ -94,6 +94,9 @@ clean: ## remove build output and caches
 gh-init: ## create the GitHub repo, push, and enable Pages
 	@test -n "$$(git remote get-url origin 2>/dev/null)" && echo "origin already set" || gh repo create jonaskahn/knowledge-hub --public --source=. --remote=origin --push
 	@gh api -X POST repos/jonaskahn/knowledge-hub/pages -f build_type=workflow >/dev/null 2>&1 && echo "pages: workflow build enabled" || echo "pages: already configured"
+
+links: ## report unreachable reference URLs (never fails)
+	node scripts/check-links.mjs
 
 release: ## commit and push (MSG="...")
 	@test -n "$(MSG)" || (echo 'usage: make release MSG="what changed"'; exit 1)

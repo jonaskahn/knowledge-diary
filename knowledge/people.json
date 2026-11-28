@@ -1,0 +1,106 @@
+{
+  "primer": "Leading people is a system you maintain, not a set of conversations you have when something breaks. Expectations are explicit, feedback is early and specific, and the work is arranged so that people can finish things. Most performance problems are environment problems wearing a person's name, and most resignations were visible months before the notice. The lead's job is to keep the conditions right — clarity, safety to admit a mistake, room to grow — and to act on the weak signal rather than the annual review.",
+  "pitch60": "I run the team on clarity and short feedback loops. Every person knows what good looks like in their role, has a weekly conversation with me, and hears about a problem while it is still small and private. When something goes wrong I look at the system first — the tooling, the expectations, the queue — because asking a person to try harder rarely fixes a broken process. I make growth visible with concrete work rather than promises, protect focus, and say out loud that admitting an incident is safe. And I tell the truth about my own mistakes, including the ones that cost money.",
+  "prereqs": [
+    "lead"
+  ],
+  "probes": [
+    {
+      "q": "Tell me about a time you turned an underperformer around, or decided you could not.",
+      "why": "Whether you diagnose before you judge, and whether you can hold a hard conversation without avoiding it."
+    },
+    {
+      "q": "How do you know your team is healthy, before a resignation tells you?",
+      "why": "Signals you actually watch: who speaks in reviews, who is always on the critical path, whose work never ships."
+    },
+    {
+      "q": "You were a CTO. Why this role now?",
+      "why": "Self-knowledge and honesty about what you want to spend your days on, not a rehearsed career narrative."
+    }
+  ],
+  "refs": [
+    {
+      "id": "google-aristotle",
+      "title": "Google re:Work: guide to understanding team effectiveness",
+      "url": "https://rework.withgoogle.com/guides/understanding-team-effectiveness/steps/introduction/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "edmondson-psych-safety",
+      "title": "High-performing teams need psychological safety: here is how to create it (Edmondson, HBR)",
+      "url": "https://hbr.org/2017/08/high-performing-teams-need-psychological-safety-heres-how-to-create-it",
+      "as_of": "2017"
+    },
+    {
+      "id": "delegation-poker",
+      "title": "Management 3.0: delegation poker",
+      "url": "https://management30.com/practice/delegation-poker/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "sre-workbook-postmortem",
+      "title": "Google SRE workbook: postmortem culture",
+      "url": "https://sre.google/workbook/postmortem-culture/",
+      "as_of": "2018"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "say",
+      "body": "Write your failure story in four sentences — situation, the decision you made, what it cost, what you changed afterwards — then say it aloud to a timer. Cut every sentence where you are the victim, and keep the one that names the cost.",
+      "source": "people"
+    },
+    {
+      "kind": "draw",
+      "body": "Draw the four levels of delegation and place every ongoing responsibility in your team on one of them. Anything sitting at the bottom that should not be there is work you are still doing for people who could own it.",
+      "source": "people"
+    },
+    {
+      "kind": "say",
+      "body": "Rehearse a two-minute answer to the underperformer question: the specific observation and when you made it, the conversation you opened with, what you changed in the system around them, and the outcome. Keep it factual and keep the person unidentifiable.",
+      "source": "people"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A capable engineer stops shipping and goes quiet in reviews, and the first real signal is a resignation.",
+      "cause": "Growth stopped or expectations drifted: the work is routine, the impact is invisible, and nobody named the gap early enough for it to be fixable.",
+      "detect": "Watch who has not owned anything new in a quarter, who is on the critical path every release, and who has stopped asking questions in design reviews.",
+      "fix": "Have the conversation before the decision is made, name the specific work that would change it, and be honest about whether the role can offer it.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "One engineer is in every incident and every design review, and the team waits for them.",
+      "cause": "Hero culture: the fastest path to a fix runs through one person, and the lead rewards that instead of rewarding the system that made it unnecessary.",
+      "detect": "Count review and incident participation per person over a month. A single name dominating both lists is the measurement, not a feeling.",
+      "fix": "Rotate ownership deliberately, pair on the next incident, and make the on-call runbook and the design template the thing that gets praise.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Feedback lands as a surprise in the performance review and the person defends instead of listening.",
+      "cause": "The topic was held back until it accumulated. Nothing was said while it was small, so the review becomes the first time and the worst time.",
+      "detect": "Ask yourself when you last said the thing you are about to write. If the answer is 'never', the review is the problem.",
+      "fix": "Say the specific observation within days, privately, with the impact; keep a short note of what was agreed; treat the review as a summary of conversations that already happened.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Two groups in the team stop cooperating: experiments arrive that cannot be deployed, and the engineers stop reading them.",
+      "cause": "Different definitions of done and no shared pipeline, so each side experiences the other as the obstacle rather than the next step.",
+      "detect": "Look at handoffs: how many experiments need a rewrite before they run in production, and how often the same request is re-explained.",
+      "fix": "Give both groups one path to production — a template with tests and an evaluation command — and pair on one piece of work so the boundary becomes a shared artefact.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Team of 5 on Pluggy",
+      "claim": "Onboarding that made new people useful in weeks rather than months.",
+      "star": "Situation: a small team with no time to mentor slowly. Task: get a new engineer shipping without taking a senior off their work. Action: a written path — run the evaluation set, fix a small bug, pair on a real ticket, then own a component — and the documentation gap fixed by the person who hit it. Result: predictable ramp-up and a page that kept improving."
+    },
+    {
+      "project": "Six years as CTO at BSSD",
+      "claim": "Owning a decision that went wrong, and changing how decisions were made afterwards.",
+      "star": "Situation: a choice of scope and technology that cost the team weeks. Task: recover delivery and keep trust. Action: said plainly what I got wrong and why, moved to the narrow version, and required a time-boxed spike with a baseline before the next architecture call. Result: the team delivered, and the habit outlived the project."
+    }
+  ]
+}

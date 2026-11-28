@@ -1,0 +1,113 @@
+{
+  "primer": "Elasticsearch is Lucene with a cluster around it. Text becomes terms in an inverted index, and relevance comes from how rare those terms are across the corpus, so a small or unrepresentative index produces scores that look wrong. The index is written as immutable segments that are flushed, merged and made searchable after a refresh, which is why search is near real-time rather than immediate. Everything operational follows: shard and segment counts decide cost, mappings decide what is even queryable, and an alias decides which index the application sees.",
+  "pitch60": "I treat Elasticsearch as a derived index with one owner. The truth stays in a relational store; changes go through an outbox or a change stream into a bulk writer, never a dual write from the request path. I design the mapping deliberately — text for what people search, keyword for what I filter or aggregate, doc values for sorting — and put exact predicates in filter context so they are cached and do not affect score. Relevance I tune against a judged query set, not by staring at results. Mapping changes mean a new index behind an alias, a reindex and a switch.",
+  "prereqs": [
+    "db",
+    "vector"
+  ],
+  "probes": [
+    {
+      "q": "Why does a term query return nothing against a field that clearly contains the word?",
+      "why": "Analysis mismatch between index time and query time; the answer shows whether you understand that the mapping is the contract."
+    },
+    {
+      "q": "A search feels stale for a second after a save. What is happening, and what would you do about it?",
+      "why": "Refresh, segments and near real-time. The follow-up is whether you would pay for read-your-write in the request path or handle it in the UI."
+    },
+    {
+      "q": "How do you keep the index in step with the database without dual writes?",
+      "why": "Outbox or change capture with an idempotent writer, plus a rebuild path. Dual writes are the answer that ends the interview early."
+    }
+  ],
+  "refs": [
+    {
+      "id": "es-ref",
+      "title": "Elasticsearch reference documentation",
+      "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "es-nrt",
+      "title": "Elasticsearch: near real-time search (refresh, flush, translog)",
+      "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/near-real-time.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "es-filter",
+      "title": "Elasticsearch: query and filter context",
+      "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/query-filter-context.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "es-analysis",
+      "title": "Elasticsearch: text analysis and analyzers",
+      "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/analysis.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "es-alias",
+      "title": "Elasticsearch: index aliases and reindex",
+      "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/aliases.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Index three documents with a text field, then run a term query, a match query and an aggregation on it. Write down which ones fail and why. The three results together explain analysis, scoring and doc values in one sitting.",
+      "source": "es"
+    },
+    {
+      "kind": "measure",
+      "body": "Take twenty real searches, mark the results you would accept, and compute how many of them appear in the top five. Change one thing — an analyzer, a boost, a filter — and measure again. Relevance without a judged set is opinion.",
+      "source": "es"
+    },
+    {
+      "kind": "draw",
+      "body": "Draw the path of one write from the application to a searchable document: outbox, writer, bulk request, refresh, segment merge. Mark every point where it can be lost or duplicated, then write the one property that makes a retry safe, which is an idempotent document id.",
+      "source": "es"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Filters work but a search for the obvious word returns nothing, or returns everything with equal score.",
+      "cause": "The field was analysed differently at index and query time, or a keyword field was queried with a full-text query, so the terms never match.",
+      "detect": "Ask the analyse API what the field produced at index time and what the query produces now; a difference between the two token lists is the cause.",
+      "fix": "Make the mapping explicit, use a keyword sub-field for exact matching, and pin the analyzer in the mapping so a default change cannot silently move it.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Shard count grows every release, cluster state gets heavy and a single search touches many small shards.",
+      "cause": "Time-based indices created per day or per tenant with a shard count that suited a much larger dataset, so each shard holds little data and the per-shard overhead dominates.",
+      "detect": "Shard size and count per index against document count; many shards holding little data, plus a rising cluster-state size, is the pattern.",
+      "fix": "Reduce shards per index, merge or roll up older indices, and size by data volume rather than by copying a template from a bigger cluster.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A new field with many distinct keys appears and the cluster refuses updates or memory climbs.",
+      "cause": "Dynamic mapping turned a high-cardinality field into a mapping entry per value, so the mapping itself became the workload.",
+      "detect": "Mapping size per index, and a cluster state that grows with every new document; look for fields whose key count tracks the document count.",
+      "fix": "Turn off dynamic mapping for untrusted payloads, map known fields explicitly, and store free-form attributes as a flattened or disabled field instead of indexing every key.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Search results disagree with the database: deleted products still appear, and edited ones show old text.",
+      "cause": "The index is a copy that nobody owns; the write path updates one store and not the other, or a failed bulk item was never retried.",
+      "detect": "Compare a sample of documents between the two stores by id and timestamp, and alert on bulk responses that report item-level failures rather than only a successful top-level status.",
+      "fix": "One owner for writes, a change feed into an idempotent writer keyed by document id, per-item failure handling, and a scheduled full rebuild so the index can always be recreated.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Search layer for product data",
+      "claim": "A derived index with an explicit mapping and a rebuild path.",
+      "star": "Situation: product search over data that changed daily and mixed exact filters with free text. Task: relevant results without letting the index become the source of truth. Action: keyword fields for filters, text with a pinned analyzer for search, filters in filter context, bulk writes from a change feed. Result: filters behave exactly and relevance can be tuned without a mapping migration."
+    },
+    {
+      "project": "Qdrant work",
+      "claim": "Lexical and vector results combined, with the trade-off stated.",
+      "star": "Situation: exact product names wanted keyword matching and paraphrased questions wanted vectors. Task: one ranked list from two signals. Action: run both retrievals, fuse the ranked lists, evaluate on a judged set of queries. Result: exact matches stopped losing to semantically similar items."
+    }
+  ]
+}

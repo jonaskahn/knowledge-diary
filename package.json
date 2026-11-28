@@ -23,7 +23,8 @@
     "knowledge": "node scripts/lint-knowledge.mjs",
     "knowledge:report": "node scripts/knowledge-report.mjs",
     "diagrams": "node scripts/make-diagrams.mjs",
-    "budget": "node scripts/check-budget.mjs"
+    "budget": "node scripts/check-budget.mjs",
+    "links": "node scripts/check-links.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",

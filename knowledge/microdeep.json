@@ -1,0 +1,106 @@
+{
+  "primer": "In a distributed system the failure modes are not exceptions, they are states: a call that is slow, a message that arrives twice, a service that is down for a minute, two services that disagree while a saga runs. Deep microservice design is the discipline of naming the state before choosing the mechanism, then saying what the mechanism costs. The mechanisms — idempotency keys, sagas, outbox, tracing, backpressure — are all ways of making a temporarily wrong system recoverable.",
+  "pitch60": "I design for the states, not the happy path. Any write that can be retried gets an idempotency key, so a duplicate request is a lookup, not a second charge. Any workflow across services is a saga with explicit steps, compensations and a deadline, because there is no distributed transaction I want to run. Any change to data plus an event goes through an outbox, so the database and the broker cannot disagree. And I make the whole thing observable: one trace per request, the tenant carried through threads and queues, and a metric for the queue or replica falling behind. Then overload is a policy, not an outage.",
+  "prereqs": ["micro", "events"],
+  "explainer": "microdeep.saga",
+  "probes": [
+    {
+      "q": "Walk me through an order that fails at the payment step.",
+      "why": "Tests whether you can name each local transaction, its compensation, the pivot step and what happens when a compensation itself fails."
+    },
+    {
+      "q": "A trace ends at the queue and the consumer starts a new one. What did the code fail to carry, and where?",
+      "why": "Context propagation across threads and messages; the fix is explicit, and the failure mode is invisible without a test through the whole path."
+    },
+    {
+      "q": "What stops a retry storm from finishing off a struggling dependency?",
+      "why": "Retry budgets, jitter, breakers and idempotency together; retries without a budget amplify the outage."
+    }
+  ],
+  "refs": [
+    {
+      "id": "msio-saga",
+      "title": "Pattern: saga",
+      "url": "https://microservices.io/patterns/data/saga.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "msio-outbox",
+      "title": "Pattern: transactional outbox",
+      "url": "https://microservices.io/patterns/data/transactional-outbox.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "otel-traces",
+      "title": "OpenTelemetry: traces and context propagation",
+      "url": "https://opentelemetry.io/docs/concepts/signals/traces/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "trace-context",
+      "title": "W3C Trace Context",
+      "url": "https://www.w3.org/TR/trace-context/",
+      "as_of": "2021"
+    },
+    {
+      "id": "confluent-avro",
+      "title": "Confluent Schema Registry: Avro and compatibility",
+      "url": "https://docs.confluent.io/platform/current/schema-registry/fundamentals/avro.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw your most important cross-service flow as steps, marking which step is the point of no return. Then write the compensation for every step before it, including the one that fails. If a compensation has no honest answer, the step is in the wrong place.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "lab",
+      "body": "Send the same write request twice with the same idempotency key, in parallel, not in sequence. Sequential duplicates are easy to catch and hide the bug; the concurrent pair is what a retry actually looks like, and it finds the missing unique constraint and the race between the check and the insert.",
+      "source": "microdeep"
+    },
+    {
+      "kind": "measure",
+      "body": "Take one trace of a read that fans out, and list the span durations in order. The slowest child and the number of children explain most tail latency. Then remove one hop or move it behind an event and measure again.",
+      "source": "microdeep"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A customer is charged twice after a network timeout on the payment call.",
+      "cause": "The client retried a request that had already succeeded server-side, and the write had no idempotency key to collide with.",
+      "detect": "Search the payment records for two captures with the same client reference within a short window.",
+      "fix": "Require an idempotency key on the write, store it with a unique constraint, and return the original result for a repeat rather than performing the action again.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "An order exists in one service and not in another, and nothing retries it.",
+      "cause": "The database commit and the event publish were separate operations, and the process died between them.",
+      "detect": "Compare outbox rows without a published marker against the topic's consumer state; the gap is the missing events.",
+      "fix": "Write the event to an outbox in the same transaction and publish from a relay or a change stream, then alert on outbox age rather than on publish errors.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A saga leaves stock reserved forever after a downstream service stays down.",
+      "cause": "No deadline and no compensating path on timeout, so the reservation waits for a response that will never come.",
+      "detect": "Count saga instances older than the expected completion window, grouped by step.",
+      "fix": "Give every step a timeout, treat timeout as failure with a defined compensation, and run a sweeper that compensates abandoned instances and reports them.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Traces stop at the consumer, and the async part of a request is invisible.",
+      "cause": "Context lives in a thread-local and is not carried into the queue message or the worker thread.",
+      "detect": "A trace that ends at the publish span, with the consumer work appearing as a separate root trace.",
+      "fix": "Propagate the trace headers in the message envelope and restore them in the consumer before creating spans, including across thread pools, and test it with one message through the full path.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Microservices",
+      "claim": "Cross-service writes that are idempotent by construction, with a saga that can be explained step by step.",
+      "star": "Situation: an order flow spanning several services, where a timeout on one call could leave two services disagreeing. Task: make the flow recoverable without a distributed transaction. Action: idempotency keys with a unique constraint on every write, local transactions per step with named compensations, an outbox for the event, and a deadline on each step. Result: a retry produced one effect, an abandoned flow was compensated and reported, and the flow could be walked through on a whiteboard from memory."
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "primer": "JPA is a cache with a change tracker in front of SQL. Inside one transaction every entity you load is registered, and at flush time Hibernate compares it with the snapshot it took and writes updates you never asked for. That explains the surprises: an update without save, a query that runs earlier than expected, and an entity that behaves differently once the context closes. Learn the persistence context and the action queue, and the rest becomes bookkeeping.",
+  "pitch60": "I think of Hibernate as a unit of work: load entities into a context, change them in plain Java, and let flush compute the SQL at the end. So the questions I ask of a mapping are about fetching, not about annotations — which associations are lazy, which query will materialise them, and whether I am paginating in the database or in memory. For read endpoints I project straight to a record and skip entities entirely. I keep ddl-auto out of production, migrate with a versioned tool, and let the database — constraints and indexes — stay the authority.",
+  "prereqs": ["db", "java"],
+  "probes": [
+    {
+      "q": "Why did the entity update with no call to save?",
+      "why": "Dirty checking at flush inside the open transaction; if you cannot explain this, you cannot explain half the bugs."
+    },
+    {
+      "q": "Where does the N+1 come from, and how do you prove you fixed it rather than moved it?",
+      "why": "Tests whether you count statements under a realistic data volume and choose between a join fetch, a batch size and a projection."
+    },
+    {
+      "q": "Why is paginating a fetch-joined collection dangerous?",
+      "why": "The collection multiplies rows, so the offset and limit cannot be applied in the database without breaking the result; the warning is the tell."
+    }
+  ],
+  "refs": [
+    {
+      "id": "hibernate-ug",
+      "title": "Hibernate ORM 6 user guide: fetching, flush, persistence context",
+      "url": "https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "jakarta-persistence",
+      "title": "Jakarta Persistence 3.1 specification",
+      "url": "https://jakarta.ee/specifications/persistence/3.1/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "spring-data-jpa",
+      "title": "Spring Data JPA reference",
+      "url": "https://docs.spring.io/spring-data/jpa/reference/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "vlad-nplus1",
+      "title": "Vlad Mihalcea: the N+1 query problem",
+      "url": "https://vladmihalcea.com/n-plus-1-query-problem/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-constraints",
+      "title": "PostgreSQL documentation: constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "measure",
+      "body": "Load a list of parents with a lazy child collection and log the statement count. Change one thing at a time — batch size, then a join fetch, then a projection — and record the count each time. The statement count is the honest metric, not the wall clock on a small dataset.",
+      "source": "jpa"
+    },
+    {
+      "kind": "lab",
+      "body": "Load an entity in a transaction, change a field, and commit without calling save. Then do the same outside a transaction. The first writes and the second does not. That difference is the persistence context, and it is worth seeing once.",
+      "source": "jpa"
+    },
+    {
+      "kind": "predict",
+      "body": "Before running a paginated query over a fetch-joined collection, write down what the SQL will look like and where the limit will be applied. Then read the generated SQL. If the limit is not in the query, the page was assembled in memory.",
+      "source": "jpa"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A list endpoint issues one query per row and slows as the table grows.",
+      "cause": "A lazy association is touched for each row, usually inside the serialiser, so the fetch plan is one parent plus one query per child.",
+      "detect": "Count statements for one request with statistics enabled; the count grows with the number of rows returned.",
+      "fix": "Fetch what the view needs in the query, or project to a record, or set a batch size so the children load in groups; then assert the statement count in a test.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A lazy loading exception appears only in some environments.",
+      "cause": "The entity is detached when the association is touched: the transaction or session ended earlier, and whether it survives depends on request wiring.",
+      "detect": "The stack trace names the proxy and the accessor; the surrounding service shows no open transaction at that point.",
+      "fix": "Fetch the association inside the transaction that owns the read, or project the fields the caller needs, rather than keeping a session open for the view layer.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Bulk inserts run one statement at a time and take far longer than expected.",
+      "cause": "Identity-generated keys force the driver to retrieve each generated value, so the inserts cannot be batched.",
+      "detect": "Statement counts versus rows inserted, and the absence of batched executes in the driver log.",
+      "fix": "Use a sequence-based identifier with a pooled or hi-lo strategy, enable batching, and flush and clear the context periodically for large jobs.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Deleting a unique key and inserting the same key in one transaction fails with a constraint error.",
+      "cause": "Flush orders inserts before deletes, so the new row hits the old unique value before the delete is executed.",
+      "detect": "The failure disappears when an explicit flush is placed between the two operations.",
+      "fix": "Flush between the delete and the insert, or restructure into an update, and keep the ordering assumption out of the business code where possible.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Hibernate 6 with Spring Data JPA",
+      "claim": "Fetch plans chosen deliberately, with the statement count asserted in tests.",
+      "star": "Situation: list endpoints slowed as data grew, and the cause was invisible on a small test dataset. Task: make the query count a property of the code rather than of luck. Action: counted statements per request with statistics on, replaced serialiser-driven lazy loads with projections for read endpoints, and batched the remaining associations. Result: request cost stopped depending on row count, and a regression in fetching failed a test instead of a dashboard."
+    }
+  ]
+}

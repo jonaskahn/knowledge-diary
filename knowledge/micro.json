@@ -1,0 +1,105 @@
+{
+  "primer": "A microservice architecture is a way of paying for independent change with a network in the middle. Each boundary you draw buys a team the right to deploy alone and charges everyone else a call that can fail, be slow, or happen twice. So the design question is never how small a service is, but which boundary is worth that price: a business capability with its own data, its own release rhythm and a reason to fail separately.",
+  "pitch60": "I draw boundaries from the business capability and the data it owns, not from the technology. One service owns one set of tables, and other services reach it through an interface rather than a join. Then I assume every call fails: a timeout on every client, a circuit breaker where a dependency is flaky, a bulkhead so one slow dependency cannot take the whole pool, and events instead of chains where the caller does not need the answer now. I start with a modular monolith and split only the part that hurts, because a wrong boundary is much cheaper to move inside one process.",
+  "prereqs": ["arch", "db"],
+  "probes": [
+    {
+      "q": "Where exactly do you cut, and what is the evidence that this seam is the right one?",
+      "why": "Tests whether boundaries come from business capability, data ownership and change frequency, or from a diagram someone liked."
+    },
+    {
+      "q": "What does each extra hop do to your availability and your p99?",
+      "why": "Arithmetic and honesty: chained calls multiply failure probability and add tail latency, so fewer hops is a design goal."
+    },
+    {
+      "q": "Why does a shared table make two services undeployable separately, even when the code looks clean?",
+      "why": "Checks whether you understand that shared schema turns independent deploys back into a distributed monolith, coupling releases through the data."
+    }
+  ],
+  "refs": [
+    {
+      "id": "fowler-micro",
+      "title": "Microservices (Fowler, Lewis)",
+      "url": "https://martinfowler.com/articles/microservices.html",
+      "as_of": "2014"
+    },
+    {
+      "id": "msio-dbper",
+      "title": "Pattern: database per service",
+      "url": "https://microservices.io/patterns/data/database-per-service.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "msio-capability",
+      "title": "Pattern: decompose by business capability",
+      "url": "https://microservices.io/patterns/decomposition/decompose-by-business-capability.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "circuit-breaker",
+      "title": "CircuitBreaker (Fowler)",
+      "url": "https://martinfowler.com/bliki/CircuitBreaker.html",
+      "as_of": "2014"
+    },
+    {
+      "id": "strangler",
+      "title": "StranglerFigApplication (Fowler)",
+      "url": "https://martinfowler.com/bliki/StranglerFigApplication.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw your system as boxes with the data each one owns, then draw an arrow for every call. Count the longest chain to a user-visible response. If the chain is longer than two calls deep, argue for each hop or replace it with an event.",
+      "source": "micro"
+    },
+    {
+      "kind": "measure",
+      "body": "For one week, log every synchronous call with its timeout and its observed p99. Then compute what the caller's availability would be if each dependency failed independently. The number is usually worse than the diagram suggests, which is the argument for fewer hops and events.",
+      "source": "micro"
+    },
+    {
+      "kind": "lab",
+      "body": "Stop a dependency in staging and watch the caller. If it retries without a limit, threads accumulate and the caller fails too, which is the outage you were trying to avoid. Add a timeout, a bounded retry and a breaker, then repeat the same experiment and compare the two traces.",
+      "source": "micro"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "One slow dependency takes down a service that only partly uses it.",
+      "cause": "Every request waits on the dependency with no timeout, so the caller's threads are consumed by the slow path and healthy paths starve.",
+      "detect": "Per-endpoint latency split by whether the dependency was called, and the caller's thread pool saturation during the incident.",
+      "fix": "Explicit timeouts shorter than the caller's budget, a breaker on the failing dependency, and a bulkhead so the slow path has its own pool.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Two services can only be deployed together, and every release needs a coordinated window.",
+      "cause": "A shared database or a chatty synchronous interface: the boundary is in the diagram but not in the data.",
+      "detect": "Count releases that required changes in more than one repository in the same window.",
+      "fix": "Give the data an owner, move the shared reads to an interface or an event-fed read model, and version the interface so both sides can run at once.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A screen that used to load in one query now takes a second and fails more often.",
+      "cause": "The screen fans out to several services at request time, so latency adds and each extra call adds a chance of failure.",
+      "detect": "Trace the request and read the span durations; the slowest child and the count of children tell the story.",
+      "fix": "Serve the screen from a read model built from events, or parallelise the calls with one overall deadline, and cache the parts that change slowly.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The migration stalls halfway and the monolith and services both need changes for every feature.",
+      "cause": "A big-bang rewrite rather than a strangler: the new path is not usable until everything is moved.",
+      "detect": "Track the share of traffic served by the new path per release; a flat line means the seam is drawn in the wrong place.",
+      "fix": "Cut one capability at a time behind a routing switch, move its data with a backfill and a dual-write window, then delete the old path.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "MDO modular framework",
+      "claim": "Service boundaries drawn from business capability, with data owned per module.",
+      "star": "Situation: one codebase serving several public-sector domains with different release rhythms. Task: let teams change their area without coordinating everything. Action: modular boundaries with explicit interfaces, each module owning its tables, calls replaced by messages where the caller did not need an answer. Result: modules could be released separately, and the coupling that remained was visible as a declared interface rather than an accidental query."
+    }
+  ]
+}

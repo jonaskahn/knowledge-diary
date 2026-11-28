@@ -3,29 +3,103 @@
   "pitch60": "I start from the contract, not the parser: what may I fetch, how often, and what will the site owner see. Then a durable frontier with per-domain queues and a next-allowed time, so one small site never sees a burst and one slow host never blocks the rest. Fetching is a ladder — structured data or a sitemap first, plain HTTP next, a rendered browser last — and each rung is entered on a signal, with a stop rule and a recorded reason. Extraction is measured against a labelled sample, and conditional requests keep daily cost proportional to change.",
   "prereqs": ["events"],
   "probes": [
-    { "q": "What tells your crawler to climb a rung, and what tells it to stop climbing?", "why": "Tests whether the ladder is evidence-driven with a budget, or a preference dressed up as a design." },
-    { "q": "Ten million pages a day — where does the time actually go?", "why": "Capacity reasoning from first principles: DNS and TLS setup, per-domain politeness, render cost, and the arithmetic that follows." },
-    { "q": "A customer says your crawler is hammering their site. What do you look at first?", "why": "Politeness and operational maturity: per-domain rate, backoff behaviour, and a user agent with a contact." }
+    {
+      "q": "What tells your crawler to climb a rung, and what tells it to stop climbing?",
+      "why": "Tests whether the ladder is evidence-driven with a budget, or a preference dressed up as a design."
+    },
+    {
+      "q": "Ten million pages a day — where does the time actually go?",
+      "why": "Capacity reasoning from first principles: DNS and TLS setup, per-domain politeness, render cost, and the arithmetic that follows."
+    },
+    {
+      "q": "A customer says your crawler is hammering their site. What do you look at first?",
+      "why": "Politeness and operational maturity: per-domain rate, backoff behaviour, and a user agent with a contact."
+    }
   ],
   "refs": [
-    { "id": "rfc9309", "title": "RFC 9309: Robots Exclusion Protocol", "url": "https://www.rfc-editor.org/rfc/rfc9309.html", "as_of": "2022" },
-    { "id": "sitemaps", "title": "sitemaps.org: the sitemap protocol", "url": "https://www.sitemaps.org/protocol.html", "as_of": "2026-11" },
-    { "id": "scrapy", "title": "Scrapy documentation: spiders, scheduling, dupe filters, throttling", "url": "https://docs.scrapy.org/en/latest/", "as_of": "2026-11" },
-    { "id": "playwright", "title": "Playwright documentation", "url": "https://playwright.dev/docs/intro", "as_of": "2026-11" },
-    { "id": "google-robots", "title": "Google Search Central: robots.txt and crawler access", "url": "https://developers.google.com/search/docs/crawling-indexing/robots/intro", "as_of": "2026-11" }
+    {
+      "id": "rfc9309",
+      "title": "RFC 9309: Robots Exclusion Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9309.html",
+      "as_of": "2022"
+    },
+    {
+      "id": "sitemaps",
+      "title": "sitemaps.org: the sitemap protocol",
+      "url": "https://www.sitemaps.org/protocol.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "scrapy",
+      "title": "Scrapy documentation: spiders, scheduling, dupe filters, throttling",
+      "url": "https://docs.scrapy.org/en/latest/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "playwright",
+      "title": "Playwright documentation",
+      "url": "https://playwright.dev/docs/intro",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "google-robots",
+      "title": "Google Search Central: robots.txt and crawler access",
+      "url": "https://developers.google.com/search/docs/crawling-indexing/robots/intro",
+      "as_of": "2026-11"
+    }
   ],
   "drills": [
-    { "kind": "predict", "body": "Take twenty URLs from one site and predict, before fetching, which need a browser. Fetch each with a plain client, then with a renderer, and score your prediction. The gap between your guess and the result is your intuition about the ladder, and it is usually too generous to the browser.", "source": "crawl" },
-    { "kind": "measure", "body": "On fifty pages, mark the main text by hand. Compare with your extractor: share of body text captured, boilerplate left behind, tables still intact. Keep the ten worst pages as fixtures and run them on every rule change.", "source": "crawl" },
-    { "kind": "lab", "body": "Kill a worker mid-fetch and restart it. The URL should return after its lease expires and produce the same document id, not a second copy. If the index grows by one, the pipeline is not idempotent.", "source": "crawl" }
+    {
+      "kind": "predict",
+      "body": "Take twenty URLs from one site and predict, before fetching, which need a browser. Fetch each with a plain client, then with a renderer, and score your prediction. The gap between your guess and the result is your intuition about the ladder, and it is usually too generous to the browser.",
+      "source": "crawl"
+    },
+    {
+      "kind": "measure",
+      "body": "On fifty pages, mark the main text by hand and compare it with your extractor: share of body text captured, boilerplate left behind, tables still intact. Keep the ten worst pages as fixtures so every rule change is measured against the same evidence rather than a fresh spot check.",
+      "source": "crawl"
+    },
+    {
+      "kind": "lab",
+      "body": "Kill a worker mid-fetch and restart it. The URL should come back after its lease expires and produce the same document id, not a second copy in the index. If the document count grows by one, your pipeline is not idempotent and a retry storm will duplicate the corpus.",
+      "source": "crawl"
+    }
   ],
   "pitfalls": [
-    { "symptom": "A source starts returning 403 or a challenge page and never recovers.", "cause": "Rate limiting applied per worker instead of per domain, a default user agent, and retries that ignore Retry-After.", "detect": "Per-domain request rate, the share of 429 and 403 responses, and the gap between retries on the same host.", "fix": "Move to a per-domain queue with a next-allowed time, honour Retry-After, identify with a user agent carrying a contact, and stop retrying a host that keeps refusing.", "kind": "authored" },
-    { "symptom": "Documents arrive in the index with a title and almost no body text.", "cause": "The page is rendered client-side, the plain fetch returned an empty shell, and no failure signal was defined, so the ladder never climbed.", "detect": "Text-to-markup ratio per fetch, and the count of extractions that produced no content blocks, grouped by source.", "fix": "Define failure signals (little text, expected selector missing, challenge title), add a stop rule, then try the API behind the page before paying for a browser.", "kind": "authored" },
-    { "symptom": "The same article appears several times in search results.", "cause": "URL variants — tracking parameters, session ids, sort orders — treated as different pages, so each gets its own document.", "detect": "Documents per canonical URL, and near-duplicate rate on a sample of the index.", "fix": "Normalise before hashing, drop tracking and session parameters, store the canonical URL on the document, and deduplicate on content hash as well.", "kind": "authored" },
-    { "symptom": "Cost per useful record climbs every month with no change in the corpus.", "cause": "The expensive rung became the default, and nobody measures yield per source to notice.", "detect": "Share of fetches at the top rung, and cost per useful record, reported per source.", "fix": "Publish yield per source monthly, move a source down a rung when the numbers allow it, and re-crawl on change signals instead of a fixed calendar.", "kind": "authored" }
+    {
+      "symptom": "A source starts returning 403 or a challenge page and never recovers.",
+      "cause": "Rate limiting applied per worker instead of per domain, a default user agent, and retries that ignore Retry-After.",
+      "detect": "Per-domain request rate, the share of 429 and 403 responses, and the gap between retries on the same host.",
+      "fix": "Move to a per-domain queue with a next-allowed time, honour Retry-After, identify with a user agent carrying a contact, and stop retrying a host that keeps refusing.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Documents arrive in the index with a title and almost no body text.",
+      "cause": "The page is rendered client-side, the plain fetch returned an empty shell, and no failure signal was defined, so the ladder never climbed.",
+      "detect": "Text-to-markup ratio per fetch, and the count of extractions that produced no content blocks, grouped by source.",
+      "fix": "Define failure signals (little text, expected selector missing, challenge title), add a stop rule, then try the API behind the page before paying for a browser.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The same article appears several times in search results.",
+      "cause": "URL variants — tracking parameters, session ids, sort orders — treated as different pages, so each gets its own document.",
+      "detect": "Documents per canonical URL, and near-duplicate rate on a sample of the index.",
+      "fix": "Normalise before hashing, drop tracking and session parameters, store the canonical URL on the document, and deduplicate on content hash as well.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Cost per useful record climbs every month with no change in the corpus.",
+      "cause": "The expensive rung became the default, and nobody measures yield per source to notice.",
+      "detect": "Share of fetches at the top rung, and cost per useful record, reported per source.",
+      "fix": "Publish yield per source monthly, move a source down a rung when the numbers allow it, and re-crawl on change signals instead of a fixed calendar.",
+      "kind": "authored"
+    }
   ],
   "cvEvidence": [
-    { "project": "Crawlbox", "claim": "A ladder-based fetcher that emits clean Markdown with provenance.", "star": "Situation: source pages range from static HTML to catalogs that render client-side. Task: get clean Markdown without paying browser cost everywhere. Action: durable frontier with per-domain pacing, a ladder from structured data through plain fetch and a discovered API to a renderer, and extraction scored on a labelled page set. Result: the cheap rungs carry the traffic, every climb is justified by a recorded signal, and a new parser can be tried against stored raw responses." }
+    {
+      "project": "Crawlbox",
+      "claim": "A ladder-based fetcher that emits clean Markdown with provenance.",
+      "star": "Situation: source pages range from static HTML to catalogs that render client-side. Task: get clean Markdown without paying browser cost everywhere. Action: durable frontier with per-domain pacing, a ladder from structured data through plain fetch and a discovered API to a renderer, and extraction scored on a labelled page set. Result: the cheap rungs carry the traffic, every climb is justified by a recorded signal, and a new parser can be tried against stored raw responses."
+    }
   ]
 }

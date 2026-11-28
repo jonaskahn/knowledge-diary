@@ -1,0 +1,104 @@
+{
+  "primer": "Node runs your JavaScript on one thread and puts everything that waits — sockets, files, DNS, timers — somewhere else. The event loop is the scheduler that decides which callback runs next, so a single synchronous stretch of CPU freezes every connection on that process. Latency is therefore a property of your code, not of the machine: the metric that matters is how long the loop is unavailable, and the fix is either to stop doing the work there or to move it off the thread.",
+  "pitch60": "I describe Node as one thread plus a queue and a pool. Callbacks arrive, the loop drains them in phases, and microtasks jump the queue between them; anything that blocks that thread blocks every request. So I keep handlers small, use the async form of every API, and stream instead of buffering, with backpressure respected. CPU work goes to worker threads or another service, not to a bigger instance. I watch event loop delay as the health signal, shut down gracefully on a signal, and keep the process stateless so I can run several behind a load balancer.",
+  "prereqs": ["java"],
+  "explainer": "node.eventloop",
+  "probes": [
+    {
+      "q": "One endpoint runs a heavy computation and the whole server stops answering. Why does it affect unrelated requests?",
+      "why": "Tests whether you can explain the single executing thread and the shared loop, not just name worker threads as a remedy."
+    },
+    {
+      "q": "How do you know a service is close to its limit, before users complain?",
+      "why": "Event loop delay and heap growth are leading signals; request latency alone tells you after the damage."
+    },
+    {
+      "q": "Why would you pick Node over Spring Boot for one service and the reverse for the next?",
+      "why": "I/O shape, team knowledge and operational maturity. A blank 'Node is faster' answer misses that the win is concurrency per connection, not raw compute."
+    }
+  ],
+  "refs": [
+    {
+      "id": "node-loop",
+      "title": "Node.js: the event loop, timers and process.nextTick",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "node-block",
+      "title": "Node.js: don't block the event loop",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "libuv",
+      "title": "libuv design overview",
+      "url": "https://docs.libuv.org/en/v1.x/design.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "node-workers",
+      "title": "Node.js worker_threads",
+      "url": "https://nodejs.org/api/worker_threads.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "node-backpressure",
+      "title": "Node.js: backpressuring in streams",
+      "url": "https://nodejs.org/en/learn/modules/backpressuring-in-streams",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Add a route that blocks for a few seconds, then call it and a trivial health route from two terminals. Watch the health route stall. That observation explains the model better than any diagram of the loop phases, and you will remember it in an interview.",
+      "source": "node"
+    },
+    {
+      "kind": "measure",
+      "body": "Record event loop delay with the performance hooks histogram and publish the high percentile next to request latency. Then find the slowest handler in a CPU profile, move its work off the loop, and measure the same percentile again on the same load.",
+      "source": "node"
+    },
+    {
+      "kind": "predict",
+      "body": "Before you run it, write down the print order of a nextTick, a resolved promise, a zero-delay timer and an immediate in one file. Then run it and explain each difference from your prediction by phase and by the microtask queue that drains between them.",
+      "source": "node"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "All endpoints slow down together, including ones that touch nothing heavy, and recover when traffic drops.",
+      "cause": "A synchronous block on the main thread — JSON on a huge payload, a synchronous crypto or filesystem call, a tight loop — so the loop cannot pick up other work.",
+      "detect": "Event loop delay histogram: a rising high percentile while request counts are flat is the signature. A CPU profile shows the long synchronous frame.",
+      "fix": "Move the work to worker threads or a separate service, use the asynchronous form of the API, chunk large jobs, and put an admission limit in front of the expensive route.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Memory climbs for days and the process is killed by the container limit, then behaves fine after the restart.",
+      "cause": "A growing cache, a listener added per request, or a buffer retained by a closure; the garbage collector cannot free what is still referenced.",
+      "detect": "Heap snapshots taken at intervals: compare retained sizes and the object counts that only grow. A sawtooth that never returns to its old floor confirms retention.",
+      "fix": "Bound every cache with a size and a time limit, remove listeners when the request ends, and take one snapshot pair to name the retained object before changing code.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "After a deploy, some requests fail at random and the container restarts during redeploys.",
+      "cause": "The process accepts a termination signal but exits before in-flight requests finish, and readiness never flips, so traffic arrives until the socket closes.",
+      "detect": "Compare the deploy window against error rate, and check whether the readiness endpoint fails before the process stops accepting connections.",
+      "fix": "Mark not ready, stop accepting, drain in-flight requests with a deadline, close downstream clients, then exit; give the orchestrator a grace period longer than the drain.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "BFF work",
+      "claim": "A backend-for-frontend that aggregates services without becoming the bottleneck.",
+      "star": "Situation: several downstream services with different shapes and latencies. Task: one response for the client without serialising the calls. Action: parallel fetches with per-call timeouts, streaming where the client can consume it, caching with a bound. Result: page data arrives in the time of the slowest dependency instead of the sum."
+    },
+    {
+      "project": "API services",
+      "claim": "Services measured by loop health rather than by CPU alone.",
+      "star": "Situation: an API that looked healthy on CPU but stalled under bursts. Task: find the stall before users did. Action: event loop delay as a first-class metric, a CPU profile of the worst handler, heavy work moved off the loop. Result: latency stopped depending on what else the process happened to be doing."
+    }
+  ]
+}

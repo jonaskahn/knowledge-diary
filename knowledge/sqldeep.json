@@ -1,0 +1,106 @@
+{
+  "primer": "A relational database is a log plus a set of versions of each row. A write appends to the log before anything else happens, so a commit is a durable note rather than a flush of the data files; readers see a snapshot of committed versions instead of taking locks. Everything senior about SQL follows from that: bloat because old versions stay until they are cleaned, a planner that chooses between scans and joins from statistics, and isolation levels that trade concurrency against which anomalies remain possible.",
+  "pitch60": "I read the engine before I read the query. Postgres gives me multi-version concurrency, a write-ahead log and a cost-based planner, so I start from the plan: EXPLAIN with buffers, the row estimate next to the actual, and the node where the estimate was wrong. Then I fix it in order — statistics, indexes, query shape, and only then hardware. For writes I think about what a transaction touches, because the lock is the real cost. For changes on a live table I go concurrent, expand and contract, and I never let a migration take a long exclusive lock in the middle of traffic.",
+  "prereqs": [
+    "db"
+  ],
+  "explainer": "sqldeep.lsm",
+  "probes": [
+    {
+      "q": "Two sessions update different rows and one of them waits. What is holding the lock?",
+      "why": "Tests whether you reason about row-level locks and transaction scope rather than blaming the database."
+    },
+    {
+      "q": "Repeatable read still lets a write skew through. How do you explain that to someone who thinks it means serial?",
+      "why": "The names mislead; the anomaly is the point, and the fix is a constraint or a stronger isolation level."
+    },
+    {
+      "q": "Where would you look first when a query that used to be fast is now slow?",
+      "why": "Plan and buffers, then statistics and row estimates. Anyone who starts with hardware has not read a plan."
+    }
+  ],
+  "refs": [
+    {
+      "id": "pg-mvcc",
+      "title": "PostgreSQL documentation: concurrency control and MVCC",
+      "url": "https://www.postgresql.org/docs/current/mvcc.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-wal",
+      "title": "PostgreSQL documentation: write-ahead logging",
+      "url": "https://www.postgresql.org/docs/current/wal-intro.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-iso",
+      "title": "PostgreSQL documentation: transaction isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-explain",
+      "title": "PostgreSQL documentation: using EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-indexes",
+      "title": "PostgreSQL documentation: index types",
+      "url": "https://www.postgresql.org/docs/current/indexes-types.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Open two sessions on a scratch table: update the same row in both, then update different rows in both. Record where each waits and what the lock view shows. The difference between the two cases is the whole lesson on locking.",
+      "source": "sqldeep"
+    },
+    {
+      "kind": "measure",
+      "body": "Take one slow query, run EXPLAIN with buffers and analyse, and write down the estimated rows, the actual rows and the buffer reads for every node. The node with the largest gap between estimate and reality is where the work starts.",
+      "source": "sqldeep"
+    },
+    {
+      "kind": "predict",
+      "body": "Pick a paginated endpoint and predict the plan at the first page and at a deep page before running it. Then check whether the planner switched algorithms, and how much of the cost was reading rows only to discard them, because that number decides whether keyset pagination is worth the change.",
+      "source": "sqldeep"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A query that was fast for months slows down and no code changed; the plan shows a sequential scan on a large table.",
+      "cause": "Statistics no longer describe the data — a bulk load, a skew that the sample missed, or a correlated pair of columns the planner treats as independent — so the estimated row count is wrong and the chosen join is wrong with it.",
+      "detect": "EXPLAIN ANALYZE with the estimated rows beside the actual rows. A large factor between them names the offending table, and pg_statistic on that column shows how stale the picture is.",
+      "fix": "Refresh statistics, raise the sample for skewed columns, add extended statistics for correlated columns, and only then force a plan as a temporary measure while you fix the estimate.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The table files keep growing while the row count is stable, and reads get slower over time.",
+      "cause": "Multi-version concurrency leaves dead row versions behind; long-running transactions or abandoned replication slots hold back the cleanup boundary, so the space is never reused.",
+      "detect": "Compare live tuples with dead tuples in the table statistics, and look for the oldest transaction holding back vacuum. A rising dead-tuple count with no reclaim is the signature.",
+      "fix": "Find and end the long transaction or slot, then let autovacuum work; for a table with a hot update pattern, reduce the fill factor and keep the updated column out of the indexed set where possible.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A migration runs fine on staging and locks the production table for minutes.",
+      "cause": "A statement that needs an exclusive lock, queued behind a long read, and every later query queues behind it — the lock queue is the outage, not the statement.",
+      "detect": "Watch the lock view for a granted exclusive lock while granted reads are still running, and check the deployment window against query latency.",
+      "fix": "Build indexes concurrently, add columns as nullable with no default rewrite, backfill in batches, validate constraints separately, and set a short lock timeout so a blocked migration fails instead of stalling everything.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "PostgreSQL",
+      "claim": "Slow queries diagnosed from the plan and the statistics, not from guesswork.",
+      "star": "Situation: a report that degraded as the table grew. Task: restore a predictable time without more hardware. Action: EXPLAIN with buffers, found the estimate error on a correlated pair, added extended statistics and a covering index. Result: the plan became stable and the read cost stopped growing with table size."
+    },
+    {
+      "project": "PostgreSQL",
+      "claim": "A schema change on a live table with no maintenance window.",
+      "star": "Situation: a column needed a new constraint on a table taking constant writes. Task: deploy during business hours. Action: add nullable, backfill in batches, add the constraint not valid and validate it separately, keep old and new shape side by side. Result: no lock queue and no restore needed for rollback."
+    }
+  ]
+}

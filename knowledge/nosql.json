@@ -1,0 +1,113 @@
+{
+  "primer": "A NoSQL store is a bet about access patterns. You give up joins, ad-hoc queries or strong multi-row guarantees, and you get a shape that scales writes or serves one query fast. So the question is never which database is better: it is what you read, how often, and which price you agreed to pay. Modelling starts from the query and works backwards to the key and the consistency you actually need, with the truth in one place.",
+  "pitch60": "I choose the store from the access pattern and the consistency I owe the business. If I need ad-hoc queries and joins, that is Postgres, and a document store will not save me later. If the pattern is known and write-heavy, I model around the partition key and accept that a bad key means a hot node. I read consistency as a dial: quorum for the cases that matter, and a stated answer for what a read may miss. And I keep one system of record, with everything else rebuilt from it, because two sources of truth is how the reports start lying.",
+  "prereqs": [
+    "db"
+  ],
+  "explainer": "nosql.ring",
+  "probes": [
+    {
+      "q": "What did you give up to use this store, and which query will hurt because of it?",
+      "why": "Tests whether you chose from the access pattern or from a conference talk."
+    },
+    {
+      "q": "What happens to your data model when one partition key becomes ten times hotter than the rest?",
+      "why": "Hot partitions are the failure mode of every distributed store; the answer is in the key design, not in a bigger node."
+    },
+    {
+      "q": "Two replicas disagree after a network split. How is the conflict resolved, and what does the user see?",
+      "why": "Last write wins, versions or application merge — each has a different user-visible outcome, and saying which one you accepted is the point."
+    }
+  ],
+  "refs": [
+    {
+      "id": "dynamo",
+      "title": "Dynamo: Amazon's Highly Available Key-value Store (DeCandia et al., SOSP)",
+      "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf",
+      "as_of": "2007"
+    },
+    {
+      "id": "bigtable",
+      "title": "Bigtable: A Distributed Storage System for Structured Data (Chang et al., OSDI)",
+      "url": "https://research.google/pubs/pub27898/",
+      "as_of": "2006"
+    },
+    {
+      "id": "lsm",
+      "title": "The Log-Structured Merge-Tree (O'Neil et al.)",
+      "url": "https://www.cs.umb.edu/~poneil/lsmtree.pdf",
+      "as_of": "1996"
+    },
+    {
+      "id": "mongo-model",
+      "title": "MongoDB documentation: data modelling",
+      "url": "https://www.mongodb.com/docs/manual/data-modeling/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "redis-persist",
+      "title": "Redis documentation: persistence (RDB and AOF)",
+      "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw the ring for your own cluster with the partition keys on it, then mark the three keys that carry most of the traffic. If they land on one arc, the hot partition already exists and only the key design will move it.",
+      "source": "nosql"
+    },
+    {
+      "kind": "lab",
+      "body": "Write the same record twice with different values from two clients, then read it back from every replica and record what each client sees. That observation, not the documentation, is your real consistency story, and it is the answer you give when asked what a stale read costs.",
+      "source": "nosql"
+    },
+    {
+      "kind": "measure",
+      "body": "Log the partition key of every query for a day and plot the counts. The distribution tells you whether the model is even, and the tail names the key that will page you at night, which is a design problem rather than a capacity problem.",
+      "source": "nosql"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "One node or partition serves most of the traffic while the cluster as a whole looks idle.",
+      "cause": "A low-cardinality partition key, or one tenant that dominates it, so the hash sends a large share of writes to a single owner.",
+      "detect": "Per-partition read and write counts, plus node CPU: a single hot node against a flat cluster average is the signature.",
+      "fix": "Put a high-cardinality component in the key or bucket a large tenant across keys, and accept the read amplification if strict grouping is lost.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Reads get slower and disk usage grows long after a delete campaign, and range scans time out.",
+      "cause": "Deletes in a log-structured store write tombstones; until compaction meets them, every scan reads them, and expired data still occupies space.",
+      "detect": "Tombstone counts per read and per table, and compaction backlog metrics. A read that touches many tombstones shows up as latency without a matching data volume.",
+      "fix": "Model around expiry rather than deletion where possible, keep TTLs long enough for compaction to keep up, and rewrite whole partitions instead of deleting individual cells.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A user updates a setting, reloads, and sees the old value; a minute later it is correct.",
+      "cause": "A read served by a replica that has not received the write, with a consistency level that permits stale reads and no read-your-write path.",
+      "detect": "Log the replica that served each read alongside the write timestamp. Stale reads cluster on the replicas behind the write.",
+      "fix": "Read at quorum or from the primary for the session that just wrote, keep a short client-side echo of the write, and reserve eventual reads for data where staleness is acceptable.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The same customer appears twice with different addresses and nobody can say which is right.",
+      "cause": "Two stores both accept writes for the same entity, so the copies diverge and no single system owns the truth.",
+      "detect": "Compare record counts and update timestamps between the stores; entities that only exist on one side are the tell.",
+      "fix": "Declare one system of record, make the other a derived view rebuilt from it, and route every write through the owner with an event to the view.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "MongoDB",
+      "claim": "Document models chosen from the read pattern, with embedding and referencing decided per collection.",
+      "star": "Situation: an application reading an entity together with its children on almost every request. Task: avoid a join per page. Action: embed the children that are always read together and reference the ones that grow without bound, with an index on the query path. Result: one read per page instead of a fan-out."
+    },
+    {
+      "project": "Redis",
+      "claim": "A cache with an explicit answer for what happens when it is cold or gone.",
+      "star": "Situation: hot reads against a slower system of record. Task: cut latency without making the cache authoritative. Action: bounded keys with expiry, a single-flight path on a miss, and a fallback that still answers. Result: the cache is a speed layer, and losing it costs latency rather than data."
+    }
+  ]
+}

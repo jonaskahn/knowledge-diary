@@ -1,0 +1,106 @@
+{
+  "primer": "Architecture is the direction of dependencies, not the diagram on the wall. The dependency rule says source code points inwards, to the business rules; frameworks, databases and HTTP live at the edge as adapters. Patterns are a vocabulary for problems you have already met in Spring, so a good answer names the problem, the pattern, and the cost of the indirection. Ports and adapters, module borders that a test enforces, and a record of decisions that are expensive to reverse are what keep that shape honest a year later.",
+  "pitch60": "I start from the direction of dependencies, not from a pattern name. The domain and the use cases sit in the middle and know nothing about Spring, JPA or the wire; controllers, repositories and clients are adapters that implement ports. I use patterns because I have met the problem before — strategy where an algorithm varies, decorator where behaviour wraps a call, state where transitions have rules — and I always say what the indirection costs. Borders are enforced, not hoped for: ArchUnit rules, module tests, and an ADR for every decision that is expensive to reverse. For a simple CRUD service I keep it simple and say so.",
+  "prereqs": [
+    "tenancy",
+    "micro"
+  ],
+  "probes": [
+    {
+      "q": "Where does the dependency rule break in a typical Spring service, and how would you see it?",
+      "why": "Tests whether you can point at a concrete leak — a JPA entity in the domain, a controller returning a repository type — rather than recite the diagram."
+    },
+    {
+      "q": "You have ports, adapters and a domain model. What did that cost, and who paid it?",
+      "why": "Honesty about the mapping code and the onboarding bill. Senior candidates price the indirection instead of selling it."
+    },
+    {
+      "q": "How do you stop an architecture decaying after the people who designed it leave?",
+      "why": "Governance that runs in CI — dependency tests, module borders, decision records — rather than an architecture review meeting nobody attends."
+    }
+  ],
+  "refs": [
+    {
+      "id": "fowler-eaa",
+      "title": "Patterns of Enterprise Application Architecture — catalog (Martin Fowler)",
+      "url": "https://martinfowler.com/eaaCatalog/",
+      "as_of": "2002"
+    },
+    {
+      "id": "hexagonal",
+      "title": "Hexagonal architecture (ports and adapters) — Alistair Cockburn",
+      "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+      "as_of": "2005"
+    },
+    {
+      "id": "clean-arch",
+      "title": "The Clean Architecture — Robert C. Martin",
+      "url": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+      "as_of": "2012"
+    },
+    {
+      "id": "archunit",
+      "title": "ArchUnit user guide",
+      "url": "https://www.archunit.org/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "adr",
+      "title": "Architecture decision records",
+      "url": "https://adr.github.io/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw your service as three rings — adapters, use cases, domain — and place every class you touched last week. Each class that lands in two rings is a dependency you are about to leak, and the drawing names it before a reviewer does.",
+      "source": "arch"
+    },
+    {
+      "kind": "lab",
+      "body": "Add one ArchUnit rule that says the domain package may not depend on the framework, run it in CI, and then fix what it reports rather than relaxing the rule. The first run usually finds several dependencies that code review walked past without noticing.",
+      "source": "arch"
+    },
+    {
+      "kind": "say",
+      "body": "Answer layered or hexagonal in ninety seconds for your own service: the problem it solves, the shape you chose, what it costs to maintain, and the single thing you would change next. Say it aloud until it needs no slides.",
+      "source": "arch"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Every feature touches controller, service, repository and a mapper, so a one-field change takes longer than the feature is worth.",
+      "cause": "Layer-per-technical-concern with mapping at each hop: a trivial change crosses several files, several reviewers and several test suites.",
+      "detect": "Read your last few pull requests. If they all touch the same set of packages, the layers are the tax and the diff is the evidence.",
+      "fix": "Organise by feature, keep mapping only where two models genuinely differ, and delete pass-through layers that hold no logic of their own.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The domain model imports persistence annotations and its unit tests need a database.",
+      "cause": "The dependency points outwards: framework and storage concerns were allowed into the object that is supposed to be pure business rules.",
+      "detect": "Grep the domain package for framework imports in CI — the same check an ArchUnit rule performs — and count the hits over time.",
+      "fix": "Move mapping into an adapter, keep domain objects as plain types, and make the dependency rule a failing test rather than a convention in a wiki.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A method that is annotated transactional does nothing when it calls itself.",
+      "cause": "Proxy-based interception: the call never leaves the object, so it never passes through the proxy that would have started the transaction.",
+      "detect": "The write is not committed and the rollback does not happen; a breakpoint inside the advice never fires for that path.",
+      "fix": "Call through the injected bean reference, or move the transactional boundary up to the caller that already owns the unit of work.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Spring and JPA",
+      "claim": "Dependency direction treated as a rule with a test, not a diagram.",
+      "star": "Situation: services where the domain and the persistence model had quietly become the same classes. Task: change business rules without a database in the loop. Action: move mapping to adapters, add dependency tests, keep decisions in short records. Result: domain tests run without a container and a framework upgrade stops being a rewrite."
+    },
+    {
+      "project": "Microservices",
+      "claim": "Patterns chosen for a named problem and priced before adoption.",
+      "star": "Situation: a service that needed to publish a change and write a row in the same breath. Task: avoid a dual write. Action: outbox table in the same transaction, a relay, idempotent consumers. Result: no lost events, and the pattern has a one-page record of why it is there."
+    }
+  ]
+}

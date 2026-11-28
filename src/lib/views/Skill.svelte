@@ -352,7 +352,10 @@
       {/if}
     {/if}
   {:else if tab === 'pitfalls'}
-    <p class="lead">Symptom → cause → how to detect → fix. These come from the book's own failure notes.</p>
+    <p class="lead">
+      Symptom → cause → how to detect → fix. Harvested from the book's failure notes and reviewed by hand; anything
+      without a fix points at the question that covers it.
+    </p>
     {#if t.pitfalls.length}
       <div class="pitfalls">
         {#each t.pitfalls as pitfall, index (index)}

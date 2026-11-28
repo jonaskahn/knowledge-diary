@@ -1,6 +1,6 @@
 {
-  "primer": "Events are facts in the past tense. A topic is a log, not a queue: readers keep their own offset, so the same fact can be read twice, by two systems, next year. Everything hard about this skill follows from that: ordering only exists per partition, delivery is at-least-once, and therefore every consumer must be idempotent. The second hard thing is time — event time versus processing time — and the third is schema, because a log outlives the code that wrote it.",
-  "pitch60": "I start from the fact and who owns it: the producer writes a business fact, not a command. I pick the key for ordering — tenant plus entity — and accept that one hot tenant means one hot partition, so I bucket if strict order is not required. Delivery is at-least-once, so consumers are idempotent with an inbox table or an upsert, and publishing goes through an outbox so a database commit and an event cannot disagree. Replay is a feature: a new consumer group reads history into a new index, then we switch an alias.",
+  "primer": "Events are facts in the past tense. A topic is a log, not a queue: readers keep their own offset, so the same fact can be read twice, by two systems, next year. Everything hard about this skill follows from that: ordering only exists per partition, delivery is at-least-once, and therefore every consumer must be idempotent. The second hard thing is time \u2014 event time versus processing time \u2014 and the third is schema, because a log outlives the code that wrote it.",
+  "pitch60": "I start from the fact and who owns it: the producer writes a business fact, not a command. I pick the key for ordering \u2014 tenant plus entity \u2014 and accept that one hot tenant means one hot partition, so I bucket if strict order is not required. Delivery is at-least-once, so consumers are idempotent with an inbox table or an upsert, and publishing goes through an outbox so a database commit and an event cannot disagree. Replay is a feature: a new consumer group reads history into a new index, then we switch an alias.",
   "prereqs": ["events"],
   "explainer": "evdeep.outbox",
   "probes": [
@@ -43,9 +43,9 @@
       "as_of": "2026-11"
     },
     {
-      "id": "flink-time",
-      "title": "Apache Flink: event time and watermarks",
-      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/",
+      "id": "kafka-design-confluent",
+      "title": "Kafka design: log, partitioning and delivery semantics (Confluent docs)",
+      "url": "https://docs.confluent.io/kafka/design/index.html",
       "as_of": "2026-11"
     }
   ],
@@ -57,7 +57,7 @@
     },
     {
       "kind": "measure",
-      "body": "Measure consumer lag per partition, not per topic. One overloaded partition is invisible in a topic-level average — and it is exactly the hot-tenant case.",
+      "body": "Measure consumer lag per partition, not per topic. One overloaded partition is invisible in a topic-level average \u2014 and it is exactly the hot-tenant case.",
       "source": "evdeep"
     },
     {

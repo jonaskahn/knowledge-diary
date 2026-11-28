@@ -1,0 +1,106 @@
+{
+  "primer": "A lead is judged on decisions, not on code. The job is to make the cost of being wrong small enough that the team can learn quickly: name the user problem and the metric, build the boring baseline first, and put a gate where evidence is cheap. AI work sharpens this, because quality is probabilistic, the provider can change under you, and the bill grows with success. So the output is a delivery system that keeps working when the model does not.",
+  "pitch60": "I lead with evidence and exit criteria. Every request starts as a problem with a metric and a baseline without AI; if the baseline is good enough, we stop there and save the budget. The work runs through gates — a time-boxed spike, a pilot with an evaluation set, a launch with a kill switch and a fallback — and each gate can end the project, which is a good outcome when it ends early. I keep the model behind an interface so a provider change is a swap, track cost per request next to quality, and write the decision down so the next person inherits the reasoning.",
+  "prereqs": [
+    "micro",
+    "rag"
+  ],
+  "probes": [
+    {
+      "q": "A stakeholder wants an AI assistant. What do you do in the first days?",
+      "why": "Whether you reach for a model or for the baseline and the metric. The answer also shows if you can say no cheaply."
+    },
+    {
+      "q": "How do you define done for a feature whose output is probabilistic?",
+      "why": "An evaluation set with thresholds agreed before the build, plus a stated failure mode. 'It works' is not a definition."
+    },
+    {
+      "q": "The bill doubled. What do you change first?",
+      "why": "Cost per request decomposed into prompt size, model choice and retries. The order of the answer shows whether you have run this before."
+    }
+  ],
+  "refs": [
+    {
+      "id": "nist-ai-rmf",
+      "title": "NIST AI Risk Management Framework",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "eu-ai-act",
+      "title": "Regulation (EU) 2024/1689 — the AI Act",
+      "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "as_of": "2024"
+    },
+    {
+      "id": "dora",
+      "title": "DORA: research on software delivery performance",
+      "url": "https://dora.dev/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "sre-postmortem",
+      "title": "Google SRE book: postmortem culture",
+      "url": "https://sre.google/sre-book/postmortem-culture/",
+      "as_of": "2016"
+    },
+    {
+      "id": "owasp-llm",
+      "title": "OWASP Top 10 for Large Language Model Applications",
+      "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "say",
+      "body": "Take one request from your own backlog and answer it aloud in ninety seconds: the user problem, the metric, the non-AI baseline, the cost of a wrong answer, the gate that would stop it. Record yourself and cut every sentence that is about technology rather than evidence.",
+      "source": "lead"
+    },
+    {
+      "kind": "draw",
+      "body": "Draw the five gates for a current project on one page and write the question each gate must answer. Then mark the gate where you are now and what evidence is still missing. If a gate has no question, it is a status meeting.",
+      "source": "lead"
+    },
+    {
+      "kind": "measure",
+      "body": "Take last month's model spend and split it by request type, prompt size and retry. Pick the largest line and write the change that would halve it and the quality check that would catch a regression. Then decide whether it is worth doing.",
+      "source": "lead"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A pilot is in month four with no decision, and the team cannot say whether it is working.",
+      "cause": "No baseline and no gate. Without a non-AI comparison there is nothing to beat, so the project drifts on enthusiasm and sunk cost.",
+      "detect": "Ask for the metric, the baseline number and the date of the last evaluation run. If any of them is missing, the project has no stopping rule.",
+      "fix": "Write the baseline and the threshold with the business, time-box the next step, and put a named person on the decision so it happens at the gate rather than at the next budget review.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A provider deprecates a model and quality drops or the feature breaks in a week.",
+      "cause": "The model was assumed to be a constant: prompt and parameters tied to one version, no evaluation set to compare against, no second path.",
+      "detect": "Check whether a model version appears in code and whether an evaluation run exists that can be replayed on a candidate. No replay, no upgrade path.",
+      "fix": "Keep the call behind an interface, pin and record versions, keep an evaluation set that runs in CI, and hold a tested fallback model or a degraded non-AI answer.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Cost per request climbs quietly while usage looks flat, and nobody notices until finance asks.",
+      "cause": "Prompt growth, a larger model chosen for one hard case and left in place, retries and agent loops multiplying calls, with no per-request cost visible to the team.",
+      "detect": "Cost per request and tokens per request on a dashboard next to quality. A flat request count with rising spend localises the change to prompt or routing.",
+      "fix": "Attribute cost per feature, cap context and steps, route easy requests to a cheaper model, and review the split monthly with the same seriousness as latency.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Team of 5 on Pluggy and Cadence",
+      "claim": "Delivery split so that decisions stayed with me and ownership moved to the team.",
+      "star": "Situation: several AI and platform workstreams with a small team and one hands-on lead. Task: ship without the lead on every critical path. Action: interfaces and the evaluation set agreed before the work, workstreams owned end to end, reviews at design and demo rather than per line. Result: the team shipped and operated the work without escalating every change."
+    },
+    {
+      "project": "Six years as CTO at BSSD",
+      "claim": "Budget, risk and hiring decisions argued from evidence rather than from vendor claims.",
+      "star": "Situation: a small company where every technology bet was also a cash bet. Task: choose tools that could be exited. Action: baselines before adoption, cost per unit modelled up front, an exit path written into each contract. Result: fewer long commitments to things that turned out not to fit."
+    }
+  ]
+}

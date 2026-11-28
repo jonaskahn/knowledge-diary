@@ -1,0 +1,106 @@
+{
+  "primer": "Spring is two ideas wearing a large coat. First, the container builds objects in a fixed order: read definitions, run post-processors, instantiate, wrap, inject, then call the lifecycle callbacks. Second, many features are not in your class at all — they are a proxy that stands in front of it. Almost every \"why did my annotation do nothing?\" question is answered by which of those two steps was skipped, or by who holds the reference: the proxy, or the raw object.",
+  "pitch60": "I explain Spring as a construction order plus proxies. Startup reads configuration and definitions, runs bean factory post-processors, instantiates in dependency order, then lets bean post-processors wrap beans — that is where transaction, cache and async behaviour is created. So an internal call, a private method, or a self-injection bypasses the proxy and the annotation quietly does nothing; I fix it by moving the boundary, not by adding another annotation. Configuration is bound at startup with types, validated, and refreshed deliberately, and everything that matters in production — health, graceful shutdown, pool sizes, metrics — is a setting I can name and justify.",
+  "prereqs": ["java", "oop"],
+  "explainer": "springdeep.proxy",
+  "probes": [
+    {
+      "q": "What happens between SpringApplication.run and your controller answering a request?",
+      "why": "Tests whether you know the startup order and where post-processors and proxies enter, not the annotation names."
+    },
+    {
+      "q": "Why did @Cacheable do nothing on this method?",
+      "why": "The self-invocation and proxy-identity question, which separates people who have debugged it from people who have read about it."
+    },
+    {
+      "q": "Your container is OOMKilled with a healthy heap. What do you change?",
+      "why": "Total process memory, container limits and JVM flags under a CPU limit; a senior answer names the off-heap parts."
+    }
+  ],
+  "refs": [
+    {
+      "id": "spring-aop-proxy",
+      "title": "Spring Framework reference: proxying mechanisms (JDK dynamic proxies and CGLIB)",
+      "url": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "spring-tx",
+      "title": "Spring Framework reference: declarative transaction management",
+      "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "spring-autoconfig",
+      "title": "Spring Boot reference: creating your own auto-configuration",
+      "url": "https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "spring-bpp",
+      "title": "Spring Framework reference: customising beans with BeanPostProcessor",
+      "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-extension.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "spring-external-config",
+      "title": "Spring Boot reference: externalised configuration and property source order",
+      "url": "https://docs.spring.io/spring-boot/reference/features/external-config.html",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Put a logging statement inside a @Transactional method's caller and another inside the method, then call the method internally from the same class. Compare with a call through the injected bean. The difference in the log is the proxy, made visible.",
+      "source": "springdeep"
+    },
+    {
+      "kind": "measure",
+      "body": "Start the service with timing on and list the slowest beans and the auto-configurations that ran. Then exclude one you do not use and start again. Startup time is a feature you can measure, and most of it is configuration you never asked for.",
+      "source": "springdeep"
+    },
+    {
+      "kind": "draw",
+      "body": "Draw one request from the socket to the response: filter chain, dispatcher, interceptor, controller, service proxy, transaction, connection. Mark where the thread changes and where the connection is bound. Everything surprising about context, security and transactions lives on that single line.",
+      "source": "springdeep"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A transactional, cached or async method runs with no transaction, no cache and no separate thread.",
+      "cause": "The call never left the object: an internal call, a private method or a final method that the proxy cannot intercept.",
+      "detect": "Compare logging for the internal path and the proxied path; the internal path shows no transaction or cache log line at all.",
+      "fix": "Move the annotated method to a bean the caller injects, or split the class so the boundary is a real call, and add an integration test that asserts the effect.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The application fails to start after a refactor, complaining about a circular reference.",
+      "cause": "Two beans depend on each other through constructors, usually because a responsibility is split across the wrong pair of classes.",
+      "detect": "The startup stack trace names both beans; the dependency graph around them shows the cycle directly.",
+      "fix": "Break the cycle by extracting the shared behaviour into a third bean, or by moving to an event or a callback, rather than reaching for lazy injection to silence it.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "An exception thrown in a filter never reaches the exception handler.",
+      "cause": "Filters run before the dispatcher and its handler machinery, so handlers that operate inside the dispatcher never see it.",
+      "detect": "The response is a container error page and the handler's log line is absent for that request.",
+      "fix": "Handle it in the filter itself, wrap the chain in a try/catch that writes the error response, or move the check into an interceptor where handlers apply.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Requests time out under load although the database is idle and CPU is low.",
+      "cause": "A large request thread pool competing for a small connection pool; threads wait for a connection until the timeout, so latency grows with no work being done.",
+      "detect": "Connection pool pending count and wait time next to active request threads, plus timeout exceptions naming the pool.",
+      "fix": "Right-size both from measured need, keep slow external calls out of transactions, and alert on pool wait rather than on pool exhaustion.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Spring Boot 3",
+      "claim": "Startup and wiring that can be explained bean by bean.",
+      "star": "Situation: services where a bean wired differently from expectation surfaced as strange behaviour at request time. Task: make startup predictable and the wiring inspectable. Action: typed configuration bound and validated at start, constructor injection so the dependency graph was visible, and logging around the beans that post-processors wrap. Result: configuration errors failed at deploy instead of at the first request, and the team could point at the proxy when an annotation appeared to do nothing."
+    }
+  ]
+}

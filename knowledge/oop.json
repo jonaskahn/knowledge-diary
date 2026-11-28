@@ -1,0 +1,98 @@
+{
+  "primer": "Object orientation is a set of tools for keeping change local. Encapsulation hides the thing that will change; polymorphism lets a caller name a behaviour without knowing which implementation runs; composition lets you assemble behaviour instead of inheriting a hierarchy. Design principles are the same idea applied to modules: they are heuristics about where a change will land. When a principle makes a change cheaper, it earns its place; when it only adds indirection, it does not.",
+  "pitch60": "I use OOP to make change local, and I test every design decision against a concrete change I expect. Encapsulation means the invariant has one owner and the outside cannot break it. Polymorphism means I add a case by adding a class rather than editing a switch. Composition over inheritance because inheritance couples me to a parent's implementation. For SOLID I give the rule, a violation I have actually seen in a Spring service or a JPA entity, and the price of the fix — because the principle that adds indirection without removing a future edit is a cost, not a benefit.",
+  "prereqs": ["arch"],
+  "probes": [
+    {
+      "q": "Single responsibility — responsibility to whom?",
+      "why": "Tests whether you know it means one reason to change, defined by the actor who requests the change, not one method or one noun."
+    },
+    {
+      "q": "Give me a Liskov violation you have seen and how you found it.",
+      "why": "Real examples come from overrides that strengthen preconditions or weaken postconditions, often found by a runtime failure in a subclass."
+    },
+    {
+      "q": "How do you decide when a shared abstraction has earned its complexity?",
+      "why": "Judgement about premature generalisation and the cost of an abstraction that has to serve two callers whose needs are diverging."
+    }
+  ],
+  "refs": [
+    {
+      "id": "liskov-wing",
+      "title": "A Behavioral Notion of Subtyping (Liskov, Wing)",
+      "url": "https://www.cs.cmu.edu/~wing/publications/LiskovWing94.pdf",
+      "as_of": "1994"
+    },
+    {
+      "id": "clean-code-principles",
+      "title": "Principles and Patterns (Martin), archived copy",
+      "url": "https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/Principles_and_Patterns.pdf",
+      "as_of": "2000"
+    },
+    {
+      "id": "anemic",
+      "title": "AnemicDomainModel (Fowler)",
+      "url": "https://martinfowler.com/bliki/AnemicDomainModel.html",
+      "as_of": "2003"
+    },
+    {
+      "id": "tell-dont-ask",
+      "title": "TellDontAsk (Fowler)",
+      "url": "https://martinfowler.com/bliki/TellDontAsk.html",
+      "as_of": "2013"
+    },
+    {
+      "id": "refactoring-catalog",
+      "title": "Refactoring: the catalogue of refactorings",
+      "url": "https://refactoring.com/catalog/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw the dependencies of one service as arrows. Every arrow that points from business code to a framework or a database adapter is a place where a change in infrastructure reaches your rules. Invert one of them and see what the test looks like afterwards.",
+      "source": "oop"
+    },
+    {
+      "kind": "lab",
+      "body": "Take a class with a growing switch on a type and replace one branch with a strategy, keeping the old path. Then add a new type and count the files you changed in each version. The count is the argument for or against the pattern.",
+      "source": "oop"
+    },
+    {
+      "kind": "say",
+      "body": "Pick one SOLID principle and say it aloud in three parts: the rule in one sentence, a violation from your own code, and what the fix cost in review time or indirection. Two minutes, no notes. If the third part is missing, the answer sounds memorised.",
+      "source": "oop"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A small change to one rule requires edits in several classes that all look similar.",
+      "cause": "The rule was never given an owner; the validation is repeated at each entry point and the copies drift apart.",
+      "detect": "Search for the rule's constant or message across the codebase; more than one definition is the signal.",
+      "fix": "Move the rule into one value object or domain method that all callers use, and delete the duplicates so the compiler finds the remaining call sites.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A subclass works in tests but misbehaves when passed to code written for the parent type.",
+      "cause": "The override changes the contract: it rejects inputs the parent accepted, or returns something the parent's callers cannot handle.",
+      "detect": "Run the parent's tests against the subclass; failures there are contract violations, not test problems.",
+      "fix": "Either make the subclass honour the full contract, or stop modelling it as a subtype and use composition with an explicit interface that matches what it really does.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A service class gathers dependencies until its constructor has a long parameter list.",
+      "cause": "Unrelated responsibilities accumulated in one place because each new feature found the same class convenient.",
+      "detect": "Constructor length and the number of test doubles a unit test needs before it can run.",
+      "fix": "Split by the actor who requests each change, extract the cohesive part with its own data, and let the original class delegate rather than hold everything.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A refactor and a behaviour change land in one commit and review stalls.",
+      "cause": "The diff mixes mechanical moves with semantic edits, so a reviewer cannot tell which lines are supposed to change behaviour.",
+      "detect": "Diff size combined with tests that were modified rather than added in the same change.",
+      "fix": "Split into a move-only commit that keeps tests green, then a behaviour commit on top, and use the refactoring catalogue to name the mechanical step.",
+      "kind": "authored"
+    }
+  ]
+}

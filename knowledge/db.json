@@ -1,0 +1,110 @@
+{
+  "primer": "A database is a set of promises about correctness and a set of costs for keeping them. The relational engine promises that a transaction sees a consistent snapshot and that constraints hold, and it charges you for indexes, locks and vacuum. A document store promises a flexible shape and gives up cheap joins across collections. Choosing is therefore not a matter of speed in the abstract, but of the shape of the data and the questions you will ask of it.",
+  "pitch60": "I start from the data shape and the access pattern, not the vendor. If the truth is relational — money, entitlements, anything with invariants across tables — I want a relational engine and I let constraints and transactions carry the correctness. If documents vary by source and are read whole, a document store earns its place, and I keep the relational core beside it rather than replacing it. Then the operational half: connection pooling sized to the real connection budget, indexes justified by a query plan, and reads scaled by evidence, because a replica is only one of four ways to take load off the primary.",
+  "prereqs": ["arch"],
+  "probes": [
+    {
+      "q": "Why does the planner ignore the index you just made?",
+      "why": "Tests whether you read execution plans and understand selectivity, statistics, type mismatches and cost, instead of assuming an index is always used."
+    },
+    {
+      "q": "Where does your consistency actually come from — the database, the code, or a background job?",
+      "why": "A senior answer names the invariant and the mechanism that keeps it; weaker answers rely on hope spread across services."
+    },
+    {
+      "q": "How does a shared schema leak in practice, and what stops the one query that forgot the filter?",
+      "why": "Row-level security, tenant scope in the data layer, and the trap of the admin export or the cache key that bypassed both."
+    }
+  ],
+  "refs": [
+    {
+      "id": "pg-mvcc",
+      "title": "PostgreSQL documentation: concurrency control (MVCC)",
+      "url": "https://www.postgresql.org/docs/current/mvcc.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-iso",
+      "title": "PostgreSQL documentation: transaction isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-explain",
+      "title": "PostgreSQL documentation: using EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pg-rls",
+      "title": "PostgreSQL documentation: row security policies",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "index-luke",
+      "title": "Use the Index, Luke: SQL indexing and how the query planner reads an index",
+      "url": "https://use-the-index-luke.com/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Take your slowest production query and run EXPLAIN with and without ANALYZE. Compare estimated rows against actual rows in every node. A large gap is a statistics or selectivity problem, and it explains more slow queries than missing indexes do.",
+      "source": "db"
+    },
+    {
+      "kind": "measure",
+      "body": "List the top queries by total time, not by average. A query that takes a few milliseconds but runs constantly costs more than the one that occasionally takes a second. Then check the cache hit ratio for the pages it reads.",
+      "source": "db"
+    },
+    {
+      "kind": "predict",
+      "body": "Before adding an index, write down which query it serves, which column order the predicate needs, and what write cost it adds. After adding it, confirm the plan changed. An index the planner ignores is a cost with no benefit.",
+      "source": "db"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A page that was fast in testing slows as the table grows.",
+      "cause": "The plan depended on a scan that was cheap on small tables; statistics are stale or the predicate is not selective enough for the index to win.",
+      "detect": "Compare estimated and actual row counts in EXPLAIN ANALYZE, and check when the table was last analysed.",
+      "fix": "Refresh statistics, rewrite the predicate to be sargable, or add a composite index matching the filter order and then re-read the plan.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A user saves a record and then cannot see their change on the next page load.",
+      "cause": "The read went to a replica that has not yet applied the write, so the request was served from a slightly older snapshot.",
+      "detect": "Correlate the read's replica with replication lag at that moment; the same request against the primary returns the new value.",
+      "fix": "Route reads that must reflect the user's own write to the primary, or read-your-writes by tracking a version and waiting for a replica to reach it.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "The application hits connection limits and new pods cannot start.",
+      "cause": "One pool per instance multiplied by the number of instances exceeds what the server will accept, so the last pods to start are refused.",
+      "detect": "Active connections against the server limit, grouped by application, alongside the pool waiting count per instance.",
+      "fix": "Put a pooler in front, give each service a budget, and alert on total connections rather than per-instance pool saturation.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A delete was implemented as a flag and now queries carry a condition in every place.",
+      "cause": "Soft delete pushed the responsibility onto every reader, including joins, counts and reports, and one missed condition leaks removed data.",
+      "detect": "Search for the flag in query builders and count how many read paths mention it; also check whether the unique constraints now behave as intended.",
+      "fix": "Prefer a real delete with an audit trail, a partial unique index where uniqueness must ignore removed rows, or a view that centralises the filter.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "PostgreSQL",
+      "claim": "Schema design where constraints, not application code, hold the invariants.",
+      "star": "Situation: a service wrote subscriptions in code paths that each re-checked the rules. Task: make an illegal state impossible. Action: moved the rules into check constraints, foreign keys and a partial unique index for the one active subscription per user. Result: bad states failed at the database under concurrency, and the application code that used to guard them got smaller."
+    },
+    {
+      "project": "MongoDB",
+      "claim": "Documents for variable source shapes, relational store kept for the invariants.",
+      "star": "Situation: crawled records differed in shape per site. Task: store them without a migration per field. Action: documents keyed by a stable id with the source and fetch time, queries served by declared indexes, counts and joins kept in the relational side. Result: new sources needed no schema change, and the parts that needed transactions stayed where transactions exist."
+    }
+  ]
+}

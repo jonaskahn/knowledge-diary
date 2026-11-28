@@ -1,0 +1,105 @@
+{
+  "primer": "A Java service is a program you have to be able to start, explain and stop. Three layers answer for it: the JVM, which loads classes, compiles hot code and manages memory in generations and pools; Spring, which builds your objects in a fixed order and wraps some of them in proxies; and the runtime around it, where threads, pools and limits decide what happens under load. Most production surprises live at a seam between those three.",
+  "pitch60": "I can explain a Spring Boot service at three levels. The JVM: class loading, tiered compilation, the heap divided into young and old, and a collector chosen from measured pause and throughput needs rather than fashion. Spring: beans built in order, post-processors wrapping some of them in proxies, auto-configuration backing off when I define my own bean. The runtime: the request thread pool and the connection pool are separate budgets, and sizing one without the other is how a healthy service starts timing out. Then I check it with thread dumps, GC logs and metrics before I change a flag.",
+  "prereqs": ["oop", "db"],
+  "probes": [
+    {
+      "q": "A class has grown a constructor with a long list of dependencies. What does that tell you, and what do you do about it?",
+      "why": "Constructor injection makes the design visible; the follow-up is whether you see the class doing too much or whether you reach for a framework trick to hide it."
+    },
+    {
+      "q": "A service degrades after a few hours of uptime. What is your first three commands?",
+      "why": "Signals real operational experience: thread dumps, heap and GC, and the pool metrics, in that order."
+    },
+    {
+      "q": "Where would a virtual thread not help you?",
+      "why": "Separates concurrency from capacity: thread cost falls, but connections, CPU and downstream limits do not."
+    }
+  ],
+  "refs": [
+    {
+      "id": "jvms",
+      "title": "The Java Virtual Machine Specification, Java SE 21",
+      "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/index.html",
+      "as_of": "2023"
+    },
+    {
+      "id": "jls",
+      "title": "The Java Language Specification, Java SE 21",
+      "url": "https://docs.oracle.com/javase/specs/jls/se21/html/index.html",
+      "as_of": "2023"
+    },
+    { "id": "jep444", "title": "JEP 444: Virtual Threads", "url": "https://openjdk.org/jeps/444", "as_of": "2023" },
+    {
+      "id": "gctuning",
+      "title": "Oracle: HotSpot Virtual Machine Garbage Collection Tuning Guide",
+      "url": "https://docs.oracle.com/en/java/javase/21/gctuning/",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "hikari",
+      "title": "HikariCP: about pool sizing",
+      "url": "https://github.com/brettwooldridge/HikariCP",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Write a class with equals but no hashCode, put instances in a HashSet, then retrieve one. Watch the lookup fail. Then add hashCode built from an immutable field, repeat, and remove the method from a record to see the compiler generate both. Do it once and the contract stops being trivia you recite.",
+      "source": "java"
+    },
+    {
+      "kind": "measure",
+      "body": "Run a load test against a service with a small connection pool and a large thread pool, then invert the ratio. Record latency percentiles, pool wait time and GC pauses for both. The chart explains why a bigger pool can be slower.",
+      "source": "java"
+    },
+    {
+      "kind": "predict",
+      "body": "Take a slow endpoint and predict, before looking, whether the time is CPU, lock contention, pool wait or an external call. Then take three thread dumps a few seconds apart and see which threads are parked on what. Your prediction is usually wrong in an instructive way.",
+      "source": "java"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "A method annotated @Transactional writes nothing when it is called from another method in the same class.",
+      "cause": "The annotation is applied by a proxy, and an internal call goes straight to the target object, so the proxy never runs.",
+      "detect": "Turn on transaction logging and compare the two call paths; the internal one logs no transaction begin.",
+      "fix": "Move the transactional method behind an interface boundary the proxy controls, or restructure so the entry point is the proxied bean, and add a test that asserts the write is committed.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A map lookup returns nothing for a key that was inserted.",
+      "cause": "equals was overridden without hashCode, or the hash was built from a mutable field that changed after insertion.",
+      "detect": "A unit test that inserts and retrieves the same logical key, plus a review of which fields the hash uses.",
+      "fix": "Override both from the same immutable set of fields, or use a record, and never mutate a field used in the hash while the object is a key.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Request latency climbs and the connection pool wait metric rises while CPU stays low.",
+      "cause": "Far more request threads than database connections, and a slow query or an external call inside the transaction holds each connection longer.",
+      "detect": "Pool wait time and active connections against request thread count, plus the slowest statements in the transaction.",
+      "fix": "Size the pool from the database's connection budget, move external calls out of the transaction, set a statement timeout, and let requests queue briefly rather than pile up.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Pauses appear only in production and never in the load test.",
+      "cause": "The production heap and allocation rate differ, so the collector behaves differently; or the container CPU limit changed which collector and thread counts the JVM picked.",
+      "detect": "GC logs from production with pause times, allocation rate and the collector actually in use, compared with the test environment.",
+      "fix": "Enable GC logging permanently, check the detected processor count under the CPU limit, and tune from the production profile instead of copying flags from a blog post.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "ILM",
+      "claim": "A Java service tuned from evidence rather than from copied flags.",
+      "star": "Situation: a Spring service slowed under load while CPU stayed moderate. Task: find the real bottleneck without guessing. Action: thread dumps showed threads parked on connection checkout; pool wait time confirmed it; a slow statement inside a transaction was holding connections. Result: moving the external call out of the transaction and sizing the pool to the database budget restored latency at the same instance count."
+    },
+    {
+      "project": "MDO",
+      "claim": "Spring Boot services with constructor injection and honest startup.",
+      "star": "Situation: a framework of services shared across several public-sector projects. Task: keep them testable and predictable to start. Action: constructor injection throughout, explicit configuration rather than scattered field injection, startup failing fast on a missing bean. Result: services could be unit-tested without a container, and misconfiguration surfaced at deploy instead of at the first request."
+    }
+  ]
+}

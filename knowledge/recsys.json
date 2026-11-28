@@ -1,0 +1,110 @@
+{
+  "primer": "A recommender is a funnel with a feedback loop attached. The funnel narrows cheap candidates into a ranked list; the loop means the clicks you learn from came from the list you showed, so the data is biased towards what already worked. Everything hard follows: cold items and cold users have no signal, popularity compounds, and offline metrics reward models a live test rejects. And because the input is personal data, the tracking is a legal decision too.",
+  "pitch60": "I start with the log, not the model. From day one I record what was shown, where it was shown and what happened next, with consent and a retention rule, because without context the clicks teach the wrong lesson. Then the simplest thing that works: popular and recent items, then item-to-item co-occurrence, and only then a learned ranker once there is enough signal to train and to evaluate. I judge changes on a live metric with offline as a filter, keep exploration so the loop does not close, and report cold-start quality separately, because the average hides it.",
+  "prereqs": ["vector", "es"],
+  "probes": [
+    {
+      "q": "Your model wins offline and loses in a live test. What is the most likely reason?",
+      "why": "Training-serving skew and biased offline data. The strong answer names the logging policy and position bias, not the metric."
+    },
+    {
+      "q": "What do you log on day one, before any model exists?",
+      "why": "This is the question that separates people who have shipped a recommender from people who have read about one."
+    },
+    {
+      "q": "How does a request to delete a user's data reach a trained model?",
+      "why": "Erasure versus model weights; the practical answer is to keep identifiers in the serving layer and retrain or exclude on a schedule, and to say what remains."
+    }
+  ],
+  "refs": [
+    {
+      "id": "linden2003",
+      "title": "Amazon.com Recommendations: Item-to-Item Collaborative Filtering (Linden, Smith, York)",
+      "url": "https://www.cs.umd.edu/~samir/498/Amazon-Recommendations.pdf",
+      "as_of": "2003"
+    },
+    {
+      "id": "bpr",
+      "title": "BPR: Bayesian Personalized Ranking from Implicit Feedback (Rendle et al.)",
+      "url": "https://arxiv.org/abs/1205.2618",
+      "as_of": "2012"
+    },
+    {
+      "id": "joachims2017",
+      "title": "Unbiased Learning-to-Rank with Biased Feedback (Joachims et al., WSDM)",
+      "url": "https://www.cs.cornell.edu/people/tj/publications/joachims_etal_17a.pdf",
+      "as_of": "2017"
+    },
+    {
+      "id": "gdpr22",
+      "title": "GDPR Article 22: automated individual decision-making, including profiling",
+      "url": "https://gdpr-info.eu/art-22-gdpr/",
+      "as_of": "2016"
+    },
+    {
+      "id": "matomo-privacy",
+      "title": "Matomo: privacy guide and consent-free configuration",
+      "url": "https://matomo.org/guide/privacy/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "draw",
+      "body": "Draw the funnel for your product: what generates candidates, what ranks them, what rules sit on top, and where each signal is logged. Mark the place where a new item would have no chance of appearing, because that is where cold start actually lives.",
+      "source": "recsys"
+    },
+    {
+      "kind": "measure",
+      "body": "Split your evaluation by user age and item age. Report quality for new users and new items separately from the rest. If the average looks fine while the new cohorts are poor, the headline metric is hiding the product problem.",
+      "source": "recsys"
+    },
+    {
+      "kind": "predict",
+      "body": "Before a live test, write down what you expect the main metric to do and which guardrail metric could get worse. Then run it and compare. A prediction you wrote in advance is the only defence against explaining any result after the fact.",
+      "source": "recsys"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "The model looks strong offline, then the live test shows no improvement or a drop in engagement.",
+      "cause": "The training data came from a logging policy that put items in positions users look at first, so the model learned to reproduce exposure rather than preference.",
+      "detect": "Compare click rate by displayed position. A steep drop down the list means position, not relevance, is doing the work; check whether offline features include anything only known after the click.",
+      "fix": "Log position with every impression, train with position as a feature or use an unbiased objective, and keep a small random or explore slice so the data has some unbiased signal.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Recommendations get narrower every month and users see the same few items.",
+      "cause": "A closed loop: the model promotes what it already promoted, so those items accumulate clicks and dominate training, and nothing new gets exposure.",
+      "detect": "Track catalogue coverage and the share of impressions going to items outside the current top set. Falling coverage with rising click rate is the bubble forming.",
+      "fix": "Reserve an exploration slice, add diversity and freshness constraints at the ranking stage, and report coverage alongside the engagement metric.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A newly uploaded item gets almost no impressions for weeks, and the best new users get the worst recommendations.",
+      "cause": "Cold start: no interactions means no collaborative signal, and the ranking stage only trusts learned scores.",
+      "detect": "Segment impressions and click rate by item age and by user age. The new cohorts showing near-zero exposure is the measurement, not an anecdote.",
+      "fix": "Seed new items through content signals and a small guaranteed exploration budget, use onboarding preferences for new users, and evaluate those cohorts separately so the average cannot mask them.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A user asks for their data to be deleted and the recommender keeps behaving as if they were still there.",
+      "cause": "Identifiers and interaction history live inside trained artefacts and derived tables that the deletion job on the primary database does not touch.",
+      "detect": "Trace one deletion request end to end: database, event log, feature store, model inputs. Any store still holding the id is a gap in the process.",
+      "fix": "Map every store that holds personal data, delete or anonymise in each on a defined schedule, retrain or exclude on the next cycle, and document what cannot be removed from an already trained model.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "Plugilo recommendations",
+      "claim": "A funnel that started simple and earned its complexity.",
+      "star": "Situation: a bookmarking product where the useful signal was which items people saved alongside each other. Task: surface related items without a large modelling budget. Action: co-occurrence candidates, simple rules on top, logs that recorded what was shown and what happened. Result: a baseline that could be evaluated honestly before any learned ranker was considered."
+    },
+    {
+      "project": "Matomo analytics",
+      "claim": "Tracking that a European customer base can accept.",
+      "star": "Situation: product decisions needed behavioural data and the customers were in the EU. Task: measure without building a compliance problem. Action: self-hosted analytics, minimised events, consent handled before any identifier is stored, retention stated. Result: usable numbers with a clear answer for what is collected and why."
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "primer": "Python rewards you for knowing what the interpreter is actually doing. Names are references to objects; objects carry a type and a reference count; the global interpreter lock means only one thread runs bytecode at a time. asyncio is a single-threaded scheduler on top of that, so one blocking call stalls every coroutine on the loop. Production quality comes from the boring parts: a locked dependency set, a small image, typed boundaries, bounded concurrency and resource limits on anything that leaves the process.",
+  "pitch60": "I start from the shape of the work. If it waits on the network, I use asyncio with a semaphore, a timeout and a task group so one failure cannot leak the rest; if it burns CPU, I move it to a process or a native library, because the lock gives me nothing on threads. Data structures and memory are a deliberate choice: generators for streams, typed models at the boundary, bounded caches. Packaging is a lock file and a small image built from wheels, not a build that compiles on the server. And I profile before I optimise, because intuition about Python hot spots is usually wrong.",
+  "prereqs": [
+    "oop",
+    "java"
+  ],
+  "probes": [
+    {
+      "q": "A single blocking call freezes an entire async service. What exactly is blocked?",
+      "why": "Tests whether you understand the loop as a scheduler on one thread, not as magic concurrency."
+    },
+    {
+      "q": "Why does adding threads not make a CPU-bound job faster here?",
+      "why": "The lock, and what it does and does not protect. The follow-up is always what you do instead."
+    },
+    {
+      "q": "How do you make a build repeatable when it is rebuilt months later?",
+      "why": "Pinned transitive dependencies and a lock file; version ranges in a requirements file are not a build."
+    }
+  ],
+  "refs": [
+    {
+      "id": "py-asyncio",
+      "title": "Python documentation: asyncio — tasks, groups, timeouts",
+      "url": "https://docs.python.org/3/library/asyncio-task.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "py-asyncio-dev",
+      "title": "Python documentation: developing with asyncio (debug mode, blocking calls)",
+      "url": "https://docs.python.org/3/library/asyncio-dev.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "pep703",
+      "title": "PEP 703: making the global interpreter lock optional",
+      "url": "https://peps.python.org/pep-0703/",
+      "as_of": "2023"
+    },
+    {
+      "id": "py-datamodel",
+      "title": "Python documentation: data model (dunder methods, hash and equality)",
+      "url": "https://docs.python.org/3/reference/datamodel.html",
+      "as_of": "2026-11"
+    },
+    {
+      "id": "fastapi-async",
+      "title": "FastAPI: concurrency and async / await",
+      "url": "https://fastapi.tiangolo.com/async/",
+      "as_of": "2026-11"
+    }
+  ],
+  "drills": [
+    {
+      "kind": "lab",
+      "body": "Write two versions of the same fan-out: one awaits each model call in sequence, the other gathers them behind a semaphore with a timeout. Kill the slow dependency mid-run in both, then compare what the caller sees and explain the difference by what the loop was able to schedule.",
+      "source": "py"
+    },
+    {
+      "kind": "measure",
+      "body": "Run a long-lived service under load, take a memory snapshot at the start and again after an hour, and diff the retained objects. Name the one object that only grows before you change any code, otherwise you are guessing at what the collector is doing and will tune the wrong thing.",
+      "source": "py"
+    },
+    {
+      "kind": "predict",
+      "body": "Write down what happens to every task when one coroutine inside a task group raises: the ones already waiting on I/O, the one that raised, and the ones not yet started. Then run it and check the cancellation behaviour against what you predicted in writing.",
+      "source": "py"
+    }
+  ],
+  "pitfalls": [
+    {
+      "symptom": "Throughput collapses when the service is busy, yet CPU sits low and the logs show slow requests with no obvious database cost.",
+      "cause": "A synchronous call inside an async path — a blocking HTTP client, a filesystem read, a sleep, a CPU loop — so the loop cannot schedule any other coroutine while it waits.",
+      "detect": "Run with asyncio debug mode, which reports slow callbacks, and watch the gap between request arrival and handler start. That gap is the loop, not the dependency.",
+      "fix": "Use the async client, push blocking work to a thread or process pool explicitly, and add a timeout so one slow await cannot hold the loop indefinitely.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "A fresh install works locally and the container fails at import or behaves differently after a rebuild.",
+      "cause": "Unpinned transitive dependencies and a base image whose system libraries differ, so a wheel resolves differently or a native build is attempted.",
+      "detect": "Diff the lock file between the working and failing environment; if it differs, the build was never reproducible in the first place.",
+      "fix": "Commit a lock file with hashes, install from it in the image, build on a base that has the native libraries you need, and never compile on the production host.",
+      "kind": "authored"
+    },
+    {
+      "symptom": "Memory grows for days, restarts fix it, and the growth survives traffic drops.",
+      "cause": "Retained references: an unbounded cache, a module-level list, a client created per request, or a closure over a large object that the cycle collector cannot reclaim.",
+      "detect": "Snapshot the heap at two intervals and compare the objects that only grow; tracemalloc shows the allocating line for the largest offenders.",
+      "fix": "Bound caches with a size and expiry, create clients once at start-up, close what you open, and delete the reference the snapshot named instead of tuning the collector.",
+      "kind": "authored"
+    }
+  ],
+  "cvEvidence": [
+    {
+      "project": "LangGraph agents",
+      "claim": "Agent runs that survive a slow model and a partial failure without stalling the service.",
+      "star": "Situation: several model and tool calls per request, each with its own latency. Task: keep the service responsive and the answer bounded. Action: async calls under a semaphore, per-call timeouts, a task group for parallel branches, checkpointed state. Result: one slow dependency degrades one answer instead of the whole process."
+    },
+    {
+      "project": "RAG and data pipelines",
+      "claim": "Ingestion that streams large documents instead of holding them in memory.",
+      "star": "Situation: documents too large to load comfortably and jobs that occasionally died mid-run. Task: steady memory and a resumable job. Action: generator-based reading, chunked writes, bounded concurrency on the embedding calls, idempotent keys. Result: memory flat during a run and a restart continues where it stopped."
+    }
+  ]
+}
