@@ -10,7 +10,7 @@
 
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor data check-data knowledge knowledge-report diagrams indexes search build preview dev lint fmt typecheck test e2e budget ci clean gh-init links release
+.PHONY: help setup doctor data check-data knowledge knowledge-report diagrams indexes search build preview dev lint fmt typecheck test test-docker e2e e2e-docker budget ci ci-docker clean gh-init links release
 
 SOURCE ?= content-source/interview-walkthrough.html
 PNPM ?= pnpm
@@ -83,10 +83,18 @@ test: ## unit tests
 e2e: ## playwright against the dev server
 	$(PNPM) e2e
 
+test-docker: ## unit tests inside the pinned Playwright image
+	docker compose run --rm --build unit
+
+e2e-docker: ## playwright inside the pinned Playwright image
+	docker compose run --rm --build e2e
+
 budget: ## bundle and payload budgets
 	node scripts/check-budget.mjs
 
 ci: lint typecheck test build budget e2e ## the whole pipeline, same as CI
+
+ci-docker: lint typecheck build budget test-docker e2e-docker ## CI with both test suites in Docker
 
 clean: ## remove build output and caches
 	rm -rf dist node_modules/.vite .svelte-kit test-results playwright-report

@@ -1,0 +1,19 @@
+# Test runner.
+#
+# `docker compose run --rm unit` and `... e2e` share one image, so the package
+# install is paid for once. The dev server that Playwright drives runs inside the
+# container; only the browser's no-sandbox flag differs from a local run.
+services:
+  unit:
+    build: .
+    command: pnpm test
+    ipc: host
+
+  e2e:
+    build: .
+    command: pnpm exec playwright test
+    ipc: host
+    # Chromium in a container needs more shared memory than the 64 MB default
+    shm_size: 1gb
+    environment:
+      CI: 'true'
