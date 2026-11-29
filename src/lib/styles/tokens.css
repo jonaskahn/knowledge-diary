@@ -2,14 +2,14 @@
    while the markup underneath changes. */
 
 :root {
-  --ground: #f2efe8;
-  --card: #fbf9f4;
-  --ink: #1a1815;
-  --muted: #5c574e;
-  --line: rgba(26, 24, 21, 0.14);
-  --line-strong: rgba(26, 24, 21, 0.38);
-  --hover: rgba(26, 24, 21, 0.09);
-  --stage: #e9e5db;
+  --ground: #ffffff;
+  --card: #ffffff;
+  --ink: #17171a;
+  --muted: #5a5a66;
+  --line: rgba(23, 23, 26, 0.12);
+  --line-strong: rgba(23, 23, 26, 0.34);
+  --hover: rgba(23, 23, 26, 0.055);
+  --stage: #f3f4f7;
   --action: #21409a;
   --on-action: #ffffff;
   --accent-line: #21409a;
@@ -31,14 +31,14 @@
 }
 
 :root[data-theme='night'] {
-  --ground: #0f0e0d;
-  --card: #181715;
-  --ink: #f1ede3;
-  --muted: #aba598;
-  --line: rgba(241, 237, 227, 0.14);
-  --line-strong: rgba(241, 237, 227, 0.38);
-  --hover: rgba(241, 237, 227, 0.08);
-  --stage: #131210;
+  --ground: #1c1c1f;
+  --card: #242427;
+  --ink: #f2f2f5;
+  --muted: #a8a8b2;
+  --line: rgba(242, 242, 245, 0.13);
+  --line-strong: rgba(242, 242, 245, 0.34);
+  --hover: rgba(242, 242, 245, 0.06);
+  --stage: #2a2a2e;
   --action: #92aeff;
   --on-action: #0a1230;
   --accent-line: #92aeff;
@@ -122,26 +122,26 @@ h1 {
   margin: 8px 0 16px;
 }
 h2 {
-  font-size: 23px;
+  font-size: 25px;
   letter-spacing: -0.015em;
   margin: 40px 0 12px;
 }
 h3 {
-  font-size: 16px;
+  font-size: 17px;
   margin: 24px 0 6px;
 }
 h4 {
-  font-size: 14px;
+  font-size: 15px;
   margin: 16px 0 4px;
   letter-spacing: 0.01em;
 }
 p {
   margin: 0 0 12px;
-  max-width: 68ch;
+  max-width: 100ch;
 }
 ul,
 ol {
-  max-width: 72ch;
+  max-width: 100ch;
   padding-left: 20px;
 }
 li {
@@ -171,9 +171,9 @@ c {
   color: var(--muted);
 }
 .lead {
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.5;
-  max-width: 62ch;
+  max-width: 80ch;
   margin-bottom: 20px;
 }
 .row {
@@ -202,7 +202,7 @@ c {
 
 .btn {
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.2;
   padding: 8px 13px;
   border-radius: 10px;
@@ -240,7 +240,7 @@ c {
   border-color: transparent;
 }
 .btn.small {
-  font-size: 13px;
+  font-size: 14.5px;
   padding: 5px 9px;
   border-radius: 8px;
 }
@@ -252,7 +252,7 @@ c {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 13.5px;
   letter-spacing: 0.01em;
   padding: 3px 9px;
   border-radius: 999px;
@@ -324,7 +324,7 @@ c {
   transform: rotate(-45deg);
 }
 .top .progress {
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -334,8 +334,6 @@ c {
   grid-template-columns: var(--rail) minmax(0, 1fr);
   align-items: start;
   gap: 0;
-  max-width: 1500px;
-  margin: 0 auto;
 }
 #side {
   position: sticky;
@@ -344,7 +342,7 @@ c {
   overflow-y: auto;
   padding: 18px 16px 40px;
   border-right: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 .column {
   min-width: 0;
@@ -356,7 +354,7 @@ c {
 .rail-search input {
   width: 100%;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   padding: 8px 11px;
   border-radius: 10px;
   border: 1px solid var(--line-strong);
@@ -368,7 +366,7 @@ c {
 }
 .rail-group {
   margin: 18px 0 4px;
-  font-size: 11px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -389,7 +387,7 @@ c {
   border-radius: 7px;
   text-decoration: none;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.35;
 }
 .rail a:hover {
@@ -406,7 +404,7 @@ c {
 }
 .rail a .dot {
   float: right;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ok);
   font-variant-numeric: tabular-nums;
 }
@@ -428,7 +426,7 @@ c {
   display: grid;
   grid-template-columns: minmax(90px, auto) 1fr;
   gap: 4px 14px;
-  font-size: 14px;
+  font-size: 15px;
   margin: 8px 0;
 }
 .kv dt {
@@ -461,7 +459,7 @@ c {
 }
 .segmented button {
   font: inherit;
-  font-size: 13px;
+  font-size: 14.5px;
   padding: 6px 11px;
   background: transparent;
   color: var(--muted);
@@ -491,7 +489,7 @@ c {
 }
 .tabs a {
   padding: 9px 13px;
-  font-size: 14px;
+  font-size: 15px;
   text-decoration: none;
   color: var(--muted);
   border-bottom: 2px solid transparent;
@@ -510,7 +508,7 @@ c {
   font-weight: 500;
 }
 .tabs .count {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -518,7 +516,7 @@ c {
 /* ------------------------------------------------------------ content html */
 
 .prose {
-  max-width: 72ch;
+  max-width: 100ch;
 }
 .prose h2 {
   margin-top: 34px;
@@ -535,7 +533,7 @@ c {
 }
 .prose pre {
   font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.55;
   background: var(--stage);
   border: 1px solid var(--line);
@@ -560,8 +558,8 @@ c {
   border-radius: var(--radius);
   padding: 11px 14px;
   margin: 14px 0;
-  max-width: 72ch;
-  font-size: 14.5px;
+  max-width: none;
+  font-size: 16px;
 }
 .say {
   background: var(--stage);
@@ -578,7 +576,7 @@ c {
 b.h {
   display: block;
   margin-bottom: 3px;
-  font-size: 12px;
+  font-size: 13.5px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
@@ -600,7 +598,7 @@ b.h {
 .tw table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 14px;
+  font-size: 15px;
   min-width: 520px;
 }
 .tw th,
@@ -632,10 +630,10 @@ figure.fig {
   padding: 14px;
 }
 figure.fig figcaption {
-  font-size: 13.5px;
+  font-size: 15.5px;
   color: var(--muted);
   margin-top: 10px;
-  max-width: 72ch;
+  max-width: none;
 }
 .svgw {
   overflow-x: auto;
@@ -700,7 +698,7 @@ figure.fig figcaption {
   gap: 8px;
   align-items: center;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -722,7 +720,7 @@ figure.fig figcaption {
   position: absolute;
   left: 10px;
   bottom: 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   display: flex;
   gap: 10px;
@@ -741,7 +739,7 @@ figure.fig figcaption {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 13.5px;
   cursor: pointer;
   padding: 0;
 }
@@ -777,14 +775,14 @@ figure.fig figcaption {
 }
 .rows .num {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   font-variant-numeric: tabular-nums;
   min-width: 1.6em;
 }
 .rows .row-name {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 16px;
 }
 .rows .tags {
   display: flex;
@@ -813,7 +811,7 @@ figure.fig figcaption {
 .qx > summary::before {
   content: '＋';
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   transition: transform 0.2s var(--ease-enter);
 }
 .qx[open] > summary::before {
@@ -824,13 +822,13 @@ figure.fig figcaption {
 }
 .qx .qt {
   flex: 1;
-  font-size: 15px;
+  font-size: 16.5px;
   font-weight: 500;
 }
 .qx .ans {
   padding: 0 16px 8px 16px;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 16.5px;
 }
 .qx .ans > p:first-child {
   margin-top: 12px;
@@ -872,7 +870,7 @@ dialog.qz::backdrop {
   padding: 10px 12px;
   margin: 7px 0;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 16.5px;
   transition: border-color 0.15s;
 }
 .qz-opt:hover {
@@ -956,6 +954,11 @@ dialog.qz::backdrop {
 .concept3d {
   aspect-ratio: 4 / 3;
 }
+/* a 3D host with no height collapses to a letterbox and the camera frames it wrong */
+.explainer3d {
+  aspect-ratio: 16 / 10;
+  margin-top: 0;
+}
 .stage3d .legend {
   position: absolute;
   left: 12px;
@@ -963,7 +966,7 @@ dialog.qz::backdrop {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .stage3d .legend i {
@@ -978,7 +981,7 @@ dialog.qz::backdrop {
   position: absolute;
   right: 12px;
   top: 10px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   background: color-mix(in oklab, var(--card) 80%, transparent);
   padding: 2px 8px;
@@ -987,7 +990,7 @@ dialog.qz::backdrop {
 }
 .stage3d .fallback {
   padding: 20px;
-  font-size: 13.5px;
+  font-size: 15.5px;
   color: var(--muted);
 }
 
@@ -1001,23 +1004,23 @@ dialog.qz::backdrop {
   margin: 14px 0;
 }
 .story-card .meta {
-  font-size: 11.5px;
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 .story-card h3 {
   margin: 6px 0 8px;
-  font-size: 19px;
+  font-size: 20px;
 }
 
 /* -------------------------------------------------------------- footer bits */
 
 .keys {
   margin-top: 40px;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--muted);
-  max-width: 70ch;
+  max-width: 100ch;
 }
 .stepnav {
   display: flex;
@@ -1075,10 +1078,10 @@ dialog.qz::backdrop {
     padding: 7px 9px;
   }
   h1 {
-    font-size: 27px;
+    font-size: 30px;
   }
   .btn {
-    font-size: 13px;
+    font-size: 14.5px;
     padding: 7px 10px;
   }
   .tabs {
