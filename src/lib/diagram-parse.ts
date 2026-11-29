@@ -38,7 +38,7 @@ export function parseDiagram(svg: string): DiagramModel {
   const texts = [...svg.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)].map((match) => ({
     x: numberAttr(match[1], 'x'),
     y: numberAttr(match[1], 'y'),
-    body: match[2].replace(/<[^>]+>/g, '').trim(),
+    body: decodeEntities(match[2].replace(/<[^>]+>/g, '').trim()),
     cls: textAttr(match[1], 'class'),
   }));
 
@@ -79,6 +79,17 @@ export function parseDiagram(svg: string): DiagramModel {
   else if (nodes.some((node) => !node.label)) problems.push('a box has no label');
 
   return { nodes, edges, labels, problems };
+}
+
+/** The book's SVG text carries XML entities; print the character, not the entity. */
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&amp;/g, '&');
 }
 
 function numberAttr(attrs: string, name: string): number {

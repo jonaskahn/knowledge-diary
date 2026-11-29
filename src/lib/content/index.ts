@@ -208,9 +208,46 @@ export async function loadTopic(id: string): Promise<Topic | undefined> {
   const overlayPath = keyFor(overlayLoaders, id);
   const overlay = overlayPath ? (await overlayLoaders[overlayPath]()).default : undefined;
   if (overlay) overlayCache.set(id, overlay);
-  const merged: Topic = overlay ? { ...base, ...stripUndefined(overlay) } : base;
+  const merged: Topic = overlay ? { ...base, ...extendArrays(base, overlay) } : base;
   topicCache.set(id, merged);
   return merged;
+}
+
+/**
+ * Overlays extend the book's own lists instead of replacing them.
+ *
+ * A plain spread would have silently thrown away every harvested pitfall and
+ * drill as soon as a topic had one authored entry, which is the opposite of
+ * what the overlays are for. Authors write *additional* material, so append and
+ * de-duplicate by text.
+ */
+function extendArrays<T extends object>(base: T, overlay: Partial<T>): Partial<T> {
+  const out: Record<string, unknown> = { ...overlay };
+  const listKeys = ['drills', 'pitfalls', 'keyPoints', 'sayBoxes', 'examples', 'numbers'];
+  for (const key of listKeys) {
+    const mine = (base as Record<string, unknown>)[key];
+    const theirs = out[key];
+    if (!Array.isArray(mine) || !Array.isArray(theirs)) continue;
+    const seen = new Set(mine.map(itemKey));
+    const extra = theirs.filter((item) => {
+      const text = itemKey(item);
+      if (seen.has(text)) return false;
+      seen.add(text);
+      return true;
+    });
+    out[key] = [...(mine as unknown[]), ...extra];
+  }
+  return out as Partial<T>;
+}
+
+function itemKey(value: unknown): string {
+  if (typeof value === 'string') return value.trim().toLowerCase();
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const text = record.body ?? record.symptom ?? record.claim ?? record;
+    return String(text).trim().toLowerCase();
+  }
+  return String(value);
 }
 
 export function cachedTopic(id: string): Topic | undefined {
@@ -240,10 +277,6 @@ export function glossaryOf(t: Topic, overlay?: Overlay): GlossaryTerm[] {
     if (a.kind !== b.kind) return a.kind === 'authored' ? -1 : 1;
     return b.occ - a.occ || a.term.localeCompare(b.term);
   });
-}
-
-function stripUndefined<T extends object>(value: T): Partial<T> {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /* ------------------------------------------------------------ flat helpers */

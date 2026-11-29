@@ -5,20 +5,35 @@
 import { derived, get, writable } from 'svelte/store';
 import { walk, topicList, questionIndex } from '$lib/content';
 
+/** Sections of a skill page, in learning order: see it, name it, compare it,
+ * break it, do it, practise it, test it, then check where you stand. */
 export const TABS = [
   'study',
+  'explainer',
   'glossary',
   'cheat',
-  'explainer',
   'pitfalls',
   'drills',
-  'refs',
   'questions',
   'quiz',
+  'refs',
   'master',
 ] as const;
 
 export type Tab = (typeof TABS)[number];
+
+export const SECTION_LABEL: Record<Tab, string> = {
+  study: 'Overview',
+  explainer: 'Explainer',
+  glossary: 'Glossary',
+  cheat: 'Cheat sheet',
+  pitfalls: 'Pitfalls',
+  drills: 'Drills',
+  questions: 'Questions',
+  quiz: 'Quiz',
+  refs: 'References',
+  master: 'Mastery',
+};
 
 export type RouteKind =
   | 'overview'
