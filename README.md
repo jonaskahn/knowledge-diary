@@ -53,30 +53,48 @@ knowledge/*.json             authored: primer, pitch, probes, pitfalls, drills, 
 | `make knowledge-report` | which topics are authored, which still need work                                              |
 | `make diagrams`         | reports which of the 26 figures can be lifted to 3D                                           |
 
-## The knowledge layer
+## How you study
 
-Each skill is one page in learning order, with a sticky rail that lists every
-section, its size and whether it is done. `#/skill/rag/questions` scrolls to that
-section rather than swapping the view, so deep links and the walk order survive.
+The app is a **learning path**, Duolingo-style, built for re-reading like a diary.
 
-| section         | content                                                                                | source               |
-| --------------- | -------------------------------------------------------------------------------------- | -------------------- |
-| **Overview**    | intro, primer, figures, 60-second answer, likely probes                                | extracted + authored |
-| **Explainer**   | a step-through 3D walk of the key mechanism, or a concept map generated from the prose | authored + derived   |
-| **Glossary**    | definitions taken from `<b>Term:</b> definition` bullets, plus authored ones           | extracted + authored |
-| **Cheat sheet** | every comparison table of the skill with its headings                                  | extracted            |
-| **Pitfalls**    | symptom → cause → detect → fix                                                         | authored + harvested |
-| **Drills**      | things to _do_, tickable, persisted                                                    | authored + harvested |
-| **Questions**   | the book's questions, grouped and filterable                                           | extracted            |
-| **Quiz**        | the book's quiz cards, keyboard driven                                                 | extracted            |
-| **References**  | canonical sources; every quoted number must point here                                 | authored             |
-| **Mastery**     | retrieval + vocabulary + drills + quiz, per skill                                      | computed             |
+- **Path (home)** — all 10 stages. Finished stages fold up; the current one shows its skills as a centred,
+  connected trail of lessons. A **Continue** card always takes you to the next step.
+- **Lesson** — every lesson has the same five steps: **Learn → Example → Check → Interview → Exercise**.
+  Reading column in the middle, step rail on the left, and on the right the picture (or a 3D explainer
+  where motion really helps) plus your notes for that lesson.
+- **Checkpoint** — after each stage: extra exercises from every skill in the stage, each with a sample answer.
+  Write first, then compare, then rate yourself.
+- **Skill page** — the skill's trail plus a **Toolbox**: Glossary, Cheat sheet, Pitfalls (and drills),
+  All questions, References. Nothing from the book is hidden.
+- **Notes and questions** — on any section (Note / Ask). Notes sit in the margin next to the text; open
+  questions wait on the home page until you answer them. All notes: `#/notes`, with backup / restore.
+- **Revise** — finished lessons come back: after 2 days if you rated "Missed a lot", 7 if "Mostly",
+  21 if "Nailed it", 14 if not rated.
+- **Search** — `⌘K` or `/` anywhere, over the book and your notes.
 
-Overlays **extend** the book's lists rather than replacing them, so an authored
-drill is added to the harvested ones and no material is silently dropped.
+Everything you do is stored in `localStorage` under one key (`kh-study-v1`).
 
-Read `knowledge/README.md` before authoring: it has the schema, the voice rules,
-and the list of things the linter rejects.
+### Where lessons come from
+
+| source           | what                                                                               | file                                    |
+| ---------------- | ---------------------------------------------------------------------------------- | --------------------------------------- |
+| the book         | big-picture lesson + core questions in pairs, quiz cards, drills, pitfalls         | `src/content/topics/*.json` (extracted) |
+| overlays         | primer, 60-second pitch, probes, refs, 3D explainer id                             | `knowledge/<topic>.json`                |
+| authored lessons | hand-written lessons with examples and sample answers (replace the automatic ones) | `knowledge/lessons/<topic>.json`        |
+
+The planner is `src/lib/learn/plan.ts` (pure, unit tested). Read `knowledge/lessons/README.md` before writing lessons.
+
+### Routes
+
+```
+#/                         path
+#/skill/<id>[/<tool>]      skill + toolbox (glossary, cheat, pitfalls, questions, refs)
+#/lesson/<id>/<n>[/<step>] lesson, optional step (learn, example, check, interview, exercise)
+#/checkpoint/<stage>       stage checkpoint
+#/notes  #/revise  #/search/<q>
+```
+
+Old links (`#/q/<id>`, `#/compare/<id>`, `#/skill/<id>/<tab>`) still resolve.
 
 ## Trust model
 
@@ -89,15 +107,12 @@ and the list of things the linter rejects.
 
 ## 3D
 
-Eight interactive explainers and four scene types, all under one budget:
-
-| scene          | where       | note                                         |
-| -------------- | ----------- | -------------------------------------------- |
-| platform graph | overview    | ten stages by zone, click to open            |
-| readiness orb  | progress    | fills with questions known                   |
-| concept map    | any skill   | generated from that skill's own prose        |
-| ambient field  | overview    | one draw call, decorative                    |
-| diagram lift   | each figure | opt-in per figure; the SVG stays the default |
+3D is used only where motion shows a mechanism a still picture cannot: the
+**step-through explainers** (event loop, HNSW hops, hash ring, outbox, saga,
+LSM tree, Spring proxy, hybrid retrieval). They appear on the first lesson of
+skills whose overlay names an `explainer`. Everything else is a plain SVG — the
+decorative scenes (platform graph, readiness orb, concept map, ambient field,
+diagram lift) were removed.
 
 `src/lib/three/runtime.ts` is the only place a `WebGLRenderer` is created: one
 loop, one `IntersectionObserver`, DPR ≤ 1.5, paused when hidden, static frame

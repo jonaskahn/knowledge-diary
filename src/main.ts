@@ -1,7 +1,6 @@
 import { mount } from 'svelte';
-import '@fontsource-variable/outfit';
-import '$lib/styles/tokens.css';
-import '$lib/styles/print.css';
+import '$lib/styles/fonts.css';
+import '$lib/styles/app.css';
 import App from './App.svelte';
 
 const target = document.getElementById('app');

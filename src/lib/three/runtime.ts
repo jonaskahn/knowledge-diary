@@ -229,16 +229,16 @@ export function themeColors() {
   return {
     ink: read('--ink', '#17171a'),
     muted: read('--muted', '#5a5a66'),
-    action: read('--action', '#21409a'),
-    onAction: read('--on-action', '#ffffff'),
-    stage: read('--stage', '#f3f4f7'),
-    ground: read('--ground', '#ffffff'),
-    card: read('--card', '#ffffff'),
-    line: read('--line-strong', 'rgba(23,23,26,0.34)'),
+    action: read('--accent', '#ff4f2e'),
+    onAction: read('--accent-ink', '#ffffff'),
+    stage: read('--surface', '#f6f6f5'),
+    ground: read('--bg', '#ffffff'),
+    card: read('--surface', '#f6f6f5'),
+    line: read('--muted', '#74746f'),
     ok: read('--ok', '#1c6847'),
-    warn: read('--warn', '#8a5a00'),
-    bad: read('--bad', '#a4321f'),
-    night: document.documentElement.dataset.theme === 'night',
+    warn: read('--accent', '#ff4f2e'),
+    bad: read('--accent', '#ff4f2e'),
+    night: document.documentElement.dataset.theme === 'dark',
   };
 }
 
@@ -254,11 +254,11 @@ export function theme3d() {
   const night = colors.night;
   return {
     ...colors,
-    surface: cssColor(night ? '#3a3a41' : colors.card, night ? 0x3a3a41 : 0xffffff),
-    surfaceAlt: cssColor(night ? '#2e2e34' : colors.stage, night ? 0x2e2e34 : 0xf3f4f7),
+    surface: cssColor(night ? '#2d2d31' : colors.card, night ? 0x3a3a41 : 0xffffff),
+    surfaceAlt: cssColor(night ? '#232326' : colors.stage, night ? 0x2e2e34 : 0xf3f4f7),
     edge: cssColor(night ? 'rgba(242,242,245,0.5)' : 'rgba(23,23,26,0.4)', night ? 0xa0a0ac : 0x6a6a76),
-    accent: cssColor(colors.action, 0x21409a),
-    accentSoft: cssColor(night ? '#6f8fe8' : '#8fa4dd', night ? 0x6f8fe8 : 0x8fa4dd),
+    accent: cssColor(colors.action, 0xff4f2e),
+    accentSoft: cssColor(night ? '#ff8f7a' : '#ffb3a3', night ? 0xff8f7a : 0xffb3a3),
     text: cssColor(colors.ink, night ? 0xf2f2f5 : 0x17171a),
     textMuted: cssColor(colors.muted, night ? 0xa8a8b2 : 0x5a5a66),
     ok: cssColor(colors.ok, 0x1c6847),

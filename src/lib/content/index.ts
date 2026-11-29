@@ -2,13 +2,12 @@
  * Typed content access.
  *
  * Content is extracted from the book at build time. The shell only loads the small
- * indexes (meta, topic list, question list, walk order); a topic body is a dynamic
+ * indexes (meta, topic list, question list, ); a topic body is a dynamic
  * import, so the first paint never waits for 1.3 MB of prose.
  */
 import metaJson from '$content/meta.json';
 import topicsIndex from '$content/topics.json';
 import questionIndexJson from '$content/questions.json';
-import walkJson from '$content/walk.json';
 
 export type Level = 'b' | 'i' | 'a';
 export type Group = 'core' | 'senior' | 'deep';
@@ -181,7 +180,6 @@ export const topicList = topicsIndex as unknown as {
 }[];
 
 export const questionIndex = questionIndexJson as unknown as QuestionIndexEntry[];
-export const walk = walkJson as unknown as { route: string; label: string; rank: number }[];
 
 export function topicIds(): string[] {
   return topicList.map((t) => t.id);
@@ -299,10 +297,6 @@ export function questionGroups(t: Topic): { id: Group; label: string; questions:
   return (['core', 'senior', 'deep'] as Group[])
     .map((id) => ({ id, label: groups[id], questions: t.questions.filter((q) => q.group === id) }))
     .filter((g) => g.questions.length);
-}
-
-export function walkSteps(): { route: string; label: string }[] {
-  return walk.map(({ route, label }) => ({ route, label }));
 }
 
 /** Topics that must be understood before this one — authored, defaulting to the stage order. */

@@ -1,100 +1,93 @@
 /**
- * Navigation helpers shared by every view: the router store, walk stepping and
- * link building all live here so a view never has to guess a hash format.
+ * Hash router. One place that knows every URL shape.
+ *
+ *   #/                         path (home)
+ *   #/skill/<id>[/<tool>]      skill page, optional toolbox tab
+ *   #/lesson/<id>/<n>[/<step>] lesson n of a skill, optional step
+ *   #/checkpoint/<stage>       stage checkpoint
+ *   #/notes  #/revise  #/search/<q>
+ *
+ * Old links from the previous app (#/q/<id>, #/compare/<id>, #/skill/<id>/<tab>)
+ * still resolve, so bookmarks and the search index keep working.
  */
 import { derived, get, writable } from 'svelte/store';
-import { walk, topicList, questionIndex } from '$lib/content';
+import type { StepId } from '$lib/learn/plan';
 
-/** Sections of a skill page, in learning order: see it, name it, compare it,
- * break it, do it, practise it, test it, then check where you stand. */
-export const TABS = [
-  'study',
-  'explainer',
-  'glossary',
-  'cheat',
-  'pitfalls',
-  'drills',
-  'questions',
-  'quiz',
-  'refs',
-  'master',
-] as const;
+export const TOOLS = ['glossary', 'cheat', 'pitfalls', 'questions', 'refs'] as const;
+export type Tool = (typeof TOOLS)[number];
 
-export type Tab = (typeof TABS)[number];
-
-export const SECTION_LABEL: Record<Tab, string> = {
-  study: 'Overview',
-  explainer: 'Explainer',
+export const TOOL_LABEL: Record<Tool, string> = {
   glossary: 'Glossary',
   cheat: 'Cheat sheet',
   pitfalls: 'Pitfalls',
-  drills: 'Drills',
-  questions: 'Questions',
-  quiz: 'Quiz',
+  questions: 'All questions',
   refs: 'References',
-  master: 'Mastery',
 };
 
+/** old tab names → new tools */
+const LEGACY_TAB: Record<string, Tool> = {
+  glossary: 'glossary',
+  cheat: 'cheat',
+  pitfalls: 'pitfalls',
+  drills: 'pitfalls',
+  questions: 'questions',
+  quiz: 'questions',
+  refs: 'refs',
+};
+
+const STEPS: StepId[] = ['learn', 'example', 'check', 'interview', 'exercise'];
+
 export type RouteKind =
-  | 'overview'
-  | 'stage'
+  | 'home'
   | 'skill'
-  | 'question'
-  | 'compare'
-  | 'quiz'
-  | 'path'
-  | 'decisions'
-  | 'numbers'
-  | 'progress'
-  | 'done'
-  | 'session'
+  | 'lesson'
+  | 'checkpoint'
+  | 'notes'
+  | 'revise'
   | 'search'
+  | 'question'
   | 'notfound';
 
 export interface Route {
   kind: RouteKind;
   id?: string;
-  tab?: Tab;
+  n?: number;
+  tool?: Tool;
+  step?: StepId;
   raw: string;
 }
 
-export function isTab(value: string | undefined): value is Tab {
-  return Boolean(value) && (TABS as readonly string[]).includes(value!);
-}
-
 export function parse(hash: string): Route {
-  const clean = hash.replace(/^#/, '');
-  const parts = clean.split('/').filter(Boolean);
   const raw = hash || '#/';
-  if (!parts.length) return { kind: 'overview', raw };
-  const [head, second, third] = parts;
+  const parts = raw.replace(/^#/, '').split('/').filter(Boolean);
+  if (!parts.length) return { kind: 'home', raw };
+  const [head, a, b, c] = parts;
   switch (head) {
-    case 'stage':
-      return second ? { kind: 'stage', id: second, raw } : { kind: 'notfound', raw };
     case 'skill':
-      return second
-        ? { kind: 'skill', id: second, tab: isTab(third) ? third : 'study', raw }
-        : { kind: 'notfound', raw };
-    case 'q':
-      return second ? { kind: 'question', id: second, raw } : { kind: 'notfound', raw };
-    case 'compare':
-      return second ? { kind: 'compare', id: second, raw } : { kind: 'notfound', raw };
-    case 'quiz':
-      return second ? { kind: 'quiz', id: second, raw } : { kind: 'notfound', raw };
-    case 'path':
-      return { kind: 'path', raw };
-    case 'decisions':
-      return { kind: 'decisions', raw };
-    case 'numbers':
-      return { kind: 'numbers', raw };
-    case 'progress':
-      return { kind: 'progress', raw };
+      if (!a) return { kind: 'notfound', raw };
+      return { kind: 'skill', id: a, tool: b ? LEGACY_TAB[b] : undefined, raw };
+    case 'lesson': {
+      const n = Number(b ?? 0);
+      if (!a || !Number.isInteger(n) || n < 0) return { kind: 'notfound', raw };
+      return { kind: 'lesson', id: a, n, step: STEPS.includes(c as StepId) ? (c as StepId) : undefined, raw };
+    }
+    case 'checkpoint':
+      return a ? { kind: 'checkpoint', id: a, raw } : { kind: 'notfound', raw };
+    case 'notes':
+      return { kind: 'notes', raw };
+    case 'revise':
     case 'done':
-      return { kind: 'done', raw };
-    case 'session':
-      return { kind: 'session', raw };
+      return { kind: 'revise', raw };
     case 'search':
-      return { kind: 'search', id: second ? decodeURIComponent(second) : '', raw };
+      return { kind: 'search', id: a ? decodeURIComponent(a) : '', raw };
+    case 'q':
+      return a ? { kind: 'question', id: a, raw } : { kind: 'notfound', raw };
+    case 'compare':
+      return a ? { kind: 'skill', id: a, tool: 'cheat', raw } : { kind: 'notfound', raw };
+    case 'path':
+    case 'progress':
+    case 'session':
+      return { kind: 'home', raw };
     default:
       return { kind: 'notfound', raw };
   }
@@ -110,72 +103,26 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => route.set(parse(currentHash())));
 }
 
-export function goto(hash: string) {
+export function goto(hash: string, replace = false) {
   if (typeof location === 'undefined') return;
-  if (location.hash === hash) {
+  if (location.hash === hash) return route.set(parse(hash));
+  if (replace) {
+    history.replaceState(null, '', hash);
     route.set(parse(hash));
-    return;
-  }
-  location.hash = hash;
+  } else location.hash = hash;
 }
 
-export function hashOf(...parts: (string | undefined | false)[]): string {
-  return '#/' + parts.filter(Boolean).join('/');
-}
+export const routeKey = derived(route, (r) => `${r.kind}/${r.id ?? ''}/${r.n ?? ''}`);
 
-export function skillHref(id: string, tab?: Tab): string {
-  return hashOf('skill', id, tab);
-}
-
-export function questionHref(id: string): string {
-  return hashOf('q', id);
-}
-
-export const routeKey = derived(route, ($route) => `${$route.kind}/${$route.id ?? ''}/${$route.tab ?? ''}`);
-
-/* -------------------------------------------------------------------- walking */
-
-const steps = walk.map(({ route: stepRoute, label, rank }) => ({ route: stepRoute, label, rank }));
-
-export function walkStep(from: string, direction: 1 | -1) {
-  const base = from.split('?')[0];
-  let at = steps.findIndex((step) => step.route === base);
-  if (at < 0 && base.startsWith('#/skill/')) {
-    const skill = base.replace(/#\/skill\//, '').split('/')[0];
-    at = steps.findIndex((step) => step.route === `#/skill/${skill}`);
-  }
-  if (at < 0) return undefined;
-  return steps[at + direction];
-}
-
-export function walkPosition(from: string): { at: number; total: number; rank: number } {
-  const base = from.split('?')[0];
-  let at = steps.findIndex((step) => step.route === base);
-  let rank = 1;
-  if (at < 0 && base.startsWith('#/skill/')) {
-    const skill = base.replace(/#\/skill\//, '').split('/')[0];
-    at = steps.findIndex((step) => step.route === `#/skill/${skill}`);
-    rank = steps[at]?.rank ?? 1;
-  } else if (at >= 0) rank = steps[at].rank;
-  return { at, total: steps.length, rank };
-}
-
-/* ------------------------------------------------------------------ neighbours */
-
-export function topicMeta(id: string) {
-  return topicList.find((t) => t.id === id);
-}
-
-export function questionMeta(id: string) {
-  return questionIndex.find((q) => q.id === id);
-}
-
-/** Previous and next question inside the same topic, then across topics in walk order. */
-export function neighbourQuestion(id: string, direction: 1 | -1): string | undefined {
-  const at = questionIndex.findIndex((q) => q.id === id);
-  if (at < 0) return undefined;
-  return questionIndex[at + direction]?.id;
-}
+export const skillHref = (id: string, tool?: Tool) => (tool ? `#/skill/${id}/${tool}` : `#/skill/${id}`);
+export const lessonHref = (id: string, n: number, step?: StepId) =>
+  step ? `#/lesson/${id}/${n}/${step}` : `#/lesson/${id}/${n}`;
+export const checkpointHref = (stage: string) => `#/checkpoint/${stage}`;
+/** `topic/n` → href */
+export const keyHref = (key: string) => {
+  const [id, n] = key.split('/');
+  return lessonHref(id, Number(n));
+};
 
 export function currentRoute(): Route {
   return get(route);

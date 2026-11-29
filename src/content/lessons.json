@@ -1,0 +1,10 @@
+{
+  "rag": [
+    "Why RAG exists",
+    "Chunking: how you cut decides what you find",
+    "Hybrid search and reranking",
+    "Evaluating a RAG system",
+    "Debugging and security",
+    "GraphRAG and when RAG is the wrong tool"
+  ]
+}

@@ -1,15 +1,15 @@
 {
-  "name": "Knowledge hub",
+  "name": "Knowledge Hub",
   "short_name": "Knowledge",
-  "description": "A study system for the platform interview: 24 skills, 371 questions, glossaries, pitfalls and drills.",
+  "description": "Your platform-interview study path: short lessons, checks, interview questions, checkpoints and notes.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2efe8",
-  "theme_color": "#21409a",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2321409a'/%3E%3Ccircle cx='160' cy='176' r='40' fill='%23fff'/%3E%3Ccircle cx='352' cy='144' r='34' fill='%23fff' opacity='.75'/%3E%3Ccircle cx='256' cy='352' r='48' fill='%23fff' opacity='.9'/%3E%3Cpath d='M160 176 352 144M160 176l96 176M352 144l-96 208' stroke='%23fff' stroke-opacity='.5' stroke-width='18'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='140' fill='%23111'/%3E%3Ccircle cx='230' cy='256' r='110' fill='%23ff4f2e'/%3E%3C/svg%3E",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -1,160 +1,93 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { route, routeKey } from '$lib/nav';
+  import { study } from '$lib/stores/study';
+  import { outlineSkill } from '$lib/learn';
+  import { stages } from '$lib/content';
   import TopBar from '$lib/ui/TopBar.svelte';
-  import Rail from '$lib/ui/Rail.svelte';
-  import Overview from '$lib/views/Overview.svelte';
-  import Stage from '$lib/views/Stage.svelte';
+  import BottomNav from '$lib/ui/BottomNav.svelte';
+  import SearchPalette from '$lib/ui/SearchPalette.svelte';
+  import Home from '$lib/views/Home.svelte';
   import Skill from '$lib/views/Skill.svelte';
-  import Question from '$lib/views/Question.svelte';
-  import Compare from '$lib/views/Compare.svelte';
-  import QuizRoute from '$lib/views/QuizRoute.svelte';
-  import Path from '$lib/views/Path.svelte';
-  import Decisions from '$lib/views/Decisions.svelte';
-  import Numbers from '$lib/views/Numbers.svelte';
-  import Progress from '$lib/views/Progress.svelte';
-  import Done from '$lib/views/Done.svelte';
-  import Session from '$lib/views/Session.svelte';
-  import SearchRoute from '$lib/views/SearchRoute.svelte';
+  import Lesson from '$lib/views/Lesson.svelte';
+  import Checkpoint from '$lib/views/Checkpoint.svelte';
+  import Notes from '$lib/views/Notes.svelte';
+  import Revise from '$lib/views/Revise.svelte';
+  import Search from '$lib/views/Search.svelte';
+  import QuestionRedirect from '$lib/views/QuestionRedirect.svelte';
   import NotFound from '$lib/views/NotFound.svelte';
-  import { route, routeKey, goto, hashOf, walkStep } from '$lib/nav';
-  import { questionIndex, walk } from '$lib/content';
-  import { progress, rememberRoute, setAccent, setTheme } from '$lib/stores/progress';
 
-  let railOpen = $state(false);
-  let view: HTMLElement;
-
+  let searching = $state(false);
+  let systemDark = $state(typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
   const page = $derived($route);
+  const dark = $derived($study.theme === 'dark' || ($study.theme === 'system' && systemDark));
 
   $effect(() => {
-    const current = $route;
-    rememberRoute(current.raw);
-    railOpen = false;
-    // keep the document title honest for tabs, history and screen readers
-    const label = titleFor(current.kind, current.id);
-    document.title = label ? `${label} · Knowledge hub` : 'Knowledge hub';
-    if (view && current.kind !== 'overview') view.scrollIntoView({ block: 'start' });
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const on = (e: MediaQueryListEvent) => (systemDark = e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
   });
 
   $effect(() => {
-    document.documentElement.dataset.theme = $progress.theme;
-    document.documentElement.dataset.accent = $progress.accent;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a1a1c' : '#ffffff');
   });
 
-  function titleFor(kind: string, id?: string): string {
-    if (kind === 'skill' && id) return questionIndex.find((q) => q.topic === id)?.topic ?? id;
-    if (kind === 'question' && id) return questionIndex.find((q) => q.id === id)?.text ?? id;
-    const map: Record<string, string> = {
-      overview: 'One platform',
-      path: 'Learning path',
-      decisions: 'Decision index',
-      numbers: 'Numbers sheet',
-      progress: 'Progress',
-      done: 'Review queue',
-      session: 'Study session',
-      search: 'Search',
-    };
-    return map[kind] ?? '';
-  }
-
-  onMount(() => {
-    // restore theme preference from the pre-paint script's decision
-    const prefersNight = matchMedia('(prefers-color-scheme: dark)').matches;
-    if (!localStorage.getItem('architect-walk-theme') && prefersNight) setTheme('night');
+  // title + scroll to top on navigation (not when only the lesson step changes)
+  $effect(() => {
+    void $routeKey;
+    const r = $route;
+    const base = 'Knowledge Hub';
+    let label = '';
+    if (r.kind === 'skill' || r.kind === 'lesson') label = outlineSkill(r.id ?? '').name;
+    if (r.kind === 'lesson') label = `${outlineSkill(r.id ?? '').lessons[r.n ?? 0]?.title ?? ''} · ${label}`;
+    if (r.kind === 'checkpoint') label = `Checkpoint · ${stages.find((s) => s.id === r.id)?.name ?? ''}`;
+    if (r.kind === 'notes') label = 'Notes';
+    if (r.kind === 'revise') label = 'Revise';
+    document.title = label ? `${label} · ${base}` : base;
+    if (!r.step && !r.tool) window.scrollTo(0, 0);
   });
 
-  function onKey(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const target = event.target as HTMLElement | null;
-    const typing = target?.closest('input, textarea, select, [contenteditable]');
-    if (event.key === '/' && !typing) {
-      event.preventDefault();
-      document.querySelector<HTMLInputElement>('#rail-search')?.focus();
-      railOpen = true;
-      return;
-    }
-    if (event.key === 'Escape' && railOpen) {
-      railOpen = false;
-      return;
-    }
-    if (typing) return;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      if (target?.closest('.tw, .svgw, pre, .segmented, .tabs, .stage3d, dialog')) return;
-      const next = walkStep(location.hash || '#/', event.key === 'ArrowRight' ? 1 : -1);
-      if (next) {
-        event.preventDefault();
-        goto(next.route);
-      }
+  function onkey(e: KeyboardEvent) {
+    const typing = (e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]');
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      searching = !searching;
+    } else if (e.key === '/' && !typing && !searching) {
+      e.preventDefault();
+      searching = true;
     }
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onkey} />
 
-<TopBar
-  oncontents={() => (railOpen = !railOpen)}
-  onexpand={railOpen}
-  ontoggleTheme={() => setTheme($progress.theme === 'night' ? 'paper' : 'night')}
-  onaccent={(accent) => setAccent(accent)}
-/>
+<a class="sr-only" href="#main">Skip to content</a>
+<TopBar onsearch={() => (searching = true)} {dark} />
 
-<div class="frame">
-  <Rail open={railOpen} onclose={() => (railOpen = false)} />
-  <div class="column">
-    <main id="view" bind:this={view} tabindex="-1">
-      {#key $routeKey}
-        {#if page.kind === 'overview'}
-          <Overview />
-        {:else if page.kind === 'stage'}
-          <Stage id={page.id ?? ''} />
-        {:else if page.kind === 'skill'}
-          <Skill id={page.id ?? ''} tab={page.tab ?? 'study'} />
-        {:else if page.kind === 'question'}
-          <Question id={page.id ?? ''} />
-        {:else if page.kind === 'compare'}
-          <Compare id={page.id ?? ''} />
-        {:else if page.kind === 'quiz'}
-          <QuizRoute id={page.id ?? ''} />
-        {:else if page.kind === 'path'}
-          <Path />
-        {:else if page.kind === 'decisions'}
-          <Decisions />
-        {:else if page.kind === 'numbers'}
-          <Numbers />
-        {:else if page.kind === 'progress'}
-          <Progress />
-        {:else if page.kind === 'done'}
-          <Done />
-        {:else if page.kind === 'session'}
-          <Session />
-        {:else if page.kind === 'search'}
-          <SearchRoute query={page.id ?? ''} />
-        {:else}
-          <NotFound />
-        {/if}
-      {/key}
-    </main>
-    <p class="keys">
-      <strong>Keys:</strong>
-      {#if page.kind === 'question'}
-        arrows move between questions · <kbd>K</kbd> known · <kbd>R</kbd> review · <kbd>Esc</kbd> back to the skill.
-      {:else if page.kind === 'skill'}
-        arrows walk the whole map · <kbd>/</kbd> search · each tab keeps its own scroll position.
-      {:else if page.kind === 'quiz'}
-        number keys choose · <kbd>Enter</kbd> checks · <kbd>Esc</kbd> closes.
-      {:else}
-        arrows walk the map · <kbd>/</kbd> searches the whole book · <kbd>Esc</kbd> closes the contents.
-      {/if}
-    </p>
-  </div>
-</div>
+<main id="main">
+  {#key $routeKey}
+    {#if page.kind === 'home'}
+      <Home />
+    {:else if page.kind === 'skill'}
+      <Skill id={page.id ?? ''} tool={page.tool} />
+    {:else if page.kind === 'lesson'}
+      <Lesson id={page.id ?? ''} n={page.n ?? 0} step={page.step} />
+    {:else if page.kind === 'checkpoint'}
+      <Checkpoint id={page.id ?? ''} />
+    {:else if page.kind === 'notes'}
+      <Notes />
+    {:else if page.kind === 'revise'}
+      <Revise />
+    {:else if page.kind === 'search'}
+      <Search query={page.id ?? ''} />
+    {:else if page.kind === 'question'}
+      <QuestionRedirect id={page.id ?? ''} />
+    {:else}
+      <NotFound />
+    {/if}
+  {/key}
+</main>
 
-<style>
-  kbd {
-    font-family: inherit;
-    font-size: 0.85em;
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
-    padding: 0 4px;
-    background: var(--card);
-  }
-</style>
+<BottomNav onsearch={() => (searching = true)} />
+<SearchPalette bind:open={searching} />

@@ -1,124 +1,155 @@
 <script lang="ts">
-  import { counts, questionIndex, stages, topicList } from '$lib/content';
-  import { progress, PASSES, setPass } from '$lib/stores/progress';
+  import { route } from '$lib/nav';
+  import { study, setTheme, openQuestions, dueList } from '$lib/stores/study';
+  import Icon from './Icon.svelte';
 
   interface Props {
-    oncontents: () => void;
-    ontoggleTheme: () => void;
-    onaccent: (accent: 'blue' | 'green' | 'yellow' | 'ink') => void;
-    onexpand: boolean;
+    onsearch: () => void;
+    dark: boolean;
   }
+  let { onsearch, dark }: Props = $props();
 
-  let { oncontents, ontoggleTheme, onaccent, onexpand }: Props = $props();
+  const due = $derived(dueList($study).length);
+  const open = $derived($openQuestions.length);
+  const kind = $derived($route.kind);
 
-  const known = $derived(Object.keys($progress.known).length);
-
-  const ACCENTS = [
-    { id: 'blue', label: 'Blue' },
-    { id: 'green', label: 'Green' },
-    { id: 'yellow', label: 'Yellow' },
-    { id: 'ink', label: 'Ink' },
-  ] as const;
+  function toggle() {
+    setTheme(dark ? 'light' : 'dark');
+  }
 </script>
 
-<header class="top">
-  <a class="brand" href="#/" aria-label="Knowledge hub, back to the platform map">
-    <span class="mark" aria-hidden="true"></span><span class="wordmark">Knowledge hub</span>
-  </a>
-  <span class="progress">{known} / {questionIndex.length} known</span>
-  <span class="spacer"></span>
-
-  <div class="segmented" role="group" aria-label="Walk depth">
-    {#each Object.entries(PASSES) as [id, pass] (id)}
-      <button
-        type="button"
-        aria-pressed={$progress.pass === id}
-        title={pass.note}
-        onclick={() => setPass(id as 'map' | 'core' | 'all')}
-      >
-        {pass.label}
-      </button>
-    {/each}
+<header class="top no-print">
+  <div class="in">
+    <a class="logo" href="#/"><b></b><span>Knowledge Hub</span></a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#/" aria-current={['home', 'skill', 'lesson', 'checkpoint'].includes(kind) ? 'page' : undefined}>Path</a>
+      <a href="#/revise" aria-current={kind === 'revise' ? 'page' : undefined}>
+        Revise{#if due}<span class="dot">{due}</span>{/if}
+      </a>
+      <a href="#/notes" aria-current={kind === 'notes' ? 'page' : undefined}>
+        Notes{#if open}<span class="dot">{open}</span>{/if}
+      </a>
+    </nav>
+    <button class="search" type="button" onclick={onsearch}>
+      <Icon name="search" /><span>Search skills, notes, questions</span><kbd>⌘K</kbd>
+    </button>
+    <button class="icon-btn" type="button" onclick={toggle} aria-label={dark ? 'Light theme' : 'Dark theme'}>
+      <Icon name={dark ? 'sun' : 'moon'} />
+    </button>
   </div>
-
-  <div class="accents" role="group" aria-label="Accent colour">
-    {#each ACCENTS as accent (accent.id)}
-      <button
-        type="button"
-        class="swatch {accent.id}"
-        aria-label={accent.label}
-        aria-pressed={$progress.accent === accent.id}
-        onclick={() => onaccent(accent.id)}
-      ></button>
-    {/each}
-  </div>
-
-  <a class="btn ghost search" href="#/search" aria-label="Search the whole book">
-    <span class="search-word">Search</span>
-  </a>
-  <button class="btn" type="button" onclick={ontoggleTheme}>
-    {$progress.theme === 'night' ? 'Paper' : 'Night'}
-  </button>
-  <button class="btn contents" type="button" aria-expanded={onexpand} onclick={oncontents}>Contents</button>
 </header>
 
 <style>
-  .accents {
-    display: inline-flex;
-    gap: 4px;
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .in {
+    display: flex;
     align-items: center;
+    gap: 16px;
+    height: var(--top);
+    padding: 0 var(--gutter);
+    max-width: 1464px;
+    margin: 0 auto;
   }
-  .swatch {
-    width: 18px;
-    height: 18px;
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 700 17px var(--display);
+    letter-spacing: -0.02em;
+  }
+  .logo b {
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    border: 1px solid var(--line-strong);
-    cursor: pointer;
-    padding: 0;
-    background: var(--swatch-blue);
+    background: var(--accent);
+    box-shadow: 7px 0 0 -3px var(--ink);
   }
-  .swatch.green {
-    background: var(--swatch-green);
+  .tabs {
+    display: flex;
+    gap: 2px;
+    margin-left: 20px;
   }
-  .swatch.yellow {
-    background: var(--swatch-yellow);
+  .tabs a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    transition:
+      background 0.15s,
+      color 0.15s;
   }
-  .swatch.ink {
-    background: var(--ink);
+  .tabs a:hover {
+    color: var(--ink);
   }
-  .swatch[aria-pressed='true'] {
-    outline: 2px solid var(--action);
-    outline-offset: 2px;
+  .tabs a[aria-current='page'] {
+    background: var(--surface);
+    color: var(--ink);
   }
-  .contents {
-    display: none;
+  .dot {
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 99px;
+    padding: 0 6px;
+    line-height: 17px;
   }
-  .brand {
-    white-space: nowrap;
+  .search {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 8px 14px;
+    width: 320px;
+    color: var(--muted);
+    font-size: 14px;
+    transition: background 0.15s;
   }
-  @media (max-width: 1100px) {
-    .segmented {
+  .search:hover {
+    background: var(--surface2);
+  }
+  kbd {
+    margin-left: auto;
+    font: 12px var(--mono);
+    background: var(--surface2);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface);
+  }
+  .icon-btn:hover {
+    background: var(--surface2);
+  }
+  @media (max-width: 820px) {
+    .tabs,
+    .search span,
+    kbd {
       display: none;
     }
-  }
-  @media (max-width: 800px) {
-    .wordmark {
-      display: none;
-    }
-    .search-word {
-      display: none;
-    }
-    .brand .mark {
-      width: 26px;
-      height: 26px;
-    }
-  }
-  @media (max-width: 960px) {
-    .contents {
-      display: inline-flex;
-    }
-    .accents {
-      display: none;
+    .search {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
     }
   }
 </style>

@@ -12,7 +12,7 @@
  *
  * Bump CACHE when the shell contract changes.
  */
-const CACHE = 'kh-v2';
+const CACHE = 'kh-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './search.json'];
 
 async function precacheShell() {

@@ -13,6 +13,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE ?? 'http://localhost:5173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // use a local Chrome instead of the downloaded one when CHROME_PATH is set
+    launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : undefined,
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

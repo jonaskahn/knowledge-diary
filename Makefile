@@ -38,6 +38,7 @@ data: ## re-extract content, diagrams, indexes and search from the book
 	SOURCE=$(SOURCE) node scripts/extract-content.mjs
 	node scripts/make-diagrams.mjs
 	node scripts/make-indexes.mjs
+	node scripts/make-lessons-index.mjs
 	node scripts/make-search-index.mjs
 	node scripts/check-data.mjs
 
@@ -53,8 +54,9 @@ knowledge-report: ## which topics still need authoring
 diagrams: ## report which figures can be lifted to 3D
 	node scripts/make-diagrams.mjs
 
-indexes: ## rebuild questions.json and walk.json
+indexes: ## rebuild questions.json, walk.json and the lesson title index
 	node scripts/make-indexes.mjs
+	node scripts/make-lessons-index.mjs
 
 search: ## rebuild the search index
 	node scripts/make-search-index.mjs

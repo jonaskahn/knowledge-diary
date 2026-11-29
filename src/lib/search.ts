@@ -103,7 +103,7 @@ export function hrefOf(hit: Hit): string {
     case 'drill':
       return `#/skill/${hit.t}/drills`;
     case 'number':
-      return '#/numbers';
+      return hit.t ? `#/skill/${hit.t}` : '#/';
     default:
       return `#/skill/${hit.t}`;
   }
