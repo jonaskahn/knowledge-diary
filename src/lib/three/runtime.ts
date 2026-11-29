@@ -5,7 +5,7 @@
  * capped, paused when the tab is hidden, a single static frame when the user
  * prefers reduced motion, and disposal that actually releases GPU memory.
  */
-import { ACESFilmicToneMapping, PerspectiveCamera, Scene, WebGLRenderer, type Object3D } from 'three';
+import { Color, NoToneMapping, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer, type Object3D } from 'three';
 
 export interface SceneHandle {
   scene: Scene;
@@ -16,6 +16,20 @@ export interface SceneHandle {
 export interface SceneBuild {
   root: Object3D;
   update?: (delta: number, elapsed: number) => void;
+  /**
+   * Called when the theme changes. Scenes read their palette once at build time,
+   * so without this a Paper/Night toggle would leave stale colours behind.
+   */
+  retint?: () => void;
+  /** Remove DOM listeners a scene attached to its host. */
+  teardown?: () => void;
+  /**
+   * Re-fit the camera after the host changed size. Scenes that frame their
+   * content (all of them, via `framing.ts`) must implement this: at mount time an
+   * off-screen host can measure 0×0, and framing against that aspect crops the
+   * scene forever.
+   */
+  refit?: () => void;
 }
 
 export interface Mounted {
@@ -68,8 +82,10 @@ export function mount3D(
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // No tone mapping: a material set to `--action` must render as that exact
+  // colour, otherwise every scene drifts away from the CSS around it.
+  renderer.toneMapping = NoToneMapping;
+  renderer.outputColorSpace = SRGBColorSpace;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.appendChild(renderer.domElement);
 
@@ -125,6 +141,18 @@ export function mount3D(
     if (!raf && !disposed) raf = requestAnimationFrame(loop);
   }
 
+  // theme switches are rare, so re-reading the palette beat duplicating every
+  // material and light in the runtime
+  const themeTarget = document.documentElement;
+  const themeObserver =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver(() => {
+          built.retint?.();
+          draw(0, elapsed);
+        })
+      : null;
+  themeObserver?.observe(themeTarget, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
+
   const io = new IntersectionObserver(
     (entries) => {
       visible = entries.some((entry) => entry.isIntersecting);
@@ -150,10 +178,18 @@ export function mount3D(
     width = w;
     height = h;
     sizeTo(w, h);
+    built.refit?.();
     draw(0, elapsed);
   }
 
   draw(0, 0);
+  // the first clientWidth/Height can be 0 for a host inside a not-yet-measured
+  // grid, so re-fit once the browser has laid the page out
+  requestAnimationFrame(() => {
+    if (disposed) return;
+    built.refit?.();
+    draw(0, elapsed);
+  });
   if (reduced) {
     mounted.paused = true;
   } else if (!staticMode) {
@@ -165,7 +201,9 @@ export function mount3D(
     disposed = true;
     if (raf) cancelAnimationFrame(raf);
     io.disconnect();
+    themeObserver?.disconnect();
     ro?.disconnect();
+    built.teardown?.();
     document.removeEventListener('visibilitychange', onVisibility);
     scene.traverse((object) => {
       const anyObject = object as Object3D & {
@@ -189,17 +227,44 @@ export function themeColors() {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   return {
-    ink: read('--ink', '#1a1815'),
-    muted: read('--muted', '#5c574e'),
+    ink: read('--ink', '#17171a'),
+    muted: read('--muted', '#5a5a66'),
     action: read('--action', '#21409a'),
     onAction: read('--on-action', '#ffffff'),
-    stage: read('--stage', '#e9e5db'),
-    ground: read('--ground', '#f2efe8'),
-    card: read('--card', '#fbf9f4'),
-    line: read('--line-strong', 'rgba(26,24,21,0.38)'),
+    stage: read('--stage', '#f3f4f7'),
+    ground: read('--ground', '#ffffff'),
+    card: read('--card', '#ffffff'),
+    line: read('--line-strong', 'rgba(23,23,26,0.34)'),
     ok: read('--ok', '#1c6847'),
     warn: read('--warn', '#8a5a00'),
     bad: read('--bad', '#a4321f'),
+    night: document.documentElement.dataset.theme === 'night',
+  };
+}
+
+/**
+ * Scene material set derived from the theme.
+ *
+ * Surfaces are the theme's own card/stage colours; only the accent and the
+ * status colours are saturated, so a scene reads like the page it sits in
+ * instead of like a dark cut-out.
+ */
+export function theme3d() {
+  const colors = themeColors();
+  const night = colors.night;
+  return {
+    ...colors,
+    surface: cssColor(night ? '#3a3a41' : colors.card, night ? 0x3a3a41 : 0xffffff),
+    surfaceAlt: cssColor(night ? '#2e2e34' : colors.stage, night ? 0x2e2e34 : 0xf3f4f7),
+    edge: cssColor(night ? 'rgba(242,242,245,0.5)' : 'rgba(23,23,26,0.4)', night ? 0xa0a0ac : 0x6a6a76),
+    accent: cssColor(colors.action, 0x21409a),
+    accentSoft: cssColor(night ? '#6f8fe8' : '#8fa4dd', night ? 0x6f8fe8 : 0x8fa4dd),
+    text: cssColor(colors.ink, night ? 0xf2f2f5 : 0x17171a),
+    textMuted: cssColor(colors.muted, night ? 0xa8a8b2 : 0x5a5a66),
+    ok: cssColor(colors.ok, 0x1c6847),
+    warn: cssColor(colors.warn, 0x8a5a00),
+    labelBackground: night ? 'rgba(28,28,31,0.86)' : 'rgba(255,255,255,0.9)',
+    night,
   };
 }
 
