@@ -109,7 +109,7 @@
   <Three
     class="stage3d hero3d"
     label="Platform graph: ten stages grouped by zone"
-    hint="click a node"
+    hint="click a node · drag to spin"
     {legend}
     scene={(host, params) =>
       import('$lib/three/PlatformGraph').then((mod) => mod.mount(host, params as { onPick: (id: string) => void }))}

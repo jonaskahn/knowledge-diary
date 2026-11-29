@@ -40,7 +40,7 @@ test.describe('content completeness', () => {
     for (const [id, count] of topics) {
       await page.goto(`/#/skill/${id}/questions`);
       await expect(page.locator('.qx').first()).toBeVisible({ timeout: 15_000 });
-      const groups = page.locator('.tabs ~ * .segmented').first().locator('button');
+      const groups = page.locator('#s-questions .segmented').first().locator('button');
       const total = await groups.count();
       let seen = 0;
       for (let index = 0; index < total; index += 1) {
@@ -105,6 +105,40 @@ test.describe('study material', () => {
     await step.click();
     await expect(page.locator('.step[aria-current="step"]')).toHaveCount(1);
   });
+
+  test('a skill is one page with a section rail instead of tabs', async ({ page }) => {
+    await page.goto('/#/skill/rag');
+    const rail = page.locator('.sectionnav');
+    await expect(rail).toBeVisible();
+    // every section is on the page, in learning order; ids are the route names
+    const sections: [string, string][] = [
+      ['Overview', 'study'],
+      ['Glossary', 'glossary'],
+      ['Cheat sheet', 'cheat'],
+      ['Questions', 'questions'],
+      ['Quiz', 'quiz'],
+      ['Mastery', 'master'],
+    ];
+    for (const [label, id] of sections) {
+      await expect(rail.getByRole('link', { name: new RegExp(`^${label}`) })).toHaveCount(1);
+      await expect(page.locator(`#s-${id}`)).toHaveCount(1);
+    }
+    // the old tab bar is gone
+    await expect(page.locator('.tabs')).toHaveCount(0);
+  });
+
+  test('a section URL scrolls to its section without leaving the page', async ({ page }) => {
+    await page.goto('/#/skill/evdeep/drills');
+    await expect(page.locator('#s-drills')).toBeInViewport();
+    await expect(page.locator('.sectionnav a[aria-current="true"]')).toContainText('Drills');
+  });
+
+  test('overlay drills extend the harvested ones instead of replacing them', async ({ page }) => {
+    await page.goto('/#/skill/evdeep/drills');
+    const drills = page.locator('#s-drills .drill');
+    // two harvested drills plus three authored ones
+    await expect(drills).toHaveCount(5);
+  });
 });
 
 test.describe('navigation and accessibility', () => {
@@ -134,6 +168,21 @@ test.describe('navigation and accessibility', () => {
     await page.getByRole('button', { name: /contents/i }).click();
     await expect(page.locator('#side.open')).toBeVisible();
     await expect(page.locator('#side a').first()).toBeVisible();
+  });
+
+  test('the paper theme is white and the night theme is a dark grey', async ({ page }) => {
+    await page.goto('/#/');
+    const read = () =>
+      page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement);
+        return {
+          ground: style.getPropertyValue('--ground').trim(),
+          card: style.getPropertyValue('--card').trim(),
+        };
+      });
+    expect((await read()).ground).toBe('#ffffff');
+    await page.getByRole('button', { name: 'Night' }).click();
+    await expect.poll(async () => (await read()).ground).toBe('#1c1c1f');
   });
 
   test('quiz answers with the keyboard and records the miss', async ({ page }) => {
