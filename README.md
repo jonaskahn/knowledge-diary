@@ -29,6 +29,7 @@ make doctor      # toolchain check
 make setup       # install deps + git hooks + chromium
 make dev         # http://localhost:5173
 make ci          # exactly what GitHub Actions runs
+make ci-docker   # the same gate, with both test suites inside Docker
 ```
 
 ## Content pipeline
@@ -54,20 +55,25 @@ knowledge/*.json             authored: primer, pitch, probes, pitfalls, drills, 
 
 ## The knowledge layer
 
-Each skill page is a set of tabs, not just a question list:
+Each skill is one page in learning order, with a sticky rail that lists every
+section, its size and whether it is done. `#/skill/rag/questions` scrolls to that
+section rather than swapping the view, so deep links and the walk order survive.
 
-| tab             | content                                                                                | source               |
+| section         | content                                                                                | source               |
 | --------------- | -------------------------------------------------------------------------------------- | -------------------- |
-| **Study**       | intro, primer, figures, comparison tables, 60-second answer, likely probes             | extracted + authored |
+| **Overview**    | intro, primer, figures, 60-second answer, likely probes                                | extracted + authored |
+| **Explainer**   | a step-through 3D walk of the key mechanism, or a concept map generated from the prose | authored + derived   |
 | **Glossary**    | definitions taken from `<b>Term:</b> definition` bullets, plus authored ones           | extracted + authored |
 | **Cheat sheet** | every comparison table of the skill with its headings                                  | extracted            |
-| **Explainer**   | a step-through 3D walk of the key mechanism, or a concept map generated from the prose | authored + derived   |
 | **Pitfalls**    | symptom → cause → detect → fix                                                         | authored + harvested |
 | **Drills**      | things to _do_, tickable, persisted                                                    | authored + harvested |
-| **References**  | canonical sources; every quoted number must point here                                 | authored             |
 | **Questions**   | the book's questions, grouped and filterable                                           | extracted            |
 | **Quiz**        | the book's quiz cards, keyboard driven                                                 | extracted            |
+| **References**  | canonical sources; every quoted number must point here                                 | authored             |
 | **Mastery**     | retrieval + vocabulary + drills + quiz, per skill                                      | computed             |
+
+Overlays **extend** the book's lists rather than replacing them, so an authored
+drill is added to the harvested ones and no material is silently dropped.
 
 Read `knowledge/README.md` before authoring: it has the schema, the voice rules,
 and the list of things the linter rejects.
@@ -108,6 +114,17 @@ assets cache-first, and falls back to the cached shell for navigations. Result:
 the whole site opens with no network once visited, and the 3D scenes degrade to
 their text equivalents when a lazy chunk is not cached. `manifest.webmanifest`
 makes it installable.
+
+## Tests
+
+Both suites run in Docker against a pinned Playwright image, so no local browser
+install is needed and CI, Docker and a laptop all use the same Chromium:
+
+```bash
+make test-docker   # vitest, in the container
+make e2e-docker    # playwright desktop + mobile, in the container
+make ci-docker     # lint, typecheck, build, budgets and both suites
+```
 
 ## Deploy
 
