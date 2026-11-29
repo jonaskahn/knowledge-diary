@@ -1,6 +1,7 @@
 <script lang="ts">
   import { study, updateNote, deleteNote, exportJson, importJson, ago, type Note } from '$lib/stores/study';
   import { outlineSkill } from '$lib/learn';
+  import { openNote } from '$lib/stores/ui';
   import Icon from '$lib/ui/Icon.svelte';
 
   let filter = $state<'all' | 'open' | 'notes'>('all');
@@ -23,15 +24,6 @@
     }
     return [...map.entries()];
   });
-
-  function href(ref: string) {
-    const [kind, rest = ''] = ref.split(':');
-    const [base, step] = rest.split('#');
-    if (kind === 'lesson') return `#/lesson/${base}${step ? '/' + step : ''}`;
-    if (kind === 'skill') return `#/skill/${base}`;
-    if (kind === 'checkpoint') return `#/checkpoint/${base}`;
-    return '#/';
-  }
 
   function download() {
     const blob = new Blob([exportJson()], { type: 'application/json' });
@@ -94,10 +86,11 @@
               <span>{n.kind === 'question' ? (n.resolved ? 'Answered' : 'Open question') : 'Note'}</span>
               <time>{ago(n.updated)}</time>
             </header>
+            {#if n.quote}<q>{n.quote}</q>{/if}
             <p>{n.text}</p>
             {#if n.answer}<p class="ans"><b>Answer.</b> {n.answer}</p>{/if}
             <footer>
-              <a href={href(n.ref)}>{n.where}</a>
+              <button class="go" type="button" onclick={() => openNote(n)}>{n.where}</button>
               <span class="acts">
                 {#if n.kind === 'question'}
                   <button type="button" onclick={() => updateNote(n.id, { resolved: !n.resolved })}>
@@ -207,7 +200,19 @@
     font-weight: 500;
     align-items: center;
   }
-  footer a {
+  q {
+    display: block;
+    quotes: none;
+    font-size: 13px;
+    padding-left: 10px;
+    box-shadow: inset 2px 0 0 currentColor;
+    opacity: 0.75;
+  }
+  .go {
+    text-align: left;
+    font-size: 12px;
+  }
+  footer .go {
     opacity: 0.75;
     text-decoration: underline;
     text-underline-offset: 3px;

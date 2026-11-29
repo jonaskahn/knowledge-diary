@@ -1,5 +1,6 @@
 <script lang="ts">
   import { route } from '$lib/nav';
+  import { drawer, openDrawer, closeDrawer, pageScope } from '$lib/stores/ui';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -7,12 +8,19 @@
   }
   let { onsearch }: Props = $props();
   const kind = $derived($route.kind);
+  const scope = $derived(pageScope($route));
 </script>
 
 <nav class="bnav no-print" aria-label="Main">
   <a href="#/" class:on={['home', 'skill', 'lesson', 'checkpoint'].includes(kind)}><Icon name="path" />Path</a>
   <a href="#/revise" class:on={kind === 'revise'}><Icon name="redo" />Revise</a>
-  <a href="#/notes" class:on={kind === 'notes'}><Icon name="note" />Notes</a>
+  {#if scope}
+    <button type="button" class:on={$drawer.open} onclick={() => ($drawer.open ? closeDrawer() : openDrawer())}>
+      <Icon name="note" />Notes
+    </button>
+  {:else}
+    <a href="#/notes" class:on={kind === 'notes'}><Icon name="note" />Notes</a>
+  {/if}
   <button type="button" onclick={onsearch}><Icon name="search" />Search</button>
 </nav>
 

@@ -52,10 +52,19 @@ test.describe('lesson', () => {
 
   test('notes and questions are saved and listed', async ({ page }) => {
     await page.goto('/#/lesson/rag/0');
-    await page.getByRole('button', { name: 'Ask a question' }).click();
-    await page.locator('.composer textarea').fill('Is 15% overlap a rule?');
-    await page.locator('.composer').getByRole('button', { name: 'Save' }).click();
-    await expect(page.locator('.aside .note.q')).toContainText('15% overlap');
+    await page.evaluate(() => {
+      const el = document.querySelector('#s-learn .key')!;
+      el.scrollIntoView({ block: 'center' });
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      getSelection()!.addRange(range);
+    });
+    await page.locator('.bar button', { hasText: 'Ask' }).click();
+    await page.locator('.drawer .composer textarea').fill('Is 15% overlap a rule?');
+    await page.locator('.drawer .composer').getByRole('button', { name: 'Save' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.aside .note.q').first()).toContainText('15% overlap');
+    await expect(page.locator('.aside .add')).toHaveCount(0);
     await page.goto('/#/notes');
     await expect(page.locator('.note.q')).toContainText('15% overlap');
     await page.reload();
@@ -94,4 +103,50 @@ test('search palette opens with the keyboard', async ({ page }) => {
   await page.keyboard.press('/');
   await page.locator('dialog input').fill('reranker');
   await expect(page.locator('dialog li').first()).toBeVisible();
+});
+
+test.describe('notes on the page', () => {
+  test('a figure opens full size in a modal', async ({ page }) => {
+    await page.goto('/#/lesson/rag/1');
+    await page.locator('.zoom').first().click();
+    await expect(page.locator('dialog.modal[open] .big svg')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.modal[open]')).toHaveCount(0);
+  });
+
+  test('the Notes button opens the notes of this page', async ({ page, isMobile }) => {
+    await page.goto('/#/lesson/rag/1');
+    const button = isMobile ? page.locator('.bnav button', { hasText: 'Notes' }) : page.locator('.tabs .tab');
+    await button.click();
+    await expect(page.locator('.drawer')).toBeVisible();
+    await expect(page.locator('.drawer h2')).toContainText('Chunking');
+  });
+
+  test('select text, note it, then jump back to it', async ({ page }) => {
+    await page.goto('/#/lesson/rag/1');
+    await page.locator('#s-learn .key').first().waitFor();
+    await page.evaluate(() => {
+      const el = document.querySelector('#s-example .story p')!;
+      el.scrollIntoView({ block: 'center' });
+      const range = document.createRange();
+      range.selectNodeContents(el.firstChild!);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    await page.locator('.bar button', { hasText: 'Note' }).click();
+    await expect(page.locator('.drawer .composer q')).toContainText('Cut a cookbook');
+    await page.locator('.drawer .composer textarea').fill('Remember the cookbook');
+    await page.locator('.drawer .composer').getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.drawer .note q')).toContainText('Cut a cookbook');
+
+    // from the notes page, a click opens the lesson and highlights the quote
+    await page.goto('/#/notes');
+    await page.locator('.note .go').first().click();
+    await expect(page).toHaveURL(/#\/lesson\/rag\/1$/);
+    await expect
+      .poll(() =>
+        page.evaluate(() => (CSS as unknown as { highlights: Map<string, unknown> }).highlights.has('kh-note')),
+      )
+      .toBe(true);
+  });
 });

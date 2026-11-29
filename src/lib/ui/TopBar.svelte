@@ -1,6 +1,7 @@
 <script lang="ts">
   import { route } from '$lib/nav';
   import { study, setTheme, openQuestions, dueList } from '$lib/stores/study';
+  import { drawer, openDrawer, closeDrawer, pageScope } from '$lib/stores/ui';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -12,6 +13,8 @@
   const due = $derived(dueList($study).length);
   const open = $derived($openQuestions.length);
   const kind = $derived($route.kind);
+  const scope = $derived(pageScope($route));
+  const toggleNotes = () => ($drawer.open ? closeDrawer() : openDrawer());
 
   function toggle() {
     setTheme(dark ? 'light' : 'dark');
@@ -26,9 +29,15 @@
       <a href="#/revise" aria-current={kind === 'revise' ? 'page' : undefined}>
         Revise{#if due}<span class="dot">{due}</span>{/if}
       </a>
-      <a href="#/notes" aria-current={kind === 'notes' ? 'page' : undefined}>
-        Notes{#if open}<span class="dot">{open}</span>{/if}
-      </a>
+      {#if scope}
+        <button type="button" class="tab" aria-pressed={$drawer.open} onclick={toggleNotes} title="Notes on this page">
+          <Icon name="note" size={16} />Notes{#if open}<span class="dot">{open}</span>{/if}
+        </button>
+      {:else}
+        <a href="#/notes" aria-current={kind === 'notes' ? 'page' : undefined}>
+          Notes{#if open}<span class="dot">{open}</span>{/if}
+        </a>
+      {/if}
     </nav>
     <button class="search" type="button" onclick={onsearch}>
       <Icon name="search" /><span>Search skills, notes, questions</span><kbd>⌘K</kbd>
@@ -76,7 +85,8 @@
     gap: 2px;
     margin-left: 20px;
   }
-  .tabs a {
+  .tabs a,
+  .tabs .tab {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -89,10 +99,12 @@
       background 0.15s,
       color 0.15s;
   }
-  .tabs a:hover {
+  .tabs a:hover,
+  .tabs .tab:hover {
     color: var(--ink);
   }
-  .tabs a[aria-current='page'] {
+  .tabs a[aria-current='page'],
+  .tabs .tab[aria-pressed='true'] {
     background: var(--surface);
     color: var(--ink);
   }

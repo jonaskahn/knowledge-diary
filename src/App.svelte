@@ -6,6 +6,8 @@
   import TopBar from '$lib/ui/TopBar.svelte';
   import BottomNav from '$lib/ui/BottomNav.svelte';
   import SearchPalette from '$lib/ui/SearchPalette.svelte';
+  import NotesDrawer from '$lib/ui/NotesDrawer.svelte';
+  import SelectionNote from '$lib/ui/SelectionNote.svelte';
   import Home from '$lib/views/Home.svelte';
   import Skill from '$lib/views/Skill.svelte';
   import Lesson from '$lib/views/Lesson.svelte';
@@ -91,3 +93,5 @@
 
 <BottomNav onsearch={() => (searching = true)} />
 <SearchPalette bind:open={searching} />
+<NotesDrawer />
+<SelectionNote />

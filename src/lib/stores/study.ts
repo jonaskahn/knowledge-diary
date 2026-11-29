@@ -18,6 +18,10 @@ export interface Note {
   topic?: string;
   kind: 'note' | 'question';
   text: string;
+  /** the text you selected when you wrote the note */
+  quote?: string;
+  /** id of the element the quote lives in (a lesson step, an exercise…) */
+  anchor?: string;
   answer?: string;
   resolved?: boolean;
   created: number;
@@ -112,7 +116,7 @@ function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
-export function addNote(note: Pick<Note, 'ref' | 'where' | 'kind' | 'text' | 'topic'>): string {
+export function addNote(note: Pick<Note, 'ref' | 'where' | 'kind' | 'text' | 'topic' | 'quote' | 'anchor'>): string {
   const id = uid();
   const now = Date.now();
   study.update((s) => ({ ...s, notes: [{ ...note, id, created: now, updated: now }, ...s.notes] }));

@@ -62,7 +62,7 @@
       </div>
 
       {#each items as item, i (item.id)}
-        <section class="ex">
+        <section class="ex" id={`cp-${item.id.replace(/[^a-z0-9-]/gi, '-')}`}>
           <div class="ex-top">
             <span class="tag" class:acc={!$study.rating[item.id]}>{i + 1} · {item.kind}</span>
             <a class="muted skill" href={skillHref(item.topic)}>{outlineSkill(item.topic).name}</a>

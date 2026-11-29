@@ -140,6 +140,15 @@ pre code {
   }
 }
 
+/* text a note points to, flashed after "jump to note" */
+::highlight(kh-note) {
+  background-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: inherit;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 /* ------------------------------------------------------------ primitives */
 .btn {
   display: inline-flex;

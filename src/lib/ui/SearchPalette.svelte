@@ -3,7 +3,8 @@
   import { goto } from '$lib/nav';
   import { KIND_LABEL, hrefOf, search } from '$lib/search';
   import type { Hit } from '$lib/search-types';
-  import { study } from '$lib/stores/study';
+  import { study, type Note } from '$lib/stores/study';
+  import { openNote } from '$lib/stores/ui';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -16,7 +17,7 @@
   let input = $state<HTMLInputElement>();
   // svelte-ignore state_referenced_locally
   let query = $state(initial);
-  let results = $state<{ href: string; title: string; kind: string; sub: string }[]>([]);
+  let results = $state<{ href: string; title: string; kind: string; sub: string; note?: Note }[]>([]);
   let at = $state(0);
   let timer: ReturnType<typeof setTimeout>;
 
@@ -34,6 +35,7 @@
       .filter((n) => n.text.toLowerCase().includes(needle) || (n.answer ?? '').toLowerCase().includes(needle))
       .slice(0, 5)
       .map((n) => ({
+        note: n,
         href: noteHref(n.ref),
         title: n.text,
         kind: n.kind === 'question' ? 'My question' : 'My note',
@@ -72,9 +74,10 @@
     }, 80);
   }
 
-  function pick(href: string) {
+  function pick(href: string, note?: Note) {
     open = false;
-    goto(href);
+    if (note) openNote(note);
+    else goto(href);
   }
 
   function onkey(e: KeyboardEvent) {
@@ -84,7 +87,7 @@
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       at = Math.max(0, at - 1);
-    } else if (e.key === 'Enter' && results[at]) pick(results[at].href);
+    } else if (e.key === 'Enter' && results[at]) pick(results[at].href, results[at].note);
   }
 </script>
 
@@ -112,7 +115,7 @@
               class:on={i === at}
               onclick={(e) => {
                 e.preventDefault();
-                pick(r.href);
+                pick(r.href, r.note);
               }}
               onmouseenter={() => (at = i)}
             >

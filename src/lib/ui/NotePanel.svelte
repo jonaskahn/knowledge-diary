@@ -1,9 +1,5 @@
 <script lang="ts" module>
-  export interface Compose {
-    ref: string;
-    where: string;
-    kind: 'note' | 'question';
-  }
+  export type { Compose } from '$lib/stores/ui';
 </script>
 
 <script lang="ts">
@@ -12,6 +8,7 @@
    * sticky-note yellow; questions stay marked until you answer them.
    */
   import { study, addNote, updateNote, deleteNote, notesFor, ago, type Note } from '$lib/stores/study';
+  import { openNote, type Compose } from '$lib/stores/ui';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -34,13 +31,17 @@
     if (compose) requestAnimationFrame(() => field?.focus());
   });
 
-  function start(kind: 'note' | 'question') {
-    compose = { ref, where, kind };
-  }
-
   function save() {
     if (!compose || !text.trim()) return;
-    addNote({ ref: compose.ref, where: compose.where, kind: compose.kind, text: text.trim(), topic });
+    addNote({
+      ref: compose.ref,
+      where: compose.where,
+      kind: compose.kind,
+      text: text.trim(),
+      topic,
+      quote: compose.quote,
+      anchor: compose.anchor,
+    });
     text = '';
     compose = null;
   }
@@ -100,7 +101,15 @@
           </button>
         </div>
       {:else}
-        <p>{n.text}</p>
+        <button
+          class="body"
+          type="button"
+          onclick={() => openNote(n)}
+          title={n.quote ? 'Show the text in the page' : 'Go to this place'}
+        >
+          {#if n.quote}<q class="no-quote">{n.quote}</q>{/if}
+          <span class="txt">{n.text}</span>
+        </button>
       {/if}
       {#if n.kind === 'question'}
         {#if n.answer}<p class="ans"><b>Answer.</b> {n.answer}</p>{/if}
@@ -134,6 +143,7 @@
         <span class="eyebrow">{compose.kind === 'question' ? 'New question' : 'New note'}</span>
         <span class="muted where">{compose.where}</span>
       </div>
+      {#if compose.quote}<q class="cq no-quote">{compose.quote}</q>{/if}
       <textarea
         bind:this={field}
         bind:value={text}
@@ -148,10 +158,9 @@
       </div>
     </div>
   {:else}
-    <div class="adds">
-      <button class="add" type="button" onclick={() => start('note')}><Icon name="note" /> Add note</button>
-      <button class="add" type="button" onclick={() => start('question')}><Icon name="help" /> Ask a question</button>
-    </div>
+    {#if !notes.length}
+      <p class="empty">Select any text on the page to add a note or ask a question about it.</p>
+    {/if}
   {/if}
 </div>
 
@@ -205,6 +214,40 @@
     margin: 0;
     white-space: pre-wrap;
   }
+  .body {
+    display: block;
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    border-radius: 6px;
+  }
+  .body:hover .txt {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .txt {
+    white-space: pre-wrap;
+  }
+  q {
+    display: block;
+    quotes: none;
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 2px 0 2px 10px;
+    margin: 2px 0 6px;
+    box-shadow: inset 2px 0 0 currentColor;
+    opacity: 0.75;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cq {
+    margin-top: 8px;
+    color: var(--ink2);
+  }
   .ans {
     margin-top: 8px;
     color: var(--ink2);
@@ -243,6 +286,9 @@
     gap: 8px;
     align-items: baseline;
   }
+  .ctop .eyebrow {
+    white-space: nowrap;
+  }
   .where {
     font-size: 12px;
     text-align: right;
@@ -251,26 +297,9 @@
     font-size: 12px;
     margin-right: auto;
   }
-  .adds {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .add {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
+  .empty {
+    font-size: 13px;
     color: var(--muted);
-    font-size: 14px;
-    box-shadow: inset 0 0 0 1.5px var(--surface2);
-    transition:
-      color 0.15s,
-      box-shadow 0.15s;
-  }
-  .add:hover {
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--muted);
+    margin: 0;
   }
 </style>

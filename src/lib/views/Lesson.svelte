@@ -14,7 +14,7 @@
   import { checkpointHref, goto, lessonHref, skillHref } from '$lib/nav';
   import Quiz from '$lib/ui/Quiz.svelte';
   import AnswerBox from '$lib/ui/AnswerBox.svelte';
-  import NotePanel, { type Compose } from '$lib/ui/NotePanel.svelte';
+  import NotePanel from '$lib/ui/NotePanel.svelte';
   import Figure from '$lib/ui/Figure.svelte';
   import Explainer from '$lib/ui/Explainer.svelte';
   import Icon from '$lib/ui/Icon.svelte';
@@ -28,7 +28,6 @@
 
   let skill = $state<LoadedSkill | undefined>();
   let failed = $state(false);
-  let compose = $state<Compose | null>(null);
   let active = $state<StepId>('learn');
   let copied = $state<string | null>(null);
 
@@ -120,11 +119,6 @@
       io?.disconnect();
     };
   });
-
-  function note(section: StepId, kind: 'note' | 'question') {
-    compose = { ref: `${ref}#${section}`, where: `${where} · ${STEP_LABEL[section]}`, kind };
-    document.querySelector('.aside')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
 
   async function copyLink(section: StepId) {
     const url = `${location.origin}${location.pathname}${lessonHref(id, n, section)}`;
@@ -253,7 +247,7 @@
       {/if}
       <div class="notes">
         <h3>Notes and questions</h3>
-        <NotePanel {ref} {where} topic={id} bind:compose />
+        <NotePanel {ref} {where} topic={id} />
       </div>
     </aside>
   </div>
@@ -261,10 +255,6 @@
 
 {#snippet tools(section: StepId)}
   <div class="tools no-print">
-    <button class="tbtn" type="button" onclick={() => note(section, 'note')}><Icon name="note" size={16} />Note</button>
-    <button class="tbtn" type="button" onclick={() => note(section, 'question')}>
-      <Icon name="help" size={16} />Ask
-    </button>
     <button class="tbtn" type="button" onclick={() => copyLink(section)} aria-label="Copy link to this step">
       <Icon name={copied === section ? 'check' : 'link'} size={16} />
     </button>
