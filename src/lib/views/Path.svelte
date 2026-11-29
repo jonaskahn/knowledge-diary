@@ -27,14 +27,13 @@
     return { known, total, ratio: total ? known / total : 0 };
   }
 
-  /** Prerequisite depth: a topic is "ready" when the topics before it in its stage are done. */
+  /** A topic is "ready" when the skill before it in its stage is mostly done. */
   function ready(topicId: string): boolean {
     const stage = stages.find((s) => s.skills.some(([id]) => id === topicId));
     if (!stage) return true;
     const at = stage.skills.findIndex(([id]) => id === topicId);
     if (at <= 0) return true;
-    const before = stage.skills[at - 1][0];
-    const stats = byTopic.get(before);
+    const stats = byTopic.get(stage.skills[at - 1][0]);
     return Boolean(stats && stats.total > 0 && stats.known / stats.total > 0.6);
   }
 </script>
@@ -136,16 +135,22 @@
     text-decoration: none;
     padding: 7px 9px;
     border-radius: 8px;
-    border-left: 2px solid transparent;
   }
   .skills a:hover {
     background: var(--hover);
   }
-  .skills li.ready a {
-    border-left-color: var(--ok);
-  }
   .skills .name {
     font-size: 14.5px;
+  }
+  .skills li.ready .name::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    vertical-align: middle;
   }
   .skills .meta {
     font-size: 12px;

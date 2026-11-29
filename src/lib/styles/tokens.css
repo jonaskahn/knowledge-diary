@@ -385,13 +385,12 @@ c {
 }
 .rail a {
   display: block;
-  padding: 5px 8px;
+  padding: 5px 10px;
   border-radius: 7px;
   text-decoration: none;
   color: var(--muted);
   font-size: 13.5px;
   line-height: 1.35;
-  border-left: 2px solid transparent;
 }
 .rail a:hover {
   background: var(--hover);
@@ -403,7 +402,6 @@ c {
 .rail a[aria-current] {
   color: var(--ink);
   background: var(--stage);
-  border-left-color: var(--action);
   font-weight: 500;
 }
 .rail a .dot {
