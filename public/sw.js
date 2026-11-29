@@ -12,8 +12,8 @@
  *
  * Bump CACHE when the shell contract changes.
  */
-const CACHE = 'kh-v3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './search.json'];
+const CACHE = 'kd-v1';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './logo.svg', './search.json'];
 
 async function precacheShell() {
   const cache = await caches.open(CACHE);
