@@ -23,7 +23,7 @@
 
 <header class="top no-print">
   <div class="in">
-    <a class="logo" href="#/"><b></b><span>Knowledge Hub</span></a>
+    <a class="logo" href="#/"><b></b><span>Knowledge Diary</span></a>
     <nav class="tabs" aria-label="Main">
       <a href="#/" aria-current={['home', 'skill', 'lesson', 'checkpoint'].includes(kind) ? 'page' : undefined}>Path</a>
       <a href="#/revise" aria-current={kind === 'revise' ? 'page' : undefined}>
@@ -74,11 +74,21 @@
     letter-spacing: -0.02em;
   }
   .logo b {
+    position: relative;
     width: 20px;
     height: 20px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: var(--accent);
-    box-shadow: 7px 0 0 -3px var(--ink);
+  }
+  .logo b::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 0;
+    width: 2.5px;
+    height: 20px;
+    border-radius: 2px;
+    background: var(--ink);
   }
   .tabs {
     display: flex;

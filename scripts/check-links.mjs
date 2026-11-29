@@ -35,7 +35,7 @@ const results = await Promise.all(
         method: 'GET',
         redirect: 'follow',
         signal: controller.signal,
-        headers: { 'user-agent': 'knowledge-hub link check' },
+        headers: { 'user-agent': 'knowledge-diary link check' },
       });
       return { url, status: response.status, owners };
     } catch (error) {

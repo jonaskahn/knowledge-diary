@@ -39,7 +39,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: build for the project page
-        run: BASE=/knowledge-hub/ pnpm build
+        run: BASE=/knowledge-diary/ pnpm build
 
       - uses: actions/configure-pages@v5
 

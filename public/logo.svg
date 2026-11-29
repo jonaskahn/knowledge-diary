@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Knowledge Diary">
+  <rect width="512" height="512" rx="128" fill="#111111" />
+  <rect x="112" y="160" width="18" height="192" rx="9" fill="#f6f6f5" />
+  <circle cx="272" cy="256" r="96" fill="#ff4f2e" />
+</svg>

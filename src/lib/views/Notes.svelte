@@ -29,7 +29,7 @@
     const blob = new Blob([exportJson()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `knowledge-hub-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `knowledge-diary-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -38,7 +38,7 @@
     const file = (e.currentTarget as HTMLInputElement).files?.[0];
     if (!file) return;
     if (!confirm('Replace everything in this browser with the backup?')) return;
-    message = importJson(await file.text()) ? 'Backup restored.' : 'That file is not a Knowledge Hub backup.';
+    message = importJson(await file.text()) ? 'Backup restored.' : 'That file is not a Knowledge Diary backup.';
   }
 </script>
 

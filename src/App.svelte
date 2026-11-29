@@ -39,7 +39,7 @@
   $effect(() => {
     void $routeKey;
     const r = $route;
-    const base = 'Knowledge Hub';
+    const base = 'Knowledge Diary';
     let label = '';
     if (r.kind === 'skill' || r.kind === 'lesson') label = outlineSkill(r.id ?? '').name;
     if (r.kind === 'lesson') label = `${outlineSkill(r.id ?? '').lessons[r.n ?? 0]?.title ?? ''} · ${label}`;

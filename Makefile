@@ -102,8 +102,8 @@ clean: ## remove build output and caches
 	rm -rf dist node_modules/.vite .svelte-kit test-results playwright-report
 
 gh-init: ## create the GitHub repo, push, and enable Pages
-	@test -n "$$(git remote get-url origin 2>/dev/null)" && echo "origin already set" || gh repo create jonaskahn/knowledge-hub --public --source=. --remote=origin --push
-	@gh api -X POST repos/jonaskahn/knowledge-hub/pages -f build_type=workflow >/dev/null 2>&1 && echo "pages: workflow build enabled" || echo "pages: already configured"
+	@test -n "$$(git remote get-url origin 2>/dev/null)" && echo "origin already set" || gh repo create jonaskahn/knowledge-diary --public --source=. --remote=origin --push
+	@gh api -X POST repos/jonaskahn/knowledge-diary/pages -f build_type=workflow >/dev/null 2>&1 && echo "pages: workflow build enabled" || echo "pages: already configured"
 
 links: ## report unreachable reference URLs (never fails)
 	node scripts/check-links.mjs
