@@ -3,16 +3,15 @@
  */
 import {
   AmbientLight,
-  Color,
+  DirectionalLight,
   Group,
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PointLight,
   TorusGeometry,
 } from 'three';
-import { cssColor, mount3D, type Mounted } from './runtime';
+import { mount3D, theme3d, type Mounted } from './runtime';
 
 export async function mount(
   host: HTMLElement,
@@ -21,37 +20,49 @@ export async function mount(
   const getRatio = params.getRatio;
   return mount3D(host, ({ scene, camera }) => {
     const root = new Group();
-    const style = getComputedStyle(document.documentElement);
-    const action = cssColor(style.getPropertyValue('--action'), 0x21409a);
-    const muted = cssColor(style.getPropertyValue('--muted'), 0x5c574e);
-    const ok = cssColor(style.getPropertyValue('--ok'), 0x1c6847);
+    let paint = theme3d();
 
-    scene.add(new AmbientLight(0xffffff, 1.2));
-    const light = new PointLight(0xffffff, 14, 22);
-    light.position.set(2.4, 3, 3);
-    root.add(light);
+    scene.add(new AmbientLight(0xffffff, paint.night ? 1.4 : 1.2));
+    const key = new DirectionalLight(0xffffff, paint.night ? 2.2 : 1.7);
+    key.position.set(2.4, 3.4, 3.4);
+    root.add(key);
+    const rim = new DirectionalLight(0xffffff, 0.6);
+    rim.position.set(-3, -2, -3);
+    root.add(rim);
 
-    const core = new Mesh(
-      new IcosahedronGeometry(0.62, 3),
-      new MeshStandardMaterial({ color: new Color(ok), emissive: new Color(ok).multiplyScalar(0.4), roughness: 0.3 }),
-    );
+    const coreMaterial = new MeshStandardMaterial({
+      color: paint.ok,
+      emissive: paint.ok,
+      emissiveIntensity: 0.3,
+      roughness: 0.32,
+      metalness: 0.05,
+    });
+    const core = new Mesh(new IcosahedronGeometry(0.62, 3), coreMaterial);
     root.add(core);
 
-    const shell = new Mesh(
-      new IcosahedronGeometry(1.02, 3),
-      new MeshBasicMaterial({ color: action, wireframe: true, transparent: true, opacity: 0.3 }),
-    );
+    const shellMaterial = new MeshBasicMaterial({
+      color: paint.accent,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.34,
+    });
+    const shell = new Mesh(new IcosahedronGeometry(1.02, 3), shellMaterial);
     root.add(shell);
 
-    const ringMaterial = new MeshBasicMaterial({ color: muted, transparent: true, opacity: 0.35 });
+    const ringMaterial = new MeshStandardMaterial({
+      color: paint.edge,
+      transparent: true,
+      opacity: 0.5,
+      roughness: 0.5,
+    });
     const rings = [1.32, 1.58].map((radius, index) => {
-      const ring = new Mesh(new TorusGeometry(radius, 0.006, 6, 96), ringMaterial);
+      const ring = new Mesh(new TorusGeometry(radius, 0.008, 8, 120), ringMaterial);
       ring.rotation.x = Math.PI / 2 + (index === 0 ? 0 : 0.6);
       root.add(ring);
       return ring;
     });
 
-    camera.position.set(0, 0.7, 3.8);
+    camera.position.set(0, 0.8, 4.4);
     camera.lookAt(0, 0, 0);
 
     let eased = getRatio();
@@ -64,8 +75,15 @@ export async function mount(
         rings[1].rotation.z -= delta * 0.08;
         eased += (getRatio() - eased) * Math.min(delta * 3, 1);
         core.scale.setScalar(0.55 + eased * 0.65);
-        (core.material as MeshStandardMaterial).emissiveIntensity = 0.3 + eased * 0.9;
+        coreMaterial.emissiveIntensity = 0.3 + eased * 0.9;
         shell.scale.setScalar(0.82 + eased * 0.2);
+      },
+      retint: () => {
+        paint = theme3d();
+        coreMaterial.color.setHex(paint.ok);
+        coreMaterial.emissive.setHex(paint.ok);
+        shellMaterial.color.setHex(paint.accent);
+        ringMaterial.color.setHex(paint.edge);
       },
     };
   });

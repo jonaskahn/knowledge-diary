@@ -6,18 +6,19 @@
 import {
   AmbientLight,
   BufferGeometry,
-  Color,
+  DirectionalLight,
   Float32BufferAttribute,
   Group,
   LineBasicMaterial,
   LineSegments,
   Mesh,
   MeshStandardMaterial,
-  PointLight,
   SphereGeometry,
   Vector3,
 } from 'three';
-import { cssColor, mount3D, type Mounted } from './runtime';
+import { mount3D, theme3d, type Mounted } from './runtime';
+import { textSprite } from './labels';
+import { frameExtents } from './framing';
 import type { GlossaryTerm } from '$lib/content';
 
 export interface ConceptInput {
@@ -30,44 +31,65 @@ export interface ConceptInput {
 export async function mount(host: HTMLElement, input: ConceptInput): Promise<Mounted> {
   const terms = input.terms.slice(0, 22);
   const inputLinks = buildLinks(input.paragraphs ?? [], terms);
+
   return mount3D(host, ({ scene, camera }) => {
     const root = new Group();
-    const style = getComputedStyle(document.documentElement);
-    const action = cssColor(style.getPropertyValue('--action'), 0x21409a);
-    const muted = cssColor(style.getPropertyValue('--muted'), 0x5c574e);
+    let paint = theme3d();
 
-    scene.add(new AmbientLight(0xffffff, 1.5));
-    const light = new PointLight(0xffffff, 10, 30);
-    light.position.set(3, 5, 5);
-    root.add(light);
+    scene.add(new AmbientLight(0xffffff, paint.night ? 1.5 : 1.3));
+    const key = new DirectionalLight(0xffffff, paint.night ? 2.1 : 1.7);
+    key.position.set(3, 5, 5);
+    root.add(key);
+    const back = new DirectionalLight(0xffffff, 0.5);
+    back.position.set(-4, -3, -4);
+    root.add(back);
 
     const positions = new Map<string, Vector3>();
     terms.forEach((term, index) => {
       const y = 1 - (index / Math.max(terms.length - 1, 1)) * 2;
       const radius = Math.sqrt(Math.max(0, 1 - y * y));
       const theta = index * 2.399963;
-      positions.set(term.term, new Vector3(Math.cos(theta) * radius * 2.1, y * 2.1, Math.sin(theta) * radius * 2.1));
+      positions.set(term.term, new Vector3(Math.cos(theta) * radius * 2.6, y * 2.4, Math.sin(theta) * radius * 2.6));
     });
 
-    const meshes: { term: string; mesh: Mesh }[] = [];
+    const nodes: {
+      term: string;
+      defined: boolean;
+      mesh: Mesh;
+      material: MeshStandardMaterial;
+      label: ReturnType<typeof textSprite>;
+      baseScale: number;
+    }[] = [];
+
     for (const term of terms) {
-      const at = positions.get(term.term)!;
+      const at = positions.get(term.term);
+      if (!at) continue;
       const defined = Boolean(term.def);
-      const color = new Color(defined ? action : muted);
-      const mesh = new Mesh(
-        new SphereGeometry(defined ? 0.055 : 0.032, 12, 8),
-        new MeshStandardMaterial({
-          color,
-          emissive: color.clone().multiplyScalar(defined ? 0.45 : 0.1),
-          roughness: 0.4,
-        }),
-      );
+      const material = new MeshStandardMaterial({
+        color: defined ? paint.accent : paint.textMuted,
+        roughness: 0.42,
+        metalness: 0.06,
+      });
+      const mesh = new Mesh(new SphereGeometry(defined ? 0.14 : 0.085, 20, 14), material);
       mesh.position.copy(at);
       mesh.userData.term = term.term;
       root.add(mesh);
-      meshes.push({ term: term.term, mesh });
+
+      const label = textSprite(term.term, {
+        color: paint.night ? '#f2f2f5' : '#17171a',
+        background: paint.labelBackground,
+        size: 0.24,
+        chars: 16,
+      });
+      label.position.set(at.x, at.y + 0.42, at.z);
+      label.renderOrder = 2;
+      root.add(label);
+
+      nodes.push({ term: term.term, defined, mesh, material, label, baseScale: 1 });
     }
 
+    const edges = new Group();
+    root.add(edges);
     const points: number[] = [];
     for (const link of inputLinks) {
       const a = positions.get(link.a);
@@ -78,46 +100,71 @@ export async function mount(host: HTMLElement, input: ConceptInput): Promise<Mou
     if (points.length) {
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-      root.add(new LineSegments(geometry, new LineBasicMaterial({ color: muted, transparent: true, opacity: 0.28 })));
+      edges.add(
+        new LineSegments(
+          geometry,
+          new LineBasicMaterial({ color: paint.edge, transparent: true, opacity: paint.night ? 0.4 : 0.3 }),
+        ),
+      );
     }
 
-    camera.position.set(0, 0.6, 8.6);
-    camera.lookAt(0, 0, 0);
+    const half = new Vector3(0.95, 0.38, 0.38);
+    const refit = () =>
+      frameExtents(camera, [...positions.values()], half, host, {
+        padding: 0.08,
+        direction: new Vector3(0, 0.2, 1),
+      });
+    refit();
 
     // gentle drag to rotate
     let dragging = false;
     let lastX = 0;
     let spin = 0;
     let velocity = 0.0014;
-    host.addEventListener('pointerdown', (event) => {
+    const onDown = (event: PointerEvent) => {
       dragging = true;
       lastX = event.clientX;
-    });
-    host.addEventListener('pointerup', () => {
+    };
+    const onUp = () => {
       dragging = false;
-    });
-    host.addEventListener('pointerleave', () => {
-      dragging = false;
-    });
-    host.addEventListener('pointermove', (event) => {
+    };
+    const onMove = (event: PointerEvent) => {
       if (!dragging) return;
       const dx = event.clientX - lastX;
       lastX = event.clientX;
       spin += dx * 0.006;
       velocity = 0;
-    });
+    };
+    host.addEventListener('pointerdown', onDown);
+    host.addEventListener('pointerup', onUp);
+    host.addEventListener('pointerleave', onUp);
+    host.addEventListener('pointermove', onMove);
+
     return {
       root,
       update: (delta) => {
         if (!dragging) spin += velocity;
         root.rotation.y = spin;
-        if (input.isKnown) {
-          for (const item of meshes) {
-            const wanted = input.isKnown(item.term) ? 1.9 : 1;
-            const next = item.mesh.scale.x + (wanted - item.mesh.scale.x) * Math.min(delta * 6, 1);
-            item.mesh.scale.setScalar(next);
-          }
+        for (const node of nodes) {
+          const known = Boolean(input.isKnown?.(node.term));
+          const target = known ? 1.5 : 1;
+          const next = node.mesh.scale.x + (target - node.mesh.scale.x) * Math.min(delta * 6, 1);
+          node.mesh.scale.setScalar(next);
+          node.material.color.setHex(known ? paint.ok : node.defined ? paint.accent : paint.textMuted);
         }
+      },
+      refit,
+      retint: () => {
+        paint = theme3d();
+        for (const node of nodes) node.material.needsUpdate = true;
+        const line = edges.children[0] as LineSegments | undefined;
+        if (line) (line.material as LineBasicMaterial).color.setHex(paint.edge);
+      },
+      teardown: () => {
+        host.removeEventListener('pointerdown', onDown);
+        host.removeEventListener('pointerup', onUp);
+        host.removeEventListener('pointerleave', onUp);
+        host.removeEventListener('pointermove', onMove);
       },
     };
   });

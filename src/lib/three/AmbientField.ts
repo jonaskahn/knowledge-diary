@@ -3,7 +3,6 @@
  * One draw call, paused offscreen, skipped on small screens and reduced motion.
  */
 import {
-  AmbientLight,
   BufferGeometry,
   Float32BufferAttribute,
   Group,
@@ -12,13 +11,12 @@ import {
   Points,
   PointsMaterial,
 } from 'three';
-import { cssColor, mount3D, type Mounted } from './runtime';
+import { mount3D, theme3d, type Mounted } from './runtime';
 
 export async function mount(host: HTMLElement): Promise<Mounted> {
   return mount3D(host, ({ scene }) => {
     const root = new Group();
-    scene.add(new AmbientLight(0xffffff, 1));
-    const color = cssColor(getComputedStyle(document.documentElement).getPropertyValue('--muted'), 0x5c574e);
+    let paint = theme3d();
 
     let seed = 12345;
     const rand = () => {
@@ -37,18 +35,25 @@ export async function mount(host: HTMLElement): Promise<Mounted> {
       dots.push(x, y, z);
     }
 
+    const lineMaterial = new LineBasicMaterial({
+      color: paint.accent,
+      transparent: true,
+      opacity: paint.night ? 0.28 : 0.22,
+    });
     const lineGeometry = new BufferGeometry();
     lineGeometry.setAttribute('position', new Float32BufferAttribute(lines, 3));
-    root.add(new LineSegments(lineGeometry, new LineBasicMaterial({ color, transparent: true, opacity: 0.16 })));
+    root.add(new LineSegments(lineGeometry, lineMaterial));
 
+    const dotMaterial = new PointsMaterial({
+      color: paint.accent,
+      size: 0.06,
+      transparent: true,
+      opacity: paint.night ? 0.4 : 0.3,
+      sizeAttenuation: true,
+    });
     const dotGeometry = new BufferGeometry();
     dotGeometry.setAttribute('position', new Float32BufferAttribute(dots, 3));
-    root.add(
-      new Points(
-        dotGeometry,
-        new PointsMaterial({ color, size: 0.035, transparent: true, opacity: 0.26, sizeAttenuation: true }),
-      ),
-    );
+    root.add(new Points(dotGeometry, dotMaterial));
 
     let drift = 0;
     return {
@@ -57,6 +62,13 @@ export async function mount(host: HTMLElement): Promise<Mounted> {
         drift += delta * 0.012;
         root.position.x = Math.sin(drift) * 1.6;
         root.rotation.z = Math.sin(drift * 0.4) * 0.02;
+      },
+      retint: () => {
+        paint = theme3d();
+        lineMaterial.color.setHex(paint.accent);
+        lineMaterial.opacity = paint.night ? 0.28 : 0.22;
+        dotMaterial.color.setHex(paint.accent);
+        dotMaterial.opacity = paint.night ? 0.4 : 0.3;
       },
     };
   });
